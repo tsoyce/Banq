@@ -46,10 +46,10 @@ class AdminNavigationTest extends TestCase
         $this->assertNotContains('Коды и счётчики', $items);
         $this->assertContains('Публикации', $items);
 
-        // «Виджеты» — пока без маршрута: пункт есть, ссылки нет
+        // «Виджеты» — A63: маршрут есть, пункт стал живым
         $widgets = collect($nav->items($this->admin()))->firstWhere('label', 'Виджеты');
-        $this->assertTrue($widgets['soon']);
-        $this->assertNull($widgets['url']);
+        $this->assertFalse($widgets['soon']);
+        $this->assertSame(route('admin.widgets.index'), $widgets['url']);
     }
 
     public function test_layout_shows_groups_badges_and_breadcrumbs(): void
@@ -61,7 +61,7 @@ class AdminNavigationTest extends TestCase
             ->assertSee('Каталог')->assertSee('Реклама')->assertSee('Люди')
             ->assertSee('aria-label="Хлебные крошки"', false)
             ->assertSeeInOrder(['Админка', 'Каталог', 'Банки'])
-            ->assertSee('скоро')
+            ->assertSee('Виджеты')
             ->assertSee('admin-badge', false);
 
         $bank = Bank::where('code', 'HALYK')->first() ?? Bank::first();

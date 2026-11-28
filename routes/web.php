@@ -158,6 +158,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::post('/{entity}', 'save')->middleware('throttle:60,1')->name('.save');
     });
 
+    // A63 · Виджеты: меню шапки и боковое, блоки главной — порядок, состав, настройки
+    Route::get('/widgets', [Admin\WidgetController::class, 'index'])->name('widgets.index');
+    Route::put('/widgets/{area}', [Admin\WidgetController::class, 'save'])->name('widgets.save');
+    Route::delete('/widgets/{area}', [Admin\WidgetController::class, 'reset'])->name('widgets.reset');
+
     // A40 · Бегущая строка и официальные курсы валют
     Route::get('/ticker', [Admin\TickerController::class, 'edit'])->name('ticker.edit');
     Route::put('/ticker', [Admin\TickerController::class, 'update'])->name('ticker.update');

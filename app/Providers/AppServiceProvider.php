@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(Settings::class);
         $this->app->scoped(Market::class);
+        $this->app->scoped(\App\Widgets\WidgetData::class); // A61 · данные виджетов главной — раз за запрос, без повторов публикаций
         $this->app->scoped(CurrentCountry::class); // A21
         $this->app->scoped(\App\Admin\Navigation::class); // A70 · карта админки, бейджи — раз за запрос
         // A18 · Рейтинги: один расчёт на запрос

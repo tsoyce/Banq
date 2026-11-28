@@ -193,7 +193,7 @@
                         <label class="field"><span>Порядок в меню</span><input type="number" name="nav_sort" value="{{ $v('nav_sort') }}" min="0" max="65000" class="input !py-2.5 text-sm"></label>
                         <label class="switch"><span>Показывать в ленте журнала</span><input type="hidden" name="in_feed" value="0"><input type="checkbox" name="in_feed" value="1" class="sr-only" @checked($v('in_feed'))><i></i></label>
                     @else
-                    <label class="switch"><span>Главный материал</span><input type="hidden" name="is_featured" value="0"><input type="checkbox" name="is_featured" value="1" class="sr-only" @checked($v('is_featured'))><i></i></label>
+                    <label class="switch" title="Попадает в Hero-слайдер главной и наверх ленты журнала"><span>Главный материал · на главную</span><input type="hidden" name="is_featured" value="0"><input type="checkbox" name="is_featured" value="1" class="sr-only" @checked($v('is_featured'))><i></i></label>
                     @endif
                     <label class="switch"><span>Комментарии открыты</span><input type="hidden" name="allow_comments" value="0"><input type="checkbox" name="allow_comments" value="1" class="sr-only" @checked($v('allow_comments'))><i></i></label>
                 </div>

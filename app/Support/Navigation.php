@@ -2,12 +2,13 @@
 
 namespace App\Support;
 
+use App\Widgets\WidgetRegistry;
 use Illuminate\Support\Facades\Route;
 
 /**
  * A57 · Пункты меню витрины: пилюли в шапке и группы бокового меню.
  * Каждый пункт — [key, label, icon, route|url, active-паттерны маршрутов, цвет иконки].
- * Порядок и состав по умолчанию; с A61 (виджеты) их переопределяет админка — см. App\Widgets.
+ * Здесь — состав по умолчанию; с A60 порядок и состав задают виджеты (App\Widgets\WidgetRegistry, админка → Виджеты).
  */
 class Navigation
 {
@@ -47,19 +48,35 @@ class Navigation
         ];
     }
 
-    /** Готовые пилюли шапки. */
+    /** Готовые пилюли шапки (A60: из виджетов зоны «Шапка»). */
     public static function header(): array
     {
-        return array_values(array_filter(array_map(fn ($k) => static::item($k), static::headerKeys()), fn ($i) => $i && $i['href']));
+        return array_values(array_filter(array_map(fn ($w) => static::fromWidget($w), app(WidgetRegistry::class)->for('header')), fn ($i) => $i && $i['href']));
     }
 
-    /** Готовые группы бокового меню: [['title' => ?string, 'items' => [...]]]. */
+    /** Готовые группы бокового меню: [['title' => ?string, 'items' => [...]]] (A60: из виджетов зоны «Боковое меню»). */
     public static function side(): array
     {
-        return array_map(fn ($g) => [
-            'title' => $g[0],
-            'items' => array_values(array_filter(array_map(fn ($k) => static::item($k), $g[1]))),
-        ], static::sideGroups());
+        $groups = [['title' => null, 'items' => []]];
+        foreach (app(WidgetRegistry::class)->for('sidebar') as $w) {
+            if ($w['type'] === 'heading') {
+                $groups[] = ['title' => $w['title'], 'items' => []];
+            } elseif ($item = static::fromWidget($w)) {
+                $groups[array_key_last($groups)]['items'][] = $item;
+            }
+        }
+
+        return array_values(array_filter($groups, fn ($g) => $g['items']));
+    }
+
+    /** Пункт меню из виджета «Раздел» или «Ссылка». */
+    public static function fromWidget(array $w): ?array
+    {
+        return match ($w['type']) {
+            'section' => static::item((string) ($w['settings']['key'] ?? ''), $w['title']),
+            'link' => filled($w['settings']['url'] ?? null) ? static::link($w['title'] ?: 'Ссылка', $w['settings']['url'], $w['settings']['icon'] ?: 'link') : null,
+            default => null,
+        };
     }
 
     /** Пункт меню по ключу: label, icon, href (null — «скоро»), active, color. */

@@ -83,6 +83,10 @@ app/
 ├─ Admin/Resources/{AdCampaign,AdCreative,AdSlot,CodeSnippet}Resource  A51 раздел меню «Реклама»; A50 Сайт → «Коды и счётчики» (только admin)
 ├─ views: ads/slot (место; @include('ads.slot', ['slot' => key])), admin/ads/{index,_slot-aside,_campaign-aside,_creative-aside}; css/ads.css, js/ads.js   A51
 ├─ Support/Navigation .............. A57 пункты меню витрины: разделы по ключу, пилюли шапки, группы бокового меню
+├─ Widgets/WidgetRegistry .......... A60 виджеты: зоны (header, sidebar, home_top, home_main, home_aside), виды с полями, набор по умолчанию, for(зона) — кэш `widgets.v`, фильтр по стране
+├─ Widgets/WidgetData ............. A61 данные виджетов главной (scoped на запрос): hero, news, trending, journal, pulse, deposits, products, ratings, fx, calc, tags, html; показанное выше не повторяется
+├─ Models/Widget · Http/Controllers/Admin/WidgetController  A60 A63 админка → Контент → Виджеты: зона целиком (порядок = порядок строк), сброс к набору по умолчанию; 403 сотруднику с ограничением по странам
+├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,pulse,news,trending,journal,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
 ├─ Support/Founder ................. A55 основатель (settings author.user_id, иначе первый админ): user(), is(), urlFor() — подпись автора ведёт на /author
 ├─ Services/Social/SocialStats ...... A55 соцсети: NETWORKS (подпись, цвет, способ счёта), profiles() (число API → ручное), refresh() (YouTube API, t.me / Bot API, VK API, GitHub), ensureFresh() (defer, 12 ч), compact(), handle()
 ├─ Http/Controllers/AuthorController  A55 /author: профиль, соцсети, публикации автора (X-Partial: posts, ?c=рубрика), поддержка
@@ -272,6 +276,7 @@ HTTP запрос
 | `ad_creatives` (A51) | campaign_id (cascade), type native/image/html, name, title, body, cta, image, image_mobile, alt, url, sponsor, disclosure, html, weight, is_active, impressions, clicks | Реклама → Объявления | ads/slot |
 | `ad_stats` (A51) | date, campaign_id, creative_id, slot, impressions, clicks; unique(date, creative_id, slot) | AdServer::record (POST /ads/e, /ads/c) | /admin/ads, кампания, место |
 | `comments` (A37) | post_id, user_id, parent_id (один уровень ответов), body, status approved/pending/hidden, ip | BlogController::comment, админка | статья, модерация |
+| `widgets` (A60) | area (header/sidebar/home_top/home_main/home_aside), type, title?, settings json (поля вида), sort, is_active, country_id? (пусто — все страны) | WidgetController (сохраняет зону целиком) | WidgetRegistry::for — нет строк в зоне → набор по умолчанию |
 
 ## 4. Переменные окружения (.env)
 
@@ -296,7 +301,7 @@ HTTP запрос
 | Ключ | Где меняется | Где используется |
 |---|---|---|
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
-| `site.tagline`, `site.description` | установка, админка | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган) |
+| `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган) |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
 | `site.founded_year` | установка, админка | `project_years()` → «2026» или «2024–2026» |
 | `site.copyright`, `site.footer_text` | админка | подвал |
@@ -375,6 +380,7 @@ HTTP запрос
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
 | GET, PUT, POST | `/admin/author`, `/admin/author/refresh` | admin.author.* | admin, editor (A55); refresh — throttle 10/мин |
+| GET, PUT, DELETE | `/admin/widgets?area=`, `/admin/widgets/{area}` (rows — JSON), `/admin/widgets/{area}` | admin.widgets.index, admin.widgets.save, admin.widgets.reset | admin, editor без ограничения по странам (A63) |
 
 ## 7. Фронтенд: токены и функции (v2 «Bento», A13)
 
@@ -399,6 +405,7 @@ HTTP запрос
 - **A56–A59 каркас** (`resources/css/shell.css`): `<html data-nav="full|icons|hidden">` (localStorage `banq.nav`, ставится до отрисовки в `partials/head`), `$store.nav` (`mode`, `drawer`, `set(m)`, `toggle()` — на ПК следующий вид по кругу, на телефоне выезжающее меню; `label()`), плагин `@alpinejs/focus` (`x-trap` в выезжающем меню). Классы: `.shell` (сетка меню · контент, колонка 228px / 52px / нет), `.side .side-inner .side-foot .side-pages`, `.nav-list .nav-group .nav-head .nav-link(.is-active|.is-soon) .nav-label .nav-soon` (в виде «иконки» подписи скрыты, подсказка — `data-tip`), `.nav-mode` (выбор вида), `.nav-toggle` (три черты меняют форму по виду), `.drawer(-backdrop|-head|-body|-foot)`, `.site-header(.is-scrolled) .header-row .header-pills`, `.logo .logo-pill .logo-mark(-lg)`, подвал `.site-footer .footer-card .footer-grid .footer-brand .footer-slogan .footer-col .footer-bottom .footer-sign`. Partials: `partials/shell/nav-list` ($groups), `partials/shell/nav-mode`. Пункты меню — `App\Support\Navigation` (`sections()` — все разделы по ключу, `header()`, `side()`, `item($key)`, `link($label, $url)`).
 - **Бренд (A56):** `public/images/brand/ta.svg` (знак TA, вектор), `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180), `og.jpg` (1200×630 — картинка для соцсетей по умолчанию; своя у публикации — `@section('og-image', '1')` + мета в `@push('head')`), `unlimited-story.png` (подпись в подвале), `ta-500.png`. Свой логотип/фавикон из настроек сайта заменяет знак.
 - **A59 ширина текста:** `.post-wrap[data-width=standard|wide|full][data-default]` на странице публикации и страницы; `$store.readWidth` (localStorage `banq.read` — выбор читателя важнее настройки материала), `<html data-read>` (во весь экран прячет боковое меню, не меняя `banq.nav`), переключатель `blog/_width` (`.read-width`, только ПК). В широком виде текст — колонкой `--measure` (46rem) по центру, таблицы/галереи/видео — во всю ширину, правая колонка уходит, оглавление — над текстом. Широкие таблицы (4+ колонки или не влезают): кнопка `.table-tools` «Развернуть таблицу» → `dialog.table-dialog` на весь экран (blog.js `tableTools()`).
+- **A60–A63 главная и виджеты** (`resources/css/home.css`): `.hero` (Alpine `heroSlider(n, interval)` — автопрокрутка с полосами прогресса `--p`, пауза при наведении и скрытой вкладке, свайп; список «Главное» на xl), `.pulse` (бенто-цифры), `.news-list`, `.trend`, `.big-banner`, `.rating-banner`, `.dep-leaders`, `.prod-tiles`; админка — `widgetEditor` (`.wg-*`: строки, перетаскивание, каталог «Добавить», иконки из `<template id=wg-icons>`). Главными (`is_featured`) можно отметить несколько публикаций — они идут в Hero первыми.
 
 ## 8. Хелперы
 

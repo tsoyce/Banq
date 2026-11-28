@@ -189,10 +189,7 @@ class PostResource extends Resource
         if ($request->boolean('cover_remove')) {
             $m->cover = null;
         }
-        // Один «главный материал» на ленту: новый снимает отметку с прежнего
-        if ($m->is_featured && $m->isDirty('is_featured')) {
-            Post::query()->where('is_featured', true)->whereKeyNot($m->id)->update(['is_featured' => false]);
-        }
+        // A62 · главных материалов может быть несколько — они идут в Hero-слайдер главной (свежие первыми); в ленте журнала сверху — самый свежий из них
     }
 
     public function saved(Model $m, array $data, Request $request): void
