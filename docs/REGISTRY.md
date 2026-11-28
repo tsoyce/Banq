@@ -82,6 +82,7 @@ app/
 ├─ Http/Controllers/Admin/AdsController  A51 /admin/ads: статистика 30 дней, настройки показа, ads.txt
 ├─ Admin/Resources/{AdCampaign,AdCreative,AdSlot,CodeSnippet}Resource  A51 раздел меню «Реклама»; A50 Сайт → «Коды и счётчики» (только admin)
 ├─ views: ads/slot (место; @include('ads.slot', ['slot' => key])), admin/ads/{index,_slot-aside,_campaign-aside,_creative-aside}; css/ads.css, js/ads.js   A51
+├─ Support/Navigation .............. A57 пункты меню витрины: разделы по ключу, пилюли шапки, группы бокового меню
 ├─ Support/Founder ................. A55 основатель (settings author.user_id, иначе первый админ): user(), is(), urlFor() — подпись автора ведёт на /author
 ├─ Services/Social/SocialStats ...... A55 соцсети: NETWORKS (подпись, цвет, способ счёта), profiles() (число API → ручное), refresh() (YouTube API, t.me / Bot API, VK API, GitHub), ensureFresh() (defer, 12 ч), compact(), handle()
 ├─ Http/Controllers/AuthorController  A55 /author: профиль, соцсети, публикации автора (X-Partial: posts, ?c=рубрика), поддержка
@@ -259,7 +260,7 @@ HTTP запрос
 | `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
 | `currency_rates` (A40) | country_id, currency ISO, name, nominal (курс за N единиц), rate, change (к прошлому курсу по источнику), date, source (nbrk/cbu/cbr); unique(country_id, currency, date) | CurrencyRates::sync (cron `banq:fx-sync`, заход посетителя, админка) | карточка курсов, лента, админка → Курсы валют |
 | `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion) | миграция, админка, обмен | лента, рубрики |
-| `posts` (A37) | country_id?, category_id?, author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
+| `posts` (A37) | country_id?, category_id?, author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
 | `posts` + A42 | **type** post/page, **in_feed** (страница в ленте), **nav** aside/footer/null, **nav_sort**; meta.wp_key / meta.wp — откуда перенесено (A43) | PageResource, WpImporter | Post — глобальный скоуп `type` (публикации + страницы in_feed), Page — только страницы; /{slug} |
 | `redirects` (A42) | from_path (нормализованный, кириллица как есть), from_hash (sha256, уникальный), to_url, status 301/302, source wp/manual, note, hits, last_hit_at | RedirectResource, WpImporter | PageController (fallback), 404 на маршрутах, /?p= на главной |
 | `tags`, `post_tag` (A37) | slug, name · post_id + tag_id | Tag::idsFor (редактор, обмен) | /blog/tag/{slug} |
@@ -295,7 +296,7 @@ HTTP запрос
 | Ключ | Где меняется | Где используется |
 |---|---|---|
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
-| `site.tagline`, `site.description` | установка, админка | герой, meta description, подвал |
+| `site.tagline`, `site.description` | установка, админка | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган) |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
 | `site.founded_year` | установка, админка | `project_years()` → «2026» или «2024–2026» |
 | `site.copyright`, `site.footer_text` | админка | подвал |
@@ -393,7 +394,10 @@ HTTP запрос
 - A32 админка: тип поля `checks` (флажки, группы «Группа|подпись»), поля `virtual` с `value`-замыканием, хук `Resource::saved($model, $data)`.
 - Шрифты: Onest (текст и заголовки), JetBrains Mono (бегущая строка).
 - **Дизайн-гайд (A17):** правила стиля — `docs/DESIGN.md`, наглядные примеры — `docs/design/guide.html`. Любой новый экран сверяется с чек-листом §12 гайда.
-- Раскладка витрины: тёмная лента-тикер → шапка с пилюлями → левое меню 230px → контент; на главной правая колонка 340px.
+- Раскладка витрины: тёмная лента-тикер → шапка с пилюлями → левое меню → контент; на главной правая колонка 340px.
+- **A56–A59 каркас** (`resources/css/shell.css`): `<html data-nav="full|icons|hidden">` (localStorage `banq.nav`, ставится до отрисовки в `partials/head`), `$store.nav` (`mode`, `drawer`, `set(m)`, `toggle()` — на ПК следующий вид по кругу, на телефоне выезжающее меню; `label()`), плагин `@alpinejs/focus` (`x-trap` в выезжающем меню). Классы: `.shell` (сетка меню · контент, колонка 228px / 52px / нет), `.side .side-inner .side-foot .side-pages`, `.nav-list .nav-group .nav-head .nav-link(.is-active|.is-soon) .nav-label .nav-soon` (в виде «иконки» подписи скрыты, подсказка — `data-tip`), `.nav-mode` (выбор вида), `.nav-toggle` (три черты меняют форму по виду), `.drawer(-backdrop|-head|-body|-foot)`, `.site-header(.is-scrolled) .header-row .header-pills`, `.logo .logo-pill .logo-mark(-lg)`, подвал `.site-footer .footer-card .footer-grid .footer-brand .footer-slogan .footer-col .footer-bottom .footer-sign`. Partials: `partials/shell/nav-list` ($groups), `partials/shell/nav-mode`. Пункты меню — `App\Support\Navigation` (`sections()` — все разделы по ключу, `header()`, `side()`, `item($key)`, `link($label, $url)`).
+- **Бренд (A56):** `public/images/brand/ta.svg` (знак TA, вектор), `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180), `og.jpg` (1200×630 — картинка для соцсетей по умолчанию; своя у публикации — `@section('og-image', '1')` + мета в `@push('head')`), `unlimited-story.png` (подпись в подвале), `ta-500.png`. Свой логотип/фавикон из настроек сайта заменяет знак.
+- **A59 ширина текста:** `.post-wrap[data-width=standard|wide|full][data-default]` на странице публикации и страницы; `$store.readWidth` (localStorage `banq.read` — выбор читателя важнее настройки материала), `<html data-read>` (во весь экран прячет боковое меню, не меняя `banq.nav`), переключатель `blog/_width` (`.read-width`, только ПК). В широком виде текст — колонкой `--measure` (46rem) по центру, таблицы/галереи/видео — во всю ширину, правая колонка уходит, оглавление — над текстом. Широкие таблицы (4+ колонки или не влезают): кнопка `.table-tools` «Развернуть таблицу» → `dialog.table-dialog` на весь экран (blog.js `tableTools()`).
 
 ## 8. Хелперы
 

@@ -1,0 +1,82 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Post;
+use App\Models\Setting;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
+
+/** A56–A59 · Каркас витрины: знак TA, меню в трёх режимах, подвал, ширина текста статьи. */
+class ShellTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->markInstalled();
+    }
+
+    public function test_layout_has_brand_nav_modes_drawer_and_footer(): void
+    {
+        $this->get('/banks')->assertOk()
+            ->assertSee('images/brand/ta.svg', false)                  // A56 · знак в логотипе
+            ->assertSee('images/brand/favicon.svg', false)
+            ->assertSee('images/brand/og.jpg', false)                   // картинка для соцсетей по умолчанию
+            ->assertSee("localStorage.getItem('banq.nav')", false)      // A57 · вид меню до отрисовки
+            ->assertSee('class="nav-toggle"', false)
+            ->assertSee('aria-label="Вид меню"', false)
+            ->assertSee('Только иконки')->assertSee('Без меню')
+            ->assertSee('Продукты')->assertSee('Банки и системы')
+            ->assertSee('class="nav-link is-active"', false)            // «Банки» подсвечены
+            ->assertSee('class="drawer"', false)
+            ->assertSee('class="site-footer"', false)                   // A58
+            ->assertSee('Всё о банках, про банки и иже с ними');
+    }
+
+    public function test_post_layout_auto_explicit_and_reader_switch(): void
+    {
+        $wideTable = '<table><tr><th>Пакет</th><th>Карты</th><th>Условия</th><th>Лимит</th></tr><tr><td>A</td><td>B</td><td>C</td><td>D</td></tr></table>';
+        $narrow = Post::create(['title' => 'Узкая', 'slug' => 'narrow', 'status' => 'published', 'published_at' => now(), 'body' => '<p>Текст</p><table><tr><td>1</td><td>2</td></tr></table>']);
+        $wide = Post::create(['title' => 'Тарифы', 'slug' => 'tariffs', 'status' => 'published', 'published_at' => now(), 'body' => '<h2>Тарифы</h2>'.$wideTable]);
+        $forced = Post::create(['title' => 'Узкая всегда', 'slug' => 'forced', 'status' => 'published', 'published_at' => now(), 'body' => $wideTable, 'layout' => 'standard']);
+
+        $this->assertSame('standard', $narrow->resolvedLayout());
+        $this->assertSame('wide', $wide->resolvedLayout());
+        $this->assertSame('standard', $forced->resolvedLayout());
+
+        $this->get('/blog/tariffs')->assertOk()
+            ->assertSee('data-width="wide"', false)
+            ->assertSee('aria-label="Ширина текста"', false)
+            ->assertSee("localStorage.getItem('banq.read')", false);
+        $this->get('/blog/narrow')->assertSee('data-width="standard"', false);
+    }
+
+    public function test_editor_saves_layout(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.resource.store', 'posts'), ['title' => 'Широкий обзор', 'status' => 'draft', 'kind' => 'article', 'layout' => 'full', 'allow_comments' => 1])
+            ->assertRedirect();
+        $this->assertSame('full', Post::withoutGlobalScopes()->where('title', 'Широкий обзор')->value('layout'));
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.resource.store', 'posts'), ['title' => 'Плохая ширина', 'status' => 'draft', 'kind' => 'article', 'layout' => 'huge'])
+            ->assertSessionHasErrors('layout');
+    }
+
+    public function test_tagline_migration_replaces_only_old_default(): void
+    {
+        $migration = require database_path('migrations/2026_11_28_005600_update_default_tagline.php');
+        Setting::query()->updateOrCreate(['key' => 'site.tagline'], ['value' => 'Banq of Bank — всё о банках']);
+        $migration->up();
+        $this->assertSame('Всё о банках, про банки и иже с ними', Setting::query()->where('key', 'site.tagline')->first()->value);
+
+        Setting::query()->where('key', 'site.tagline')->update(['value' => json_encode('Свой слоган')]);
+        Cache::forget(Settings::CACHE_KEY);
+        $migration->up();
+        $this->assertSame('Свой слоган', Setting::query()->where('key', 'site.tagline')->first()->value);
+    }
+}

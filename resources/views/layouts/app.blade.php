@@ -6,7 +6,7 @@
     @stack('head'){{-- A37 · RSS, Open Graph публикации --}}
     {{ app(\App\Services\Ads\Snippets::class)->render('head') }}{{-- A50 · коды и счётчики --}}
 </head>
-<body x-data="{ nav: false }">
+<body x-data>
 {{ app(\App\Services\Ads\Snippets::class)->render('body_start') }}
 
 {{-- A28 · Сообщение после действия (сохранено, добавлено в избранное…) --}}
@@ -25,23 +25,19 @@
     </div>
 </div>
 
-{{-- Шапка --}}
-<header class="sticky top-0 z-40 backdrop-blur-md" style="background: color-mix(in oklab, var(--bg) 85%, transparent)">
-    <div class="mx-auto max-w-[1440px] px-4 lg:px-6 h-[72px] flex items-center gap-3">
-        <button class="btn btn-ghost !p-2.5 lg:!hidden" @click="nav = !nav" :aria-expanded="nav" aria-label="Меню">@include('partials.icon', ['i' => 'menu'])</button>
+{{-- A57 · Шапка: кнопка меню (режимы на ПК, выезжающее меню на телефоне), лого, пилюли разделов, действия --}}
+@php($cmpPage = request()->routeIs('compare.*', 'deposits.compare', 'cards.compare'))
+@php($navSide = \App\Support\Navigation::side())
+<header class="site-header" x-data="{ s: false }" @scroll.window.throttle.100ms="s = scrollY > 50" :class="s && 'is-scrolled'">
+    <div class="header-row">
+        <button type="button" class="nav-toggle" :class="$store.nav.drawer && 'is-open'" @click="$store.nav.toggle()" :aria-expanded="$store.nav.drawer" :aria-label="$store.nav.label()" :title="$store.nav.label()">
+            <i></i><i></i><i></i>
+        </button>
         @include('partials.logo')
-        <nav class="hidden md:flex items-center gap-2 ml-2 lg:ml-24 min-w-0">
-            <a href="{{ route('deposits.index') }}" class="pill {{ request()->routeIs('deposits.index', 'deposits.show') ? 'is-active' : '' }}">@include('partials.icon', ['i' => 'piggy', 'c' => 'w-[18px] h-[18px] '.(request()->routeIs('deposits.index', 'deposits.show') ? '' : 'text-[var(--brand-1)]')]) Вклады</a>
-            {{-- A33 · Карты --}}
-            <a href="{{ route('cards.index') }}" class="pill {{ request()->routeIs('cards.index', 'cards.show') ? 'is-active' : '' }}">@include('partials.icon', ['i' => 'card', 'c' => 'w-[18px] h-[18px] '.(request()->routeIs('cards.index', 'cards.show') ? '' : 'text-[var(--brand-2)]')]) Карты</a>
-            {{-- A18 · Банки и рейтинги --}}
-            <a href="{{ route('banks.index') }}" class="pill {{ request()->routeIs('banks.*') ? 'is-active' : '' }}">@include('partials.icon', ['i' => 'bank', 'c' => 'w-[18px] h-[18px] '.(request()->routeIs('banks.*') ? '' : 'text-[var(--brand-2)]')]) Банки</a>
-            <a href="{{ route('ratings') }}" class="pill {{ request()->routeIs('ratings') ? 'is-active' : '' }}">@include('partials.icon', ['i' => 'star', 'c' => 'w-[18px] h-[18px] '.(request()->routeIs('ratings') ? '' : 'text-[var(--brand-3)]')]) Рейтинги</a>
-            {{-- A37 · Журнал --}}
-            <a href="{{ route('blog.index') }}" class="pill hidden xl:inline-flex {{ request()->routeIs('blog.*') ? 'is-active' : '' }}">@include('partials.icon', ['i' => 'news', 'c' => 'w-[18px] h-[18px] '.(request()->routeIs('blog.*') ? '' : 'text-[var(--brand-1)]')]) Журнал</a>
-            {{-- A53 · «Сравнение» ведёт в общий раздел, счётчик — по всем видам продуктов --}}
-            @php($cmpPage = request()->routeIs('compare.*', 'deposits.compare', 'cards.compare'))
-            <a href="{{ route('compare.index') }}" class="pill hidden xl:inline-flex {{ $cmpPage ? 'is-active' : '' }}" x-data>@include('partials.icon', ['i' => 'scale', 'c' => 'w-[18px] h-[18px] '.($cmpPage ? '' : 'text-[var(--ok)]')]) Сравнение <span class="chip !py-0 !px-1.5 !text-[0.7rem]" x-show="$store.compareAll.count" x-text="$store.compareAll.count" x-cloak></span></a>
+        <nav class="header-pills" aria-label="Главные разделы">
+            @foreach (\App\Support\Navigation::header() as $i => $it)
+                <a href="{{ $it['href'] }}" class="pill {{ $it['active'] ? 'is-active' : '' }} {{ $i >= 4 ? 'hidden xl:inline-flex' : '' }}" @if ($it['color']) style="--c: {{ $it['color'] }}" @endif>@include('partials.icon', ['i' => $it['icon']]) {{ $it['label'] }}@if ($it['key'] === 'compare') <span class="chip !py-0 !px-1.5 !text-[0.7rem]" x-data x-show="$store.compareAll.count" x-text="$store.compareAll.count" x-cloak></span>@endif</a>
+            @endforeach
         </nav>
         <div class="ml-auto flex items-center gap-2">
             <button class="btn btn-ghost !p-2.5" aria-label="Поиск">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px]'])</button>
@@ -79,40 +75,48 @@
     </div>
 </header>
 
-<div class="mx-auto max-w-[1440px] px-4 lg:px-6 pb-16 grid lg:grid-cols-[230px_minmax(0,1fr)] gap-6">
-    {{-- Левое меню --}}
-    <aside class="lg:block" :class="nav ? 'block' : 'hidden'">
-        <div class="lg:sticky lg:top-[88px] space-y-6 pt-2">
-            <nav class="grid gap-0.5 text-[15px]">
-                @foreach ([
-                    ['piggy', 'Вклады', route('deposits.index')],
-                    ['bank', 'Банки', route('banks.index')],
-                    ['star', 'Рейтинг банков', route('ratings')],
-                    ['scale', 'Сравнение', route('compare.index')], // A53
-                    ['calc', 'Калькулятор', route('home').'#calc'],
-                    ['card', 'Карты', route('cards.index')],
-                    ['gift', 'Пакеты услуг', route('packages.index')],
-                    ['globe', 'Платёжные системы', route('payment-systems.index')],
-                    ['loan', 'Кредиты', '#soon'],
-                    ['news', 'Журнал', route('blog.index')], // A37
-                ] as [$icon, $label, $href])
-                    <a href="{{ $href }}" class="flex items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-[var(--card)] transition">
-                        @include('partials.icon', ['i' => $icon, 'c' => 'w-[19px] h-[19px] muted'])
-                        {{ $label }}
-                    </a>
-                @endforeach
-            </nav>
-            <div class="border-t border-[var(--line)] pt-4 px-2.5 text-[13px] faint flex flex-wrap gap-x-4 gap-y-1">
+<div class="shell">
+    {{-- A57 · Боковое меню: полное или только иконки (на ПК); на телефоне и в режиме «без меню» — выезжающее --}}
+    <aside class="side" aria-label="Меню">
+        <div class="side-inner space-y-6">
+            @include('partials.shell.nav-list', ['groups' => $navSide])
+            <div class="side-foot space-y-4 border-t border-[var(--line)] pt-4">
                 @php($asidePages = \App\Models\Page::nav('aside')) {{-- A42 · страницы с местом «под левым меню» --}}
-                @forelse ($asidePages as $np)<a href="{{ $np['url'] }}">{{ $np['title'] }}</a>@empty<a href="#soon">О проекте</a><a href="#soon">Для банков</a><a href="#soon">Рассылка</a>@endforelse
+                @if ($asidePages->isNotEmpty())<div class="side-pages">@foreach ($asidePages as $np)<a href="{{ $np['url'] }}">{{ $np['title'] }}</a>@endforeach</div>@endif
+                <div class="px-0.5">@include('partials.shell.nav-mode')</div>
             </div>
         </div>
     </aside>
 
-    <main class="min-w-0 pt-2">
+    <main class="min-w-0 pt-2" id="main">
         @yield('content')
     </main>
 </div>
+
+{{-- A57 · Выезжающее меню --}}
+<template x-teleport="body">
+    <div x-data x-show="$store.nav.drawer" x-cloak @keydown.escape.window="$store.nav.drawer = false">
+        <div class="drawer-backdrop" x-show="$store.nav.drawer" x-transition.opacity.duration.300ms @click="$store.nav.drawer = false"></div>
+        <div class="drawer" x-show="$store.nav.drawer" x-trap.noscroll="$store.nav.drawer"
+             x-transition:enter="drawer-enter" x-transition:enter-start="drawer-from" x-transition:leave="drawer-enter" x-transition:leave-end="drawer-from"
+             role="dialog" aria-modal="true" aria-label="Меню">
+            <div class="drawer-head">
+                @include('partials.logo')
+                <button type="button" class="btn btn-ghost !p-2.5" @click="$store.nav.drawer = false" aria-label="Закрыть меню">@include('partials.icon', ['i' => 'x', 'c' => 'w-[18px] h-[18px]'])</button>
+            </div>
+            <div class="drawer-body space-y-5">
+                @include('partials.shell.nav-list', ['groups' => array_merge($navSide, [['title' => 'Ещё', 'items' => array_filter([\App\Support\Navigation::item('author')])]])])
+                @php($drawerPages = \App\Models\Page::nav('aside'))
+                @if ($drawerPages->isNotEmpty())<div class="side-pages border-t border-[var(--line)] pt-4">@foreach ($drawerPages as $np)<a href="{{ $np['url'] }}">{{ $np['title'] }}</a>@endforeach</div>@endif
+            </div>
+            <div class="drawer-foot">
+                <span class="hidden lg:flex items-center gap-3 text-sm muted">Вид меню @include('partials.shell.nav-mode')</span>
+                <span class="lg:hidden text-sm muted">{{ settings('site.tagline') }}</span>
+                @include('partials.theme-toggle')
+            </div>
+        </div>
+    </div>
+</template>
 
 {{-- A14 · Плавающая панель сравнения (resources/js/app.js). A33: карты. A53: любой вид — $store.compareAll.current
      (последний тронутый список, иначе вид раздела из <html data-compare>); на страницах сравнения панели нет --}}
@@ -130,25 +134,43 @@
 </div>
 @endunless
 
-<footer class="border-t border-[var(--line)]">
-    <div class="mx-auto max-w-[1440px] px-4 lg:px-6 py-10 flex flex-col md:flex-row gap-6 md:items-center justify-between text-sm">
-        <div class="flex items-center gap-4">
-            @include('partials.logo')
-            <span class="muted max-w-sm">{{ settings('site.tagline') }}</span>
+{{-- A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
+@php($N = \App\Support\Navigation::class)
+<footer class="site-footer">
+    <div class="card footer-card">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="{{ url('/') }}" class="w-fit" aria-label="{{ settings('site.name') }}">
+                    @if (settings('site.logo'))<img src="{{ settings('site.logo') }}" alt="{{ settings('site.name') }}" class="h-11 w-auto">@else<img src="{{ asset('images/brand/ta.svg') }}" alt="{{ settings('site.name') }}" class="logo-mark-lg" width="74" height="44">@endif
+                </a>
+                <p class="footer-slogan">{{ settings('site.tagline') }}</p>
+                {{-- A55 · соцсети TSOY.IN --}}
+                @include('partials.socials', ['class' => 'is-footer'])
+            </div>
+            @foreach ([
+                ['Продукты', ['deposits', 'cards', 'packages', 'loans']],
+                ['Банки и рынок', ['banks', 'payment-systems', 'ratings', 'compare']],
+            ] as [$colTitle, $keys])
+                <div class="footer-col">
+                    <h3>{{ $colTitle }}</h3>
+                    <ul>@foreach ($keys as $k)@if ($it = $N::item($k))<li>@if ($it['href'])<a href="{{ $it['href'] }}">{{ $it['label'] }}</a>@else<span class="faint">{{ $it['label'] }} · скоро</span>@endif</li>@endif @endforeach</ul>
+                </div>
+            @endforeach
+            <div class="footer-col">
+                <h3>Журнал и проект</h3>
+                <ul>
+                    <li><a href="{{ route('blog.index') }}">Журнал</a></li>
+                    <li><a href="{{ route('author') }}">Автор</a></li>
+                    @if (settings('donate.enabled', true) && settings('donate.items'))<li><a href="{{ route('author') }}#donate" class="inline-flex items-center gap-1.5">@include('partials.icon', ['i' => 'heart', 'c' => 'w-3.5 h-3.5 text-[var(--brand-3)]']) Поддержать проект</a></li>@endif
+                    @foreach (\App\Models\Page::nav('footer') as $np)<li><a href="{{ $np['url'] }}">{{ $np['title'] }}</a></li>@endforeach {{-- A42 --}}
+                    <li><a href="{{ route('blog.rss') }}" class="inline-flex items-center gap-1.5">@include('partials.icon', ['i' => 'rss', 'c' => 'w-3.5 h-3.5']) RSS</a></li>
+                </ul>
+            </div>
         </div>
-        {{-- A55 · Соцсети TSOY.IN и ссылки на автора и поддержку --}}
-        <div class="flex flex-col gap-3 md:items-center">
-            @include('partials.socials', ['class' => 'is-footer'])
-            <p class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] faint md:justify-center">
-                <a href="{{ route('author') }}" class="hover:text-[var(--text)]">Автор</a>
-                @if (settings('donate.enabled', true) && settings('donate.items'))<a href="{{ route('author') }}#donate" class="hover:text-[var(--text)] inline-flex items-center gap-1">@include('partials.icon', ['i' => 'heart', 'c' => 'w-3.5 h-3.5 text-[var(--brand-3)]']) Поддержать проект</a>@endif
-            </p>
-        </div>
-        <div class="faint md:text-right space-y-1">
-            <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}">{{ settings('site.contact_email') }}</a>@endif</p>
-            <p class="max-w-xl">{{ settings('site.footer_text') }}</p>
-            @php($footerPages = \App\Models\Page::nav('footer')) {{-- A42 --}}
-            @if ($footerPages->isNotEmpty())<p class="flex flex-wrap md:justify-end gap-x-4 gap-y-1">@foreach ($footerPages as $np)<a href="{{ $np['url'] }}" class="hover:text-[var(--text)]">{{ $np['title'] }}</a>@endforeach</p>@endif
+        <div class="footer-bottom">
+            <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif</p>
+            @if (settings('site.footer_text'))<p class="max-w-xl lg:text-center">{{ settings('site.footer_text') }}</p>@endif
+            <span class="footer-sign" title="My Unlimited Story"><img src="{{ asset('images/brand/unlimited-story.png') }}" alt="TA · Unlimited Story" width="68" height="26" loading="lazy"></span>
         </div>
     </div>
 </footer>

@@ -5,7 +5,7 @@
     <button type="button" class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 font-semibold whitespace-nowrap {{ $cc->hasChoice() ? 'hover:bg-white/20 transition' : 'cursor-default' }}"
             @if ($cc->hasChoice()) @click="open = !open" :aria-expanded="open" aria-haspopup="listbox" @endif>
         <span class="dot"></span>
-        @if ($current)@include('partials.flag', ['code' => $current->flagCode(), 'round' => true, 'c' => 'w-4 h-4']) Ставки банков {{ $current->genitive() }}@else Ставки банков @endif
+        @if ($current)@include('partials.flag', ['code' => $current->flagCode(), 'round' => true, 'c' => 'w-4 h-4']) Банки {{ $current->genitive() }}@else Банки @endif
         @if ($cc->hasChoice())<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="opacity-70" :class="open && 'rotate-180'"><path d="m6 9 6 6 6-6"/></svg>@endif
     </button>
     @if ($cc->hasChoice())

@@ -134,6 +134,7 @@ class PostResource extends Resource
             ['name' => 'country_id', 'label' => 'Страна', 'type' => 'select', 'options' => fn () => app(AdminScope::class)->countryQuery()->get()->mapWithKeys(fn ($c) => [$c->id => trim($c->flag.' '.$c->name)])->all(), 'rules' => ['nullable', 'integer'], 'help' => 'пусто — для всех стран'],
             ['name' => 'author_id', 'label' => 'Автор', 'type' => 'select', 'options' => fn () => User::query()->whereIn('role', ['admin', 'editor'])->orderBy('name')->pluck('name', 'id')->all(), 'rules' => ['nullable', 'integer']],
             ['name' => 'is_featured', 'label' => 'Главный материал', 'type' => 'bool'],
+            ['name' => 'layout', 'label' => 'Ширина текста', 'type' => 'select', 'options' => Post::LAYOUTS, 'rules' => ['nullable', Rule::in(array_keys(Post::LAYOUTS))]], // A59
             ['name' => 'allow_comments', 'label' => 'Комментарии открыты', 'type' => 'bool', 'default' => true],
             ['name' => 'cover', 'label' => 'Обложка', 'rules' => ['nullable', 'string', 'max:255']],
             ['name' => 'cover_file', 'label' => 'Файл обложки', 'virtual' => true, 'rules' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192']],

@@ -181,6 +181,11 @@
                     <input type="datetime-local" name="published_at" value="{{ $v('published_at') }}" class="input !py-2.5">
                     <span class="text-xs faint !font-normal">Пусто — в момент публикации. Будущая дата — выйдет сама.</span>
                 </label>
+                {{-- A59 · ширина текста на витрине --}}
+                <label class="field"><span>Ширина текста</span>
+                    <select name="layout" class="input !py-2.5 text-sm">@foreach (\App\Models\Post::LAYOUTS as $k => $l)<option value="{{ $k }}" @selected((string) $v('layout') === (string) $k)>{{ $l }}</option>@endforeach</select>
+                    <span class="text-xs faint !font-normal">Авто — широкая, если в тексте таблица на 4+ колонки. Читатель может переключить сам.</span>
+                </label>
                 <div class="grid gap-2">
                     @if ($isPage)
                         <label class="field"><span>Ссылка в меню сайта</span>

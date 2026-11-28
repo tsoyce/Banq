@@ -7,6 +7,7 @@
 @import './blog.css'; /* A37 · журнал и редактор */
 @import './ads.css'; /* A51 · рекламные места */
 @import './author.css'; /* A55 · страница автора, соцсети, поддержка */
+@import './shell.css'; /* A57 · шапка, меню в трёх режимах, подвал */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';

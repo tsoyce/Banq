@@ -2,6 +2,7 @@
      справа — оглавление, реакции и «поделиться»; ниже — о ком материал, теги, комментарии, похожие. --}}
 @extends('layouts.app', ['title' => $post->metaTitle(), 'description' => $post->metaDescription()])
 
+@if ($post->coverUrl())@section('og-image', '1')@endif {{-- A56 --}}
 @push('head')
     <link rel="canonical" href="{{ $post->url() }}">
     <meta property="og:type" content="article">
@@ -31,10 +32,13 @@
     </div>
 @endunless
 
-<div class="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start">
+{{-- A59 · ширина текста: материал задаёт (или «авто» по таблицам), читатель может переключить --}}
+<div class="post-wrap grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_300px] gap-5 items-start" data-width="{{ $layout = $post->resolvedLayout($html) }}" data-default="{{ $layout }}">
+<script>(function (w) { try { var v = localStorage.getItem('banq.read'); if (v) w.dataset.width = v; } catch (e) {} document.documentElement.dataset.read = w.dataset.width; })(document.currentScript.parentElement);</script>
     <article class="min-w-0 space-y-5">
         <div class="card post-sheet" data-reveal>
             <header class="post-head">
+                @include('blog._width'){{-- A59 --}}
                 <nav class="text-sm muted flex items-center gap-2 flex-wrap"><a href="{{ route('blog.index') }}" class="hover:text-[var(--text)]">Журнал</a>
                     @if ($post->category)<span class="faint">/</span><a href="{{ route('blog.category', $post->category) }}" class="hover:text-[var(--text)]">{{ $post->category->name }}</a>@endif
                 </nav>
@@ -70,7 +74,7 @@
 
             {{-- Оглавление для телефона/планшета --}}
             @if (count($toc) > 2)
-                <details class="toc-inline xl:hidden">
+                <details class="toc-inline">
                     <summary>@include('partials.icon', ['i' => 'list', 'c' => 'w-4 h-4']) Содержание <span class="faint tabular">{{ count($toc) }}</span></summary>
                     <ol>@foreach ($toc as $h)<li class="lvl-{{ $h['level'] }}"><a href="#{{ $h['id'] }}">{{ $h['text'] }}</a></li>@endforeach</ol>
                 </details>
@@ -122,7 +126,7 @@
     </article>
 
     {{-- ===== Правая колонка: оглавление (со скролл-шпионом), реакции, поделиться ===== --}}
-    <aside class="hidden xl:block sticky top-[88px] space-y-5">
+    <aside class="post-rail hidden xl:block sticky top-[88px] space-y-5">
         @if (count($toc) > 1)
             <nav class="card p-5" x-data="tocSpy" aria-label="Содержание">
                 <p class="kicker mb-3">Содержание</p>

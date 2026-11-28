@@ -22,7 +22,7 @@ class Settings
     {
         return [
             'site.name' => 'TSOY.IN',
-            'site.tagline' => 'Banq of Bank — всё о банках',
+            'site.tagline' => 'Всё о банках, про банки и иже с ними', // A56
             'site.description' => 'Ставки по депозитам, карты, кредиты, рейтинги и новости банков.',
             'site.logo' => null,
             'site.favicon' => null,

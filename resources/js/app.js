@@ -1,5 +1,6 @@
 // A04/A13 · Клиентский слой: Alpine-острова + микроанимации.
 import Alpine from 'alpinejs';
+import focus from '@alpinejs/focus'; // A57 · x-trap для выезжающего меню
 import { sheet } from './sheet'; // A39 · табличный редактор админки
 import registerBlog from './blog'; // A37
 import registerAds from './ads'; // A51 · рекламные места
@@ -15,6 +16,34 @@ Alpine.store('theme', {
         try { localStorage.setItem('banq.theme', this.value); } catch {}
     },
 });
+
+// A57 · Вид меню: full — полное, icons — только иконки, hidden — без меню (на ПК; хранится в localStorage banq.nav).
+// На телефоне и в режиме «без меню» кнопка открывает выезжающее меню.
+Alpine.plugin(focus);
+const NAV_MODES = ['full', 'icons', 'hidden'];
+const NAV_LABELS = { full: 'Полное меню', icons: 'Только иконки', hidden: 'Без меню' };
+const desktop = window.matchMedia('(min-width: 1024px)');
+Alpine.store('nav', {
+    mode: NAV_MODES.includes(document.documentElement.dataset.nav) ? document.documentElement.dataset.nav : 'full',
+    drawer: false,
+    set(m) {
+        this.mode = m;
+        this.drawer = false;
+        document.documentElement.dataset.nav = m;
+        try { localStorage.setItem('banq.nav', m); } catch {}
+    },
+    // кнопка в шапке: на ПК — следующий вид по кругу, на телефоне — выезжающее меню
+    toggle() {
+        if (!desktop.matches) { this.drawer = !this.drawer; return; }
+        this.set(NAV_MODES[(NAV_MODES.indexOf(this.mode) + 1) % NAV_MODES.length]);
+    },
+    label() {
+        if (!desktop.matches) return this.drawer ? 'Закрыть меню' : 'Открыть меню';
+        const next = NAV_MODES[(NAV_MODES.indexOf(this.mode) + 1) % NAV_MODES.length];
+        return 'Меню: ' + NAV_LABELS[this.mode].toLowerCase() + ' → ' + NAV_LABELS[next].toLowerCase();
+    },
+});
+desktop.addEventListener('change', (e) => { if (e.matches) Alpine.store('nav').drawer = false; });
 
 // x-count="16.35" — плавный счётчик при появлении
 Alpine.directive('count', (el, { expression }) => {

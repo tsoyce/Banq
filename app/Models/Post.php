@@ -20,6 +20,9 @@ class Post extends Model
 {
     public const KINDS = ['article' => 'Статья', 'news' => 'Новость', 'review' => 'Обзор', 'guide' => 'Гайд', 'analytics' => 'Аналитика'];
 
+    /** A59 · ширина текста на витрине ('' — авто) */
+    public const LAYOUTS = ['' => 'Авто', 'standard' => 'Обычная', 'wide' => 'Широкая', 'full' => 'Во весь экран'];
+
     public const STATUSES = ['draft' => 'Черновик', 'published' => 'Опубликовано'];
 
     /** Реакции: ключ → [эмодзи, подпись]. */
@@ -321,5 +324,27 @@ class Post extends Model
         $counts = $this->reactions()->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind')->all();
 
         return array_map(fn ($k) => (int) ($counts[$k] ?? 0), array_combine(array_keys(self::REACTIONS), array_keys(self::REACTIONS)));
+    }
+
+    /**
+     * A59 · Ширина текста: выбранная в редакторе, а на «авто» — широкая, если в тексте есть таблица на 4+ колонки
+     * (узкая колонка ломает широкие таблицы тарифов).
+     */
+    public function resolvedLayout(?string $html = null): string
+    {
+        if (in_array($this->layout, ['standard', 'wide', 'full'], true)) {
+            return $this->layout;
+        }
+        $html ??= (string) $this->body;
+        if (stripos($html, '<table') === false) {
+            return 'standard';
+        }
+        foreach (preg_split('/<\/tr>/i', $html) as $row) {
+            if (preg_match_all('/<t[dh][\s>]/i', $row) >= 4) {
+                return 'wide';
+            }
+        }
+
+        return 'standard';
     }
 }
