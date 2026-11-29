@@ -16,6 +16,9 @@ Artisan::command('banq:ratings-snapshot', function (RatingBoard $board) {
 
 Schedule::command('banq:ratings-snapshot')->dailyAt('03:10');
 
+// A150 · Пульс планировщика: пока cron жив, сборы не запускаются из запросов посетителей (App\Support\SchedulerPulse)
+Schedule::call(fn () => App\Support\SchedulerPulse::beat())->name('banq:pulse')->everyMinute();
+
 // A40 · Официальные курсы валют центробанков (НБРК для KZ). Без cron курс всё равно обновится при первом заходе за день.
 Artisan::command('banq:fx-sync {--country= : код страны (KZ); по умолчанию все активные с источником} {--days=0 : догрузить историю за N дней} {--date= : дата Y-m-d}', function (App\Services\Currency\CurrencyRates $fx) {
     $countries = App\Models\Country::query()->active()->get()
