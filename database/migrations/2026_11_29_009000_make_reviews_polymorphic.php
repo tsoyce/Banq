@@ -70,15 +70,23 @@ return new class extends Migration
         });
         DB::table('reviews')->where('reviewable_type', 'deposit')->update(['deposit_product_id' => DB::raw('reviewable_id')]);
         DB::table('reviews')->whereNull('bank_id')->delete(); // отзывы без банка (о платёжных системах) старой схеме не подходят
+        // в старой схеме — один отзыв на банк: оставляем отзыв о самом банке (или первый), отзывы о картах и пакетах сверх него — удаляются
+        $seen = [];
+        foreach (DB::table('reviews')->orderByRaw("case when reviewable_type = 'bank' then 0 else 1 end")->orderBy('id')->get(['id', 'user_id', 'bank_id']) as $r) {
+            $key = $r->user_id.':'.$r->bank_id;
+            isset($seen[$key]) ? DB::table('reviews')->where('id', $r->id)->delete() : $seen[$key] = true;
+        }
         Schema::table('reviews', function (Blueprint $table) {
             $table->unique(['user_id', 'bank_id']);
         });
         Schema::table('reviews', function (Blueprint $table) {
             $table->dropUnique('reviews_user_target_unique');
             $table->dropIndex('reviews_target_status_index');
+            $table->dropForeign(['country_id']); // MySQL держит внешний ключ на индексе country_id+status — сначала ключ
+        });
+        Schema::table('reviews', function (Blueprint $table) {
             $table->dropIndex(['country_id', 'status']);
-            $table->dropConstrainedForeignId('country_id');
-            $table->dropColumn(['reviewable_type', 'reviewable_id', 'criteria', 'pros', 'cons', 'recommend', 'usage', 'reports', 'flags', 'edited_by_moderator']);
+            $table->dropColumn(['country_id', 'reviewable_type', 'reviewable_id', 'criteria', 'pros', 'cons', 'recommend', 'usage', 'reports', 'flags', 'edited_by_moderator']);
         });
     }
 };

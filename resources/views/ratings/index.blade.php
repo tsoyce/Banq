@@ -79,9 +79,44 @@
                         </li>
                     @endforelse
                 </ol>
-                <a href="{{ route('ratings', ['by' => $kind->value]) }}#table" class="text-sm font-semibold muted hover:text-[var(--text)] mt-4">Вся таблица →</a>
+                <a href="{{ $kind === RatingKind::People ? route('ratings.people', 'bank') : route('ratings', ['by' => $kind->value]).'#table' }}" class="text-sm font-semibold muted hover:text-[var(--text)] mt-4">{{ $kind === RatingKind::People ? 'Народный рейтинг →' : 'Вся таблица →' }}</a>
             </article>
         @endforeach
+    </section>
+
+    {{-- A90 · Народный рейтинг продуктов: лидеры по отзывам у вкладов, карт, пакетов и платёжных систем --}}
+    <section class="space-y-3" data-reveal>
+        <div class="flex items-end justify-between gap-3 px-1 flex-wrap">
+            <div>
+                <p class="kicker">народный рейтинг продуктов</p>
+                <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Что хвалят клиенты</h2>
+            </div>
+            <a href="{{ route('reviews.index') }}" class="text-sm font-semibold muted hover:text-[var(--text)]">Все отзывы →</a>
+        </div>
+        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            @foreach ($peopleBoards as $t => $rows)
+                @php $meta = \App\Services\Reviews\ReviewTargets::TYPES[$t]; @endphp
+                <article class="card p-5 flex flex-col">
+                    <div class="flex items-center gap-3">
+                        <span class="icon-tile" style="color: var(--s-people)">@include('partials.icon', ['i' => $meta['icon']])</span>
+                        <h3 class="font-display font-bold text-lg">{{ $meta['label'] }}</h3>
+                    </div>
+                    <ol class="mt-3 flex-1">
+                        @forelse ($rows as $n => $row)
+                            <li><a href="{{ \App\Services\Reviews\ReviewTargets::url($row['model']) }}#reviews" class="list-row group">
+                                <span class="w-4 text-sm font-bold tabular {{ $n ? 'muted' : '' }}">{{ $n + 1 }}</span>
+                                <span class="flex-1 min-w-0"><span class="block font-medium truncate group-hover:underline">{{ \App\Services\Reviews\ReviewTargets::name($row['model']) }}</span>
+                                    <span class="block text-xs muted truncate">@if ($t !== 'payment_system' && $row['model']->bank){{ $row['model']->bank->displayName() }} · @endif{{ $row['stats']['count'] }} {{ plural($row['stats']['count'], 'отзыв', 'отзыва', 'отзывов') }}</span></span>
+                                <b class="tabular">{{ score_format($row['stats']['score']) }}</b>
+                            </a></li>
+                        @empty
+                            <li class="plate p-4 text-sm text-center muted">Ждём первые отзывы.</li>
+                        @endforelse
+                    </ol>
+                    <a href="{{ route('ratings.people', $t) }}" class="text-sm font-semibold muted hover:text-[var(--text)] mt-3">Весь рейтинг →</a>
+                </article>
+            @endforeach
+        </div>
     </section>
 
     {{-- Сводная таблица --}}
@@ -165,7 +200,7 @@
             </div>
             <div class="plate p-5 space-y-2">
                 <p class="font-semibold flex items-center gap-2" style="color: {{ RatingKind::People->color() }}">@include('partials.icon', ['i' => 'users', 'c' => 'w-4 h-4']) <span class="text-[var(--text)]">Народный</span></p>
-                <p class="text-sm muted">Оценки 1–5 из отзывов зарегистрированных клиентов. Каждый отзыв проверяет модератор; один отзыв на банк от человека.</p>
+                <p class="text-sm muted">Оценки 1–5 из отзывов зарегистрированных клиентов. Каждый отзыв проверяет модератор; один отзыв о банке или продукте от человека. В оценку банка входят и отзывы о его вкладах, картах и пакетах.</p>
                 <p class="text-sm muted">Чтобы один восторженный отзыв не делал банк лидером, считаем взвешенное среднее: к оценкам добавляется {{ $prior['C'] }} «виртуальных» оценок {{ score_format($prior['m']) }}. Чем больше отзывов, тем меньше их влияние.</p>
             </div>
             <div class="plate p-5 space-y-2">
@@ -182,7 +217,7 @@
             <p class="kicker"><b>04</b> / Свежие отзывы</p>
             <div class="grid lg:grid-cols-2 gap-x-8 mt-2">
                 @foreach ($latest as $r)
-                    @include('reviews._item', ['r' => $r, 'showBank' => true, 'clamp' => true])
+                    @include('reviews._item', ['r' => $r, 'showTarget' => true, 'clamp' => true])
                 @endforeach
             </div>
         </section>

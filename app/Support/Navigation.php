@@ -24,7 +24,8 @@ class Navigation
             'loans' => ['Кредиты', 'loan', null, [], 'var(--ok)'],
             'banks' => ['Банки', 'bank', 'banks.index', ['banks.*'], 'var(--brand-2)'],
             'payment-systems' => ['Платёжные системы', 'globe', 'payment-systems.index', ['payment-systems.*'], 'var(--brand-1)'],
-            'ratings' => ['Рейтинги', 'star', 'ratings', ['ratings'], 'var(--brand-3)'],
+            'ratings' => ['Рейтинги', 'star', 'ratings', ['ratings', 'ratings.people'], 'var(--brand-3)'],
+            'reviews' => ['Отзывы', 'quote', 'reviews.index', ['reviews.index'], 'var(--s-people)'], // A90
             'compare' => ['Сравнение', 'scale', 'compare.index', ['compare.*', 'deposits.compare', 'cards.compare'], 'var(--ok)'],
             'calc' => ['Калькулятор', 'calc', 'home#calc', [], null],
             'author' => ['Автор', 'user', 'author', ['author'], null],
@@ -43,7 +44,7 @@ class Navigation
         return [
             [null, ['home', 'news']],
             ['Продукты', ['deposits', 'cards', 'packages', 'loans']],
-            ['Банки и системы', ['banks', 'payment-systems', 'ratings']],
+            ['Банки и системы', ['banks', 'payment-systems', 'ratings', 'reviews']],
             ['Инструменты', ['compare', 'calc']],
         ];
     }

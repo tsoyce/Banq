@@ -45,7 +45,7 @@ class ReviewController extends Controller
             'sort' => $sort,
             'counts' => (clone $base)->selectRaw('reviewable_type, count(*) as c')->groupBy('reviewable_type')->pluck('c', 'reviewable_type'),
             'total' => (clone $base)->count(),
-            'leaders' => collect(ReviewTargets::TYPES)->keys()->mapWithKeys(fn ($t) => [$t => $this->leaders($stats, $t, 3)])->filter(fn ($l) => $l->isNotEmpty()),
+            'leaders' => collect(ReviewTargets::TYPES)->keys()->mapWithKeys(fn ($t) => [$t => $stats->leaders($t, 3)])->filter(fn ($l) => $l->isNotEmpty()),
         ]);
     }
 
@@ -57,25 +57,10 @@ class ReviewController extends Controller
         return view('ratings.people', [
             'type' => $type,
             'meta' => ReviewTargets::meta($type),
-            'rows' => $this->leaders($stats, $type),
+            'rows' => $stats->leaders($type),
             'counts' => collect(ReviewTargets::TYPES)->keys()->mapWithKeys(fn ($t) => [$t => $stats->board($t)->count()]),
             'prior' => ['C' => config('banq.ratings.people_prior_weight'), 'm' => config('banq.ratings.people_prior_mean')],
         ]);
-    }
-
-    /** Лидеры вида: [model, stats] — только предметы, открытые на сайте. */
-    private function leaders(ReviewStats $stats, string $type, ?int $limit = null)
-    {
-        $board = $stats->board($type);
-        if ($board->isEmpty()) {
-            return collect();
-        }
-        $class = ReviewTargets::meta($type)['class'];
-        $models = ReviewTargets::visible($type, $class::query())->whereKey($board->keys())
-            ->when($type !== 'bank' && $type !== 'payment_system', fn ($q) => $q->with('bank'))->get()->keyBy('id');
-        $rows = $board->filter(fn ($s, $id) => $models->has($id))->map(fn ($s, $id) => ['model' => $models[$id], 'stats' => $s])->values();
-
-        return $limit ? $rows->take($limit) : $rows;
     }
 
     /** A18 · Старый адрес формы банка — тот же обработчик. */

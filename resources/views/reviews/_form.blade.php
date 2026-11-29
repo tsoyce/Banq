@@ -80,7 +80,7 @@
 
             <fieldset class="field">
                 <legend class="text-[0.85rem] font-semibold mb-1.5">Рекомендуете?</legend>
-                @php($rec = old('recommend', $mine?->recommend === null ? '' : (int) $mine->recommend))
+                @php $rec = old('recommend', $mine?->recommend === null ? '' : (int) $mine->recommend); @endphp
                 <div class="seg">
                     <label><input type="radio" name="recommend" value="1" class="sr-only" @checked((string) $rec === '1')>Да</label>
                     <label><input type="radio" name="recommend" value="0" class="sr-only" @checked((string) $rec === '0')>Нет</label>
@@ -95,7 +95,7 @@
                 @if ($criteria)
                     <div class="space-y-2.5">
                         @foreach ($criteria as $key => $label)
-                            @php($cv = (int) old('criteria.'.$key, $mine?->criteria[$key] ?? 0))
+                            @php $cv = (int) old('criteria.'.$key, $mine?->criteria[$key] ?? 0); @endphp
                             <div class="rv-crit-pick" x-data="{ v: {{ $cv }}, h: 0 }">
                                 <span class="text-sm">{{ $label }}</span>
                                 <div class="star-pick" @mouseleave="h = 0" role="radiogroup" aria-label="{{ $label }}">

@@ -47,6 +47,25 @@ class ReviewStats
             ->sortByDesc(fn ($s) => [$s['score'], $s['count']]);
     }
 
+    /**
+     * Лидеры вида — только предметы, открытые на сайте.
+     *
+     * @return Collection<int, array{model: Model, stats: array}>
+     */
+    public function leaders(string $type, ?int $limit = null): Collection
+    {
+        $board = $this->board($type);
+        if ($board->isEmpty()) {
+            return collect();
+        }
+        $class = ReviewTargets::meta($type)['class'];
+        $models = ReviewTargets::visible($type, $class::query())->whereKey($board->keys())
+            ->when(! in_array($type, ['bank', 'payment_system'], true), fn ($q) => $q->with('bank'))->get()->keyBy('id');
+        $rows = $board->filter(fn ($s, $id) => $models->has($id))->map(fn ($s, $id) => ['model' => $models[$id], 'stats' => $s])->values();
+
+        return $limit ? $rows->take($limit) : $rows;
+    }
+
     /** Отзывы предмета: у банка — и о его продуктах. */
     public function scope(Builder $q, string $type, int|string $id): Builder
     {
