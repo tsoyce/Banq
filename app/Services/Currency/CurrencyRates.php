@@ -164,11 +164,21 @@ class CurrencyRates
                 $prev = $rows->count() > 1 ? $rows[$rows->count() - 2] : null;
                 // изменение — по данным источника (официальное к прошлому курсу), иначе — к прошлой дате в базе
                 $delta = $last->change ?? ($prev ? $last->rate - $prev->rate * $last->nominal / max(1, $prev->nominal) : null);
+                $since = null;
+                // A160 · в выходные источник отдаёт тот же курс с изменением 0 — показываем изменение к последнему
+                // курсу, который был другим (обычно пятница), и подписываем, к какой дате
+                if ($prev && ($delta === null || abs((float) $delta) < 0.00001)) {
+                    $diff = $rows->slice(0, -1)->reverse()->first(fn (CurrencyRate $r) => abs($r->perUnit() - $last->perUnit()) >= 0.000001);
+                    if ($diff) {
+                        $delta = $last->rate - $diff->perUnit() * $last->nominal;
+                        $since = $diff->date;
+                    }
+                }
                 $base = $delta !== null ? $last->rate - $delta : null;
                 $items[] = [
                     'code' => $code, 'name' => CurrencyInfo::name($code, $last->name), 'flag' => Flags::forCurrency($code), 'symbol' => CurrencyInfo::symbol($code),
                     'nominal' => $last->nominal, 'rate' => $last->rate, 'unit' => $last->perUnit(),
-                    'delta' => $delta, 'pct' => $base ? $delta / $base * 100 : null,
+                    'delta' => $delta, 'pct' => $base ? $delta / $base * 100 : null, 'since' => $since, // A160
                     'trend' => $rows->map(fn (CurrencyRate $r) => round($r->perUnit(), 6))->values()->all(),
                 ];
             }

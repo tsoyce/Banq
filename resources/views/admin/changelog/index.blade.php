@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="font-display font-bold text-3xl">Версии</h1>
-        <p class="muted mt-1">Каждое обновление сайта — новая версия с записью «что нового». Посетители видят её в подвале и на странице <a href="{{ route('changelog') }}" class="underline" target="_blank">/changelog</a>.</p>
+        <p class="muted mt-1">Версия в подвале и на <a href="{{ route('changelog') }}" class="underline" target="_blank">/changelog</a>.</p>
     </div>
     <a href="{{ route('changelog') }}" target="_blank" class="btn btn-primary">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4']) Страница «Что нового»</a>
 </div>
@@ -27,7 +27,7 @@
     </div>
     <div class="card p-6 space-y-2 text-sm">
         <h2 class="font-display font-bold text-lg mb-1">Как выходит новая версия</h2>
-        <p class="muted">Каждый PR добавляет файл <code class="mono">changelog/&lt;номер PR&gt;.md</code> — короткий текст для посетителей: что нового, что стало удобнее, что исправлено. Без него проверка в GitHub не пропустит PR. После слияния в main сайт обновляется сам, номер версии растёт.</p>
+        <p class="muted">PR #N → версия v0.N. Запись — файл <code class="mono">changelog/N.md</code>, без него проверка в GitHub красная. Формат — <code class="mono">docs/CHANGELOG.md</code>.</p>
     </div>
 </section>
 

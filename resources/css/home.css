@@ -100,6 +100,27 @@
     .pulse-delta.is-down { color: var(--bad); }
     @media (max-width: 520px) { .pulse { gap: 0.75rem; } .pulse-card { min-height: 170px; padding: 1.1rem; } .pulse-foot { font-size: 0.75rem; } }
 
+    /* A160 · Живая карточка курса: слайды валют наложены в одной ячейке, смена — сдвиг + проявление */
+    .fx-pulse { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .fx-pulse-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .fx-pulse-all { display: inline-flex; align-items: center; gap: 0.3rem; }
+    .fx-pulse-all:hover { opacity: 1; }
+    .fx-pulse-dots { display: flex; gap: 0.3rem; }
+    .fx-pulse-dot { width: 6px; height: 6px; border-radius: 99px; background: color-mix(in oklab, var(--text) 22%, transparent); transition: width .35s cubic-bezier(.2,.8,.2,1), background .35s; }
+    .fx-pulse-dot::after { content: ''; position: absolute; inset: -8px -3px; }
+    .fx-pulse-dot { position: relative; }
+    .fx-pulse-dot.is-on { width: 18px; background: linear-gradient(90deg, var(--brand-1), var(--brand-2)); }
+    .fx-pulse-stage { display: grid; flex: 1; }
+    .fx-pulse-slide { grid-area: 1 / 1; display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem; min-width: 0;
+        opacity: 0; transform: translateY(14px); filter: blur(4px); pointer-events: none; visibility: hidden;
+        transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1), filter .5s, visibility 0s .5s; }
+    .fx-pulse-slide.is-on, .fx-pulse[data-live='0'] .fx-pulse-slide:first-child { opacity: 1; transform: none; filter: none; pointer-events: auto; visibility: visible; transition-delay: .08s, .08s, .08s, 0s; }
+    .fx-pulse-slide.is-off { transform: translateY(-14px); }
+    .fx-pulse-code { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.02em; }
+    .fx-pulse-code .fx-flag { width: 26px; height: 26px; font-size: 14px; }
+    @media (max-width: 520px) { .fx-pulse-slide { gap: 0.6rem; } .fx-pulse-code .fx-flag { width: 22px; height: 22px; } }
+    @media (prefers-reduced-motion: reduce) { .fx-pulse-slide { transition: none; filter: none; transform: none; } }
+
     /* ---------- Лента новостей ---------- */
     .news-list { display: grid; }
     .news-list > li + li { border-top: 1px solid var(--line); }
