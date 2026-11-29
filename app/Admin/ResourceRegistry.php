@@ -12,6 +12,9 @@ use App\Admin\Resources\CardTierResource;
 use App\Admin\Resources\CountryResource;
 use App\Admin\Resources\DepositProductResource;
 use App\Admin\Resources\DepositRateResource;
+use App\Admin\Resources\HarvestSourceResource;
+use App\Admin\Resources\NewsItemResource;
+use App\Admin\Resources\NewsSourceResource;
 use App\Admin\Resources\CommentResource;
 use App\Admin\Resources\PageResource;
 use App\Admin\Resources\PaymentSystemResource;
@@ -34,7 +37,8 @@ class ResourceRegistry
             new CardResource, new ServicePackageResource, new PaymentSystemResource, new CardTierResource, new UserResource,
             new PostResource, new PostCategoryResource, new CommentResource, // A37 · блог
             new PageResource, new RedirectResource, // A42 · страницы и редиректы
-            new AdCampaignResource, new AdCreativeResource, new AdSlotResource, new CodeSnippetResource] as $r) { // A51 реклама, A50 коды
+            new AdCampaignResource, new AdCreativeResource, new AdSlotResource, new CodeSnippetResource, // A51 реклама, A50 коды
+            new NewsItemResource, new NewsSourceResource, new HarvestSourceResource] as $r) { // A101 новости рынка, A104 источники данных
             $this->resources[$r->key()] = $r;
         }
     }

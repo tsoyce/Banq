@@ -253,6 +253,7 @@
 
             @include('reviews._form', ['bank' => $bank, 'mine' => $mine, 'products' => $products])
             @include('blog._about', ['about' => $bank, 'title' => 'О банке в журнале']) {{-- A37 --}}
+            @include('news._about', ['about' => $bank, 'title' => 'Новости банка']) {{-- A102 --}}
         </aside>
     </div>
 </div>

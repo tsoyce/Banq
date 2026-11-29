@@ -52,3 +52,54 @@ Artisan::command('banq:social-refresh', function (App\Services\Social\SocialStat
     }
 })->purpose('Обновить счётчики подписчиков соцсетей автора');
 Schedule::command('banq:social-refresh')->dailyAt('04:20')->withoutOverlapping();
+
+// A100 · Новости рынка: собрать «созревшие» источники (интервал каждого — в админке), --source=id, --force — все сразу без условных запросов
+Artisan::command('banq:news-fetch {--source= : id источника} {--force : не ждать интервала, без ETag} {--prune : удалить старые отклонённые и непроверенные}', function (App\Services\News\NewsCollector $news) {
+    if ($this->option('prune')) {
+        $this->info('Удалено старых: '.$news->prune());
+    }
+    $sources = $this->option('source')
+        ? App\Models\NewsSource::query()->whereKey((int) $this->option('source'))->get()->mapWithKeys(fn ($s) => [$s->id => $news->run($s, (bool) $this->option('force'))])->all()
+        : $news->runDue(null, (bool) $this->option('force'));
+    if (! $sources) {
+        $this->line('Нет источников, которым пора обновиться');
+    }
+    foreach ($sources as $id => $r) {
+        $name = App\Models\NewsSource::find($id)?->name;
+        $r['error'] ? $this->warn("{$name}: {$r['status']} — {$r['error']}")
+            : $this->info("{$name}: новых {$r['new']}, уже были {$r['seen']}, отфильтровано {$r['filtered']}, старых {$r['old']}, повторов {$r['duplicates']}".($r['status'] === 'not_modified' ? ' (не менялась)' : ''));
+    }
+})->purpose('Собрать новости рынка из источников (RSS/Atom/JSON Feed/HTML)');
+Schedule::command('banq:news-fetch')->everyTenMinutes()->withoutOverlapping();
+Schedule::command('banq:news-fetch --prune')->dailyAt('04:40');
+
+// A103 · Сбор данных продуктов → очередь «Сбор данных» в админке (применяется только после проверки)
+Artisan::command('banq:harvest {--source= : id источника} {--file= : пакет обмена (путь) — поставить в очередь проверки} {--title= : подпись для --file} {--country= : страна по умолчанию}', function (App\Services\Harvest\HarvestManager $h) {
+    if ($file = $this->option('file')) {
+        if (! is_file($file)) {
+            $this->error('Нет файла '.$file);
+
+            return 1;
+        }
+        [$bundle, $meta] = $h->parseWithMeta(file_get_contents($file), basename($file));
+        $harvest = $h->queue($bundle, $this->option('title') ?: basename($file), $this->option('country'), $meta['sources'], null, $meta['note']);
+        $harvest ? $this->info("В очереди #{$harvest->id}: изменений {$harvest->changes()} — проверьте в админке → Данные → Сбор данных")
+            : $this->line('Изменений нет — каталог уже совпадает с пакетом');
+
+        return 0;
+    }
+    $runs = $this->option('source')
+        ? App\Models\HarvestSource::query()->whereKey((int) $this->option('source'))->get()->mapWithKeys(fn ($s) => [$s->id => $h->run($s)])->all()
+        : $h->runDue();
+    foreach ($runs as $id => $r) {
+        $name = App\Models\HarvestSource::find($id)?->name;
+        $r['error'] ? $this->warn("{$name}: {$r['status']} — {$r['error']}")
+            : $this->info("{$name}: ".($r['harvest'] ? "в очереди #{$r['harvest']->id}, изменений {$r['harvest']->changes()}" : 'изменений нет'));
+    }
+    if (! $runs) {
+        $this->line('Нет источников, которым пора');
+    }
+
+    return 0;
+})->purpose('Собрать данные продуктов банков в очередь проверки');
+Schedule::command('banq:harvest')->dailyAt('05:15')->withoutOverlapping();
