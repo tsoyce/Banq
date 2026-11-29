@@ -76,7 +76,7 @@ class PostSectionResource extends Resource
     {
         return [
             ['name' => 'name', 'label' => 'Название', 'rules' => ['required', 'string', 'max:80']],
-            ['name' => 'slug', 'label' => 'Адрес', 'help' => '/blog/{адрес}; пусто — из названия', 'rules' => ['nullable', 'alpha_dash', 'max:60', Rule::unique('post_sections')->ignore($model),
+            ['name' => 'slug', 'slug_from' => ['name'], 'label' => 'Адрес', 'help' => '/blog/{адрес}; пусто — из названия', 'rules' => ['nullable', 'alpha_dash', 'max:60', Rule::unique('post_sections')->ignore($model),
                 // адрес публикации занят — раздел перекрыл бы её
                 fn ($attr, $v, $fail) => $v && Post::withoutGlobalScopes()->where('type', 'post')->where('slug', $v)->exists() ? $fail('Этот адрес уже занят публикацией.') : null,
                 Rule::notIn(['rss.xml', 'c', 'tag', 'comments'])]],

@@ -113,7 +113,7 @@ class LoanEntity extends Entity
             $row['name'] ?? throw new RowError('для нового кредита нужен name');
             $row['kind'] ?? throw new RowError('для нового кредита нужен kind');
             $row['audience'] ??= LoanKind::from($row['kind'])->audience()->value;
-            $row['slug'] ??= self::uniqueSlugFor(Loan::class, Str::slug($bank->slug.'-'.$row['name']));
+            $row['slug'] ??= self::uniqueSlugFor(Loan::class, slug($bank->slug.'-'.$row['name']));
             $row['currencies'] ??= [$bank->country?->currency ?? 'KZT'];
         }
         foreach ([['rate_from', 'rate_to'], ['effective_rate_from', 'effective_rate_to'], ['amount_min', 'amount_max'], ['term_min', 'term_max']] as [$a, $b]) {

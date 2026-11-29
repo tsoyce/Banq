@@ -101,7 +101,7 @@ class DepositProductEntity extends Entity
         if (! $existing) {
             $type = DepositType::tryFrom($row['type'] ?? '') ?? throw new RowError('для нового вклада нужен type');
             $row['name'] ?? throw new RowError('для нового вклада нужен name');
-            $row['slug'] ??= self::uniqueSlug(Str::slug($bank->slug.'-'.$row['name'].'-'.$type->value));
+            $row['slug'] ??= self::uniqueSlug(slug($bank->slug.'-'.$row['name'].'-'.$type->value));
             $row['can_replenish'] ??= $type->canReplenish();
             $row['can_withdraw'] ??= $type->canWithdraw();
             $row['currencies'] ??= [$bank->country?->currency ?? 'KZT'];

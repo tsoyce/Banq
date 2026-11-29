@@ -174,7 +174,7 @@ class CardResource extends Resource
     {
         $bank = Bank::find($request->query('bank'));
 
-        return ['bank_id' => $bank?->id, 'currencies' => [$bank?->country?->currency ?? country()?->currency ?? 'KZT'], 'kind' => $request->query('kind', 'debit'), 'audience' => $request->query('audience', 'personal')];
+        return ['bank_id' => $bank?->id, 'currencies' => [$bank?->country?->currency ?? $this->adminCountry()?->currency ?? 'KZT'], 'kind' => $request->query('kind', 'debit'), 'audience' => $request->query('audience', 'personal')];
     }
 
     public function saving(Model $m, array $data, Request $request): void
@@ -182,7 +182,7 @@ class CardResource extends Resource
         $m->sort ??= 500;
         $m->audience ??= CardAudience::Personal; // A54 · уточняется по уровням в saved()
         if (! $m->slug) {
-            $base = Str::slug(Bank::find($m->bank_id)?->slug.'-'.$m->name);
+            $base = slug(Bank::find($m->bank_id)?->slug.'-'.$m->name);
             for ($i = 1, $s = $base; Card::query()->where('slug', $s)->whereKeyNot($m->id)->exists(); $s = $base.'-'.++$i);
             $m->slug = $s;
         }

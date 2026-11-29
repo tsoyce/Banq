@@ -72,9 +72,14 @@
                 @break
             @default
                 <input id="{{ $id }}" name="{{ $name }}" value="{{ $val }}" class="input {{ $f['class'] ?? '' }}"
+                       @if (! empty($f['slug_from'])) x-data="slugPreview(@js(array_map([\App\Admin\Resource::class, 'inputName'], (array) $f['slug_from'])), @js(\App\Admin\Resource::slugMap()))" :placeholder="preview" @endif {{-- A188 --}}
                        type="{{ ['number' => 'number', 'decimal' => 'number', 'date' => 'date', 'datetime' => 'datetime-local', 'email' => 'email', 'url' => 'url', 'password' => 'password'][$type] ?? 'text' }}"
                        @if ($type === 'decimal') step="any" inputmode="decimal" @endif @if ($type === 'number') step="1" inputmode="numeric" @endif
-                       @if ($type === 'password') autocomplete="new-password" @endif placeholder="{{ $f['placeholder'] ?? '' }}">
+                       @if ($type === 'password') autocomplete="new-password" @endif placeholder="{{ $f['placeholder'] ?? '' }}"
+                       @if (! empty($f['suggest'])) list="{{ $id }}-list" autocomplete="off" @endif>
+                @if (! empty($f['suggest'])){{-- A189 · подсказки при вводе: значение → подпись --}}
+                    <datalist id="{{ $id }}-list">@foreach ($resource->options($f['suggest']) as $sv => $sl)<option value="{{ $sv }}">{{ $sl }}</option>@endforeach</datalist>
+                @endif
         @endswitch
         @if (! empty($f['help']))<p class="faint text-xs">{{ $f['help'] }}</p>@endif
         @foreach (collect($resource->lookups())->where('field', $dot) as $lk => $l){{-- A182 · подстановка по значению поля --}}

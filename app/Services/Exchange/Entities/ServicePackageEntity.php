@@ -82,7 +82,7 @@ class ServicePackageEntity extends Entity
         unset($row['country'], $row['bank']);
         if (! $existing) {
             $row['name'] ?? throw new RowError('для нового пакета нужен name');
-            $row['slug'] ??= self::uniqueSlugFor(ServicePackage::class, Str::slug($bank->slug.'-paket-'.$row['name']));
+            $row['slug'] ??= self::uniqueSlugFor(ServicePackage::class, slug($bank->slug.'-paket-'.$row['name']));
         }
 
         return ['bank_id' => $bank->id] + $row;

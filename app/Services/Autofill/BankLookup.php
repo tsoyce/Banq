@@ -146,7 +146,7 @@ class BankLookup
             if (! is_dir($dir)) {
                 mkdir($dir, 0775, true);
             }
-            $file = (Str::limit(Str::slug($name), 40, '') ?: 'bank').'-'.Str::lower(Str::random(6)).'.'.$ext;
+            $file = (Str::limit(slug($name), 40, '') ?: 'bank').'-'.Str::lower(Str::random(6)).'.'.$ext;
             file_put_contents($dir.'/'.$file, $body);
 
             return '/uploads/banks/'.$file;

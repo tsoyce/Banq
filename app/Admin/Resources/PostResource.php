@@ -161,7 +161,7 @@ class PostResource extends Resource
 
     public function defaults(Request $request): array
     {
-        return ['author_id' => $request->user()?->id, 'allow_comments' => true, 'country_id' => country()?->id];
+        return ['author_id' => $request->user()?->id, 'allow_comments' => true, 'country_id' => $this->adminCountry()?->id]; // A190
     }
 
     public function saving(Model $m, array $data, Request $request): void

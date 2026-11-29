@@ -46,7 +46,7 @@ class DepositImporter
             foreach ($parsed['records'] as $rec) {
                 $bank = Bank::findByIdentifier($rec['bank'], $country);
                 if (! $bank && $createBanks) {
-                    $bank = Bank::create(['country_id' => $country?->id, 'code' => Str::upper(Str::slug($rec['bank'], '')) ?: $rec['bank'], 'name' => $rec['bank'], 'short_name' => $rec['bank'], 'slug' => Str::slug($rec['bank'])]);
+                    $bank = Bank::create(['country_id' => $country?->id, 'code' => Str::upper(slug($rec['bank'], '')) ?: $rec['bank'], 'name' => $rec['bank'], 'short_name' => $rec['bank'], 'slug' => slug($rec['bank'])]);
                     $log[] = "Создан банк «{$rec['bank']}» — заполни карточку в админке.";
                 }
                 if (! $bank) {
@@ -107,7 +107,7 @@ class DepositImporter
         return DepositProduct::firstOrCreate(
             ['bank_id' => $bank->id, 'type' => $type->value, 'name' => $name],
             [
-                'slug' => Str::slug($bank->slug.'-'.$name.'-'.$type->value),
+                'slug' => slug($bank->slug.'-'.$name.'-'.$type->value),
                 'currencies' => [$bank->country?->currency ?? 'KZT'],
                 'can_replenish' => $type->canReplenish(),
                 'can_withdraw' => $type->canWithdraw(),

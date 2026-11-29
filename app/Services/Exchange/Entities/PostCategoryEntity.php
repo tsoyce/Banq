@@ -58,7 +58,7 @@ class PostCategoryEntity extends Entity
     {
         if (! $existing) {
             $row['name'] ?? throw new RowError('для новой рубрики нужен name');
-            $row['slug'] ??= Str::slug($row['name'], '-', 'ru');
+            $row['slug'] ??= slug($row['name'], '-', 'ru');
         }
         if (array_key_exists('section', $row)) { // A136
             $row['section_id'] = $row['section'] ? (PostSection::query()->where('slug', $row['section'])->orWhere('name', $row['section'])->value('id')
