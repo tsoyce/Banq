@@ -124,7 +124,7 @@ class SocialStats
     /** Если счётчики устарели — обновить после ответа посетителю (не чаще раза в час на случай ошибок). */
     public function ensureFresh(): void
     {
-        if (! config('banq.social.auto_refresh', true)) {
+        if (! config('banq.social.auto_refresh', true) || ! \App\Support\SchedulerPulse::webRefreshAllowed()) { // A150
             return;
         }
         $at = $this->settings->get('social.refreshed_at');

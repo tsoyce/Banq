@@ -24,8 +24,18 @@ if [ "${DEPLOY_SKIP_PULL:-0}" != "1" ]; then
     git pull --ff-only
 fi
 
-echo "→ composer install"
-$COMPOSER_BIN install --no-dev --optimize-autoloader --no-interaction
+# A151 · composer install переписывает vendor/ и bootstrap/cache/packages.php под работающим сайтом — запросы в эти
+# секунды падали («packages.php: No such file», «Class "view" does not exist», 503). Запускаем его, только если
+# composer.lock изменился (отпечаток — vendor/.banq-lock) или vendor/ нет. COMPOSER_FORCE=1 — поставить заново.
+lock_hash="$(sha1sum composer.lock 2>/dev/null | cut -d' ' -f1)"
+if [ "${COMPOSER_FORCE:-0}" = "1" ] || [ ! -f vendor/autoload.php ] || [ "$(cat vendor/.banq-lock 2>/dev/null)" != "$lock_hash" ] \
+    || [ vendor/composer/installed.json -nt vendor/.banq-lock ]; then  # composer запускали в обход (откат banq-deploy)
+    echo "→ composer install"
+    $COMPOSER_BIN install --no-dev --optimize-autoloader --no-interaction
+    printf '%s\n' "$lock_hash" > vendor/.banq-lock
+else
+    echo "→ composer: зависимости не менялись — пропуск"
+fi
 
 echo "→ права на запись"
 mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache public/uploads
@@ -53,7 +63,12 @@ if [ -f storage/app/installed.json ]; then
         "$PHP_BIN" artisan route:cache
         "$PHP_BIN" artisan view:cache
     else
-        "$PHP_BIN" artisan optimize:clear
+        # A151 · Не optimize:clear: он удаляет bootstrap/cache/packages.php и services.php (clear-compiled) и весь кеш
+        # приложения — параллельные запросы собирали манифест одновременно и падали. Чистим только кеши путей/конфига
+        # (на chroot-сервере их и так нет); шаблоны Blade пересобираются сами по времени изменения файла.
+        "$PHP_BIN" artisan config:clear
+        "$PHP_BIN" artisan route:clear
+        "$PHP_BIN" artisan event:clear
     fi
 else
     echo "→ сайт ещё не установлен: открой его в браузере, запустится мастер установки"

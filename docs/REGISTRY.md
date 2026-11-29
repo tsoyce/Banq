@@ -166,6 +166,7 @@ public/uploads/branding/ ............ логотип и фавикон из ад
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
+app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18),
@@ -173,9 +174,9 @@ tests/ .............................. Unit: парсер Excel · Feature: ус�
 public/uploads/avatars/ ............. A28 фото пользователей (в git не попадают)
 public/uploads/blog/wp/ГГГГ/ММ/ ...... A43 файлы, перенесённые с WordPress (в git не попадают)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18), профиль и кабинет (A28), карты (A33: CardCatalogTest; fixtures/cards-demo.json — вымышленные условия; A54: CardAudienceTest), кредиты (A80–A87: LoanCatalogTest; fixtures/loans-demo.json)
-routes/console.php .................. A18 команда banq:ratings-snapshot + расписание 03:10
-deploy.sh ........................... A11 деплой на BrainyCP; A19: автопоиск PHP, кеши только очищаются (ARTISAN_CACHE=1 — строить); A29: путь SQLite из chroot; A35: DEPLOY_SKIP_PULL; A108: сам ставит планировщик в crontab (BANQ_CRON=0 — нет)
-deploy/schedule.sh .................. A108 cron раз в минуту → artisan schedule:run (PHP и SQLite chroot как в deploy.sh), лог storage/logs/schedule.log
+routes/console.php .................. A18 команда banq:ratings-snapshot + расписание 03:10; A150 banq:pulse раз в минуту
+deploy.sh ........................... A11 деплой на BrainyCP; A19: автопоиск PHP, кеши только очищаются (ARTISAN_CACHE=1 — строить); A29: путь SQLite из chroot; A35: DEPLOY_SKIP_PULL; A108: сам ставит планировщик в crontab (BANQ_CRON=0 — нет); A151: composer только при новом composer.lock (vendor/.banq-lock, COMPOSER_FORCE=1), без optimize:clear
+deploy/schedule.sh .................. A108 cron раз в минуту → artisan schedule:run (PHP и SQLite chroot как в deploy.sh), лог storage/logs/schedule.log; A152: без dirname/head/wc — cron tsoy в тюрьме jailkit
 deploy/banq-deploy .................. A35 принудительная команда ключа выкладки (копия в /usr/local/sbin): бэкап базы, deploy.sh от tsoy, проверка, откат
 .github/workflows/deploy.yml ........ A35 автодеплой после зелёных Tests на main (секреты DEPLOY_HOST, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS; docs/DEPLOY.md)
 docs/ .............................. PLAN, REGISTRY, JOURNAL, DESIGN (A17 дизайн-гайд), design/guide.html (A17 живые примеры), API.md (A23)

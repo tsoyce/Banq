@@ -108,6 +108,9 @@ class CurrencyRates
         if (! $country || ! config('banq.fx.auto_refresh') || ! $this->provider($country)) {
             return;
         }
+        if (! \App\Support\SchedulerPulse::webRefreshAllowed()) { // A150 · cron жив — banq:fx-sync раз в час
+            return;
+        }
         $latest = $this->latestDate($country);
         if ($latest && $latest->gte($this->today($country))) {
             return;

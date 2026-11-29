@@ -175,6 +175,9 @@ class NewsCollector
         if (! config('banq.news.auto_refresh') || app()->runningUnitTests()) {
             return;
         }
+        if (! \App\Support\SchedulerPulse::webRefreshAllowed()) { // A150 · cron жив — собирает он, обработчик PHP не держим
+            return;
+        }
         if (! Cache::add('banq.news.attempt', true, now()->addMinutes((int) config('banq.news.refresh_minutes', 15)))) {
             return;
         }
