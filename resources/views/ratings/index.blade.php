@@ -10,9 +10,11 @@
 
 @section('content')
 <div class="space-y-6">
-    <header class="px-1 pt-2 space-y-3" data-reveal>
-        <p class="kicker"><b>01</b> / Рейтинги</p>
-        <h1 class="font-display font-bold text-[30px] sm:text-4xl leading-[1.1]">Рейтинг банков. <span class="muted">Три взгляда: клиенты, цифры и редакция.</span></h1>
+    {{-- A65 · шапка раздела как в каталогах --}}
+    <header class="px-1 pt-1 space-y-3" data-reveal>
+        <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Рейтинги</span></nav>
+        <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Рейтинг <span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
+        <p class="muted max-w-2xl">Три взгляда рядом: клиенты, цифры и редакция. У каждого рейтинга своя методика — она описана ниже.</p>
     </header>
 
     {{-- Бенто: народный рейтинг (бренд) + лидер объективного (чернила) --}}

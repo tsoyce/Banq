@@ -37,6 +37,19 @@ class ShellTest extends TestCase
             ->assertSee('Всё о банках, про банки и иже с ними');
     }
 
+    /** A65 · разделы с одинаковой шапкой (крошки + заголовок), без терминов одной страны. */
+    public function test_section_headers_are_unified_and_country_neutral(): void
+    {
+        foreach (['/banks' => 'Банки', '/ratings' => 'Рейтинги'] as $url => $crumb) {
+            $this->get($url)->assertOk()
+                ->assertSee('<nav class="text-sm muted flex items-center gap-2">', false)
+                ->assertSeeInOrder(['Главная', $crumb])
+                ->assertSee('class="text-grad"', false)
+                ->assertDontSee('class="kicker"><b>01</b>', false);
+        }
+        $this->get('/banks')->assertDontSee('второго уровня');
+    }
+
     public function test_post_layout_auto_explicit_and_reader_switch(): void
     {
         $wideTable = '<table><tr><th>Пакет</th><th>Карты</th><th>Условия</th><th>Лимит</th></tr><tr><td>A</td><td>B</td><td>C</td><td>D</td></tr></table>';
