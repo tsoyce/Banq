@@ -45,7 +45,7 @@
                 </template>
             </ol>
             <template x-for="k in order.filter(x => on.includes(x))" :key="'h' + k"><input type="hidden" name="sources[]" :value="k"></template>
-            <p class="text-xs faint">Пустой тип (например, курсов ещё нет) пропускается. Если пусто всё — в ленте будет «Скоро здесь побегут ставки банков».</p>
+            <p class="text-xs faint">Пустой тип (например, курсов ещё нет) пропускается. Если пусто всё — в ленте будет «Скоро здесь побегут курсы валют и ставки банков».</p>
         </section>
 
         <section class="glass p-6 grid gap-4">

@@ -325,7 +325,7 @@
     .prose-banq aside p { margin: 0; }
     .prose-banq aside[data-tone='tip'] { --tone: var(--ok); } .prose-banq aside[data-tone='tip']::before { content: '✓'; }
     .prose-banq aside[data-tone='warn'] { --tone: var(--warn); } .prose-banq aside[data-tone='warn']::before { content: '!'; }
-    .prose-banq aside[data-tone='money'] { --tone: var(--brand-2); } .prose-banq aside[data-tone='money']::before { content: '₸'; }
+    .prose-banq aside[data-tone='money'] { --tone: var(--brand-2); } .prose-banq aside[data-tone='money']::before { content: var(--cur-sym, '¤'); } /* A185 · знак валюты страны витрины */
 
     /* Вставка продукта */
     .embed {
