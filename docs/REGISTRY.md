@@ -112,7 +112,7 @@ app/
 │  ├─ Banks/ BankDirectory (по банку: лучшая ставка ₸, число вкладов, типы)   A18
 │  ├─ Ratings/ ObjectiveRating (расчёт из данных), PeopleRating (байес. среднее отзывов; A90 — через ReviewStats::board('bank')),
 │  │           RatingBoard (три оценки, места, ▲▼, snapshot), BankScore (DTO)   A18
-│  └─ Reviews/ ReviewTargets (что можно оценить: bank, deposit, card, package, payment_system — класс, подписи, критерии, адрес, банк и страна предмета),
+│  └─ Reviews/ ReviewTargets (что можно оценить: bank, deposit, card, loan (A94), package, payment_system — класс, подписи, критерии, адрес, банк и страна предмета),
 │              ReviewStats (scoped: народная оценка предмета/вида — байес, распределение, критерии, % «рекомендую», лидеры),
 │              ReviewFeed (лента на странице предмета + свой отзыв), ReviewFlags (метки модератору)   A90–A93
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка, A21 — по стране)  A03 A05 A13
@@ -261,7 +261,7 @@ HTTP запрос
 | `imports` | filename, path, rows_*, log json | DepositImporter | админка |
 | `banks` (+A18) | assets_bn, capital_bn (млрд ₸), financials_at | админка → Рейтинги → «Оценить» | ObjectiveRating, страница банка |
 | `ratings` | bank_id, kind (author/objective/people), score 0–5, breakdown json, votes, verdict, pros/cons json, user_id, **period** (unique bank+kind+period) | Admin\RatingController (author), RatingBoard::snapshot (objective, people) | RatingBoard: текущая авторская, прошлые снимки → ▲▼ |
-| `reviews` | user_id, **reviewable_type/id** (A90: bank\|deposit\|card\|package\|payment_system, morph map), bank_id? (банк предмета — сам Review::saving), **country_id** (страна банка или витрины для МПС), score 1–5, **criteria** json {критерий: 1–5}, title, body, **pros, cons, recommend** (bool?), **usage** (lt6m\|1y\|3y\|3y+), status pending/approved/rejected, reject_reason, reply, reply_author, helpful, **reports, flags** json, **edited_by_moderator**, moderated_by/at, published_at, ip; unique user+reviewable (A90, было user+bank; deposit_product_id удалён — перенесён в предмет «вклад») | ReviewController, Admin\ReviewController | страницы банка и продуктов, /reviews, /ratings, /ratings/people, виджет, PeopleRating |
+| `reviews` | user_id, **reviewable_type/id** (A90: bank\|deposit\|card\|loan (A94)\|package\|payment_system, morph map), bank_id? (банк предмета — сам Review::saving), **country_id** (страна банка или витрины для МПС), score 1–5, **criteria** json {критерий: 1–5}, title, body, **pros, cons, recommend** (bool?), **usage** (lt6m\|1y\|3y\|3y+), status pending/approved/rejected, reject_reason, reply, reply_author, helpful, **reports, flags** json, **edited_by_moderator**, moderated_by/at, published_at, ip; unique user+reviewable (A90, было user+bank; deposit_product_id удалён — перенесён в предмет «вклад») | ReviewController, Admin\ReviewController | страницы банка и продуктов, /reviews, /ratings, /ratings/people, виджет, PeopleRating |
 | `review_reports` (A90) | review_id + user_id (PK), reason (spam\|offensive\|fake\|personal\|other), note, created_at | ReviewController::report | reviews.reports, админка «Жалобы»; `ratings.reports_to_hide` жалоб → снова на модерацию |
 | `review_votes` | review_id + user_id (PK) | ReviewController::vote | счётчик reviews.helpful |
 | `countries` (A21) | code ISO (unique), slug, name + name_genitive/locative/en/native, flag (эмодзи — только для текста), **flag_code** (A46: код SVG-флага, пусто — по ISO), currency, currency_symbol, currencies json, locale, timezone, phone_code, regulator json, central_bank json, deposit_guarantee json {short, name, url, limits{savings,term,demand,foreign}}, meta, is_active, sort | миграция (KZ), админка, обмен | CurrentCountry, все витрины, Country::guaranteeLimit |
@@ -359,7 +359,7 @@ HTTP запрос
 | POST | `/banks/{slug}/reviews` | reviews.store | вошедшие; throttle 6/мин (A18) |
 | POST | `/reviews/{review}/vote` | reviews.vote | вошедшие; throttle 30/мин (A18) |
 | GET | `/reviews?type=&score=&sort=helpful` | reviews.index | все; лента отзывов страны (A90) |
-| GET | `/ratings/people/{type?}` (bank\|deposit\|card\|package\|payment_system) | ratings.people | все; народный рейтинг вида (A92) |
+| GET | `/ratings/people/{type?}` (bank\|deposit\|card\|loan\|package\|payment_system) | ratings.people | все; народный рейтинг вида (A92) |
 | POST | `/reviews/{type}/{slug}` | reviews.save | вошедшие; throttle 6/мин; отзыв о любом предмете (A90; `/banks/{slug}/reviews` — старый адрес, тот же обработчик) |
 | POST | `/reviews/{review}/report` (reason, note) | reviews.report | вошедшие; throttle 10/мин; одна жалоба от человека (A90) |
 | GET/POST | `/register` | register | гости; throttle 5/мин (A18) |

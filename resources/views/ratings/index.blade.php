@@ -93,7 +93,7 @@
             </div>
             <a href="{{ route('reviews.index') }}" class="text-sm font-semibold muted hover:text-[var(--text)]">Все отзывы →</a>
         </div>
-        <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
             @foreach ($peopleBoards as $t => $rows)
                 @php $meta = \App\Services\Reviews\ReviewTargets::TYPES[$t]; @endphp
                 <article class="card p-5 flex flex-col">

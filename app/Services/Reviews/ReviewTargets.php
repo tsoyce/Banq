@@ -5,6 +5,7 @@ namespace App\Services\Reviews;
 use App\Models\Bank;
 use App\Models\Card;
 use App\Models\DepositProduct;
+use App\Models\Loan;
 use App\Models\PaymentSystem;
 use App\Models\ServicePackage;
 use App\Support\CurrentCountry;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A90 · Что можно оценить в народном рейтинге: банк, вклад, карта, пакет услуг, платёжная система.
- * Ключи — те же короткие имена morph map, что у избранного и связей публикаций (bank, deposit, card…).
+ * Ключи — те же короткие имена morph map, что у избранного и связей публикаций (bank, deposit, card, loan…).
  * У каждого вида — подписи, критерии оценки (1–5, необязательные), адрес страницы, банк и страна предмета.
  * Новый вид продукта (кредиты и т. п.) добавляется сюда одной записью — форма, лента, модерация и рейтинг подхватят его сами.
  */
@@ -31,6 +32,11 @@ class ReviewTargets
         'card' => [
             'class' => Card::class, 'label' => 'Карты', 'one' => 'Карта', 'acc' => 'карту', 'about' => 'о карте', 'route' => 'cards.show', 'icon' => 'card',
             'criteria' => ['cashback' => 'Кешбэк и бонусы', 'fees' => 'Обслуживание и комиссии', 'app' => 'Приложение', 'support' => 'Поддержка'],
+        ],
+        // A94 · кредиты (A80–A87)
+        'loan' => [
+            'class' => Loan::class, 'label' => 'Кредиты', 'one' => 'Кредит', 'acc' => 'кредит', 'about' => 'о кредите', 'route' => 'loans.show', 'icon' => 'loan',
+            'criteria' => ['rate' => 'Ставка и переплата', 'approval' => 'Одобрение и выдача', 'transparency' => 'Прозрачность условий', 'repayment' => 'Погашение и обслуживание'],
         ],
         'package' => [
             'class' => ServicePackage::class, 'label' => 'Пакеты услуг', 'one' => 'Пакет услуг', 'acc' => 'пакет', 'about' => 'о пакете', 'route' => 'packages.show', 'icon' => 'layers',

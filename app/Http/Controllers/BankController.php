@@ -91,6 +91,7 @@ class BankController extends Controller
             'deposit' => $bank->depositProducts()->active()->orderBy('name')->pluck('name', 'slug')->all(),
             'card' => $bank->cards()->where('is_active', true)->orderBy('name')->pluck('name', 'slug')->all(),
             'package' => $bank->servicePackages()->where('is_active', true)->orderBy('name')->pluck('name', 'slug')->all(),
+            'loan' => \App\Models\Loan::query()->where('bank_id', $bank->id)->where('is_active', true)->orderBy('name')->pluck('name', 'slug')->all(), // A94
         ]);
     }
 }
