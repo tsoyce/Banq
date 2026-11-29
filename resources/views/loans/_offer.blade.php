@@ -8,7 +8,7 @@
 @endphp
 <article class="card lift loan-offer {{ ($first ?? false) ? 'is-first' : '' }} {{ $o->fits ? '' : 'is-off' }}" @if (($i ?? 0) < 6) data-reveal style="--d: {{ 0.03 * ($i ?? 0) }}s" @endif>
     <a href="{{ $href }}" class="loan-mark" style="--c: {{ $l->accent() }}" aria-hidden="true" tabindex="-1">
-        <span class="bank-mark !w-12 !h-12 !text-[0.66rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $bank->mark() }}</span>
+        {{ $bank->markHtml('!w-12 !h-12 !text-[0.66rem]') }}
         <span class="loan-kind-ico">@include('partials.icon', ['i' => $l->kind->icon(), 'c' => 'w-3.5 h-3.5'])</span>
     </a>
 

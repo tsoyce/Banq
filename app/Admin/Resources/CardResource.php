@@ -91,7 +91,7 @@ class CardResource extends Resource
     {
         return [
             ['key' => 'name', 'label' => 'Карта', 'sort' => 'name', 'render' => fn (Card $c) => self::html(
-                '<span class="flex items-center gap-3"><span class="mini-card" style="background: '.e($c->face()).'"></span><span><b>'.e($c->name).'</b><span class="faint text-xs block">'.($c->bank?->country?->flagImg() ?? '').' '.e($c->bank?->displayName()).' · <span class="font-mono">'.e($c->slug).'</span></span></span></span>')],
+                '<span class="flex items-center gap-3"><span class="mini-card" style="background: '.e($c->swatch()).'"></span><span><b>'.e($c->name).'</b><span class="faint text-xs block">'.($c->bank?->country?->flagImg() ?? '').' '.e($c->bank?->displayName()).' · <span class="font-mono">'.e($c->slug).'</span></span></span></span>')],
             ['key' => 'kind', 'label' => 'Вид', 'sort' => 'kind', 'render' => fn (Card $c) => self::html(e($c->kind?->label()).'<span class="faint text-xs block">'.e($c->audience?->label()).'</span>')], // A54: + для кого
             ['key' => 'networks', 'label' => 'Системы', 'render' => fn (Card $c) => self::html($c->networks()->map(fn ($n) => '<span class="chip !py-0.5">'.e($n['tier']?->name ?? $n['system']->displayName()).'</span>')->implode(' ') ?: '<span class="text-[var(--warn)] text-sm">не указаны</span>')],
             ['key' => 'annual_fee', 'label' => 'В год', 'sort' => 'annual_fee', 'render' => fn (Card $c) => self::html('<span class="tabular">'.($c->yearlyFee() === null ? '<span class="faint">—</span>' : ($c->yearlyFee() == 0 ? 'бесплатно' : e(money_format($c->yearlyFee(), currency_symbol($c->bank?->country?->currency))))).'</span>')],
@@ -129,6 +129,12 @@ class CardResource extends Resource
                 'options' => collect(CardAudience::cases())->mapWithKeys(fn ($a) => [$a->value => $a->label().' — '.mb_strtolower($a->hint())])->all()],
             ['name' => 'segment', 'label' => 'Сегмент', 'type' => 'select', 'options' => Card::SEGMENTS],
             ['name' => 'format', 'label' => 'Формат', 'type' => 'select', 'rules' => ['required'], 'options' => Card::FORMATS, 'default' => 'physical'],
+            // A246 · материал: подсказки из справочника, можно вписать свой
+            ['name' => 'material', 'label' => 'Материал', 'rules' => ['nullable', 'string', 'max:40'], 'placeholder' => 'Пластик',
+                'display' => fn ($v) => \App\Support\Reference\CardMaterials::label($v),
+                'suggest' => fn () => array_fill_keys(array_values(\App\Support\Reference\CardMaterials::options()), '') + Card::query()->whereNotNull('material')->distinct()->pluck('material')
+                    ->reject(fn ($m) => isset(\App\Support\Reference\CardMaterials::ALL[$m]))->mapWithKeys(fn ($m) => [$m => 'свой'])->all(),
+                'help' => 'металл, титан, латунь… или свой'],
             ['name' => 'currencies', 'label' => 'Валюты', 'type' => 'list', 'help' => 'по одной в строке', 'placeholder' => "KZT\nUSD"],
             ['name' => 'is_active', 'label' => 'Показывать на сайте', 'type' => 'bool', 'default' => true],
             ['name' => 'online_opening', 'label' => 'Оформить онлайн', 'type' => 'bool', 'default' => true],
@@ -162,7 +168,8 @@ class CardResource extends Resource
             ['name' => 'age_from', 'label' => 'Возраст от', 'type' => 'number', 'group' => 'Выпуск и оформление', 'rules' => ['nullable', 'integer', 'min:0', 'max:100']],
             ['name' => 'color', 'label' => 'Цвет карты', 'type' => 'color', 'group' => 'Выпуск и оформление', 'help' => 'пусто — цвет банка', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
             ['name' => 'color_2', 'label' => 'Второй цвет градиента', 'type' => 'color', 'group' => 'Выпуск и оформление', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
-            ['name' => 'image', 'label' => 'Изображение (путь или URL)', 'group' => 'Выпуск и оформление', 'rules' => ['nullable', 'string', 'max:255']],
+            ['name' => 'image', 'label' => 'Картинка карты', 'type' => 'image', 'empty' => 'рисунок', 'group' => 'Выпуск и оформление', 'span' => 2,
+                'help' => 'лицевая сторона, обрезанная по краю карты; пусто — рисуем из цветов. Ссылка с сайта банка скачивается к нам'], // A245
             ['name' => 'sort', 'label' => 'Порядок', 'type' => 'number', 'group' => 'Выпуск и оформление', 'rules' => ['nullable', 'integer', 'min:0'], 'default' => 500],
             ['name' => 'source_url', 'label' => 'Страница на сайте банка', 'type' => 'url', 'group' => 'Выпуск и оформление', 'span' => 2, 'rules' => ['nullable', 'url', 'max:255']],
             ['name' => 'description', 'label' => 'Описание', 'type' => 'textarea', 'group' => 'Выпуск и оформление', 'rules' => ['nullable', 'string', 'max:10000']],

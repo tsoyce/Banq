@@ -84,7 +84,7 @@
                                 @endif
                                 @if ($stat)
                                     <a href="#ps-cards" class="tier-tile-foot">
-                                        <span class="flex -space-x-1.5">@foreach (array_slice($stat['banks'], 0, 4) as $b)<span class="bank-mark !w-6 !h-6 !text-[0.42rem] ring-2 ring-[var(--card-2)]" style="--c: {{ $b->brand_color ?? 'var(--brand-1)' }}" title="{{ $b->displayName() }}">{{ $b->mark() }}</span>@endforeach</span>
+                                        <span class="flex -space-x-1.5">@foreach (array_slice($stat['banks'], 0, 4) as $b){{ $b->markHtml('!w-6 !h-6 !text-[0.42rem] ring-2 ring-[var(--card-2)]') }}@endforeach</span>
                                         <span>{{ $stat['cards'] }} {{ plural($stat['cards'], 'карта', 'карты', 'карт') }}</span>
                                     </a>
                                 @endif

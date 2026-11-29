@@ -54,15 +54,23 @@
                 </select>
                 @break
             @case('image')
-                {{-- A54 · картинка: загрузить файл (SVG/PNG/WebP) или указать путь/URL; пусто — рисунок по умолчанию --}}
-                <div class="flex items-center gap-3" x-data="{ src: @js($val), pick(e) { const f = e.target.files[0]; if (f) this.src = URL.createObjectURL(f) } }">
-                    <span class="grid place-items-center w-20 h-14 rounded-xl bg-[var(--card-2)] border border-[var(--line)] overflow-hidden shrink-0">
-                        <img x-show="src" :src="src" alt="" class="max-w-full max-h-full object-contain" @if (! $val) x-cloak @endif>
-                        <span x-show="!src" class="text-[10px] faint text-center leading-tight px-1">по умол&shy;чанию</span>
+                {{-- A54 · картинка: файл (SVG/PNG/WebP/JPG) или путь/URL; пусто — рисунок по умолчанию.
+                     A242 · кнопка вместо системного поля выбора файла (оно растягивало колонку), «Убрать», имя выбранного файла. --}}
+                <div class="img-field" x-data="{ src: @js($val), file: '', pick(e) { const f = e.target.files[0]; this.file = f ? f.name : ''; if (f) this.src = URL.createObjectURL(f) }, clear() { this.src = ''; this.file = ''; this.$refs.file.value = ''; this.$refs.path.value = '' } }">
+                    <span class="img-field-preview {{ ! empty($f['round']) ? 'is-round' : '' }}">
+                        <img x-show="src" :src="src" alt="" @if (! $val) x-cloak @endif>
+                        <span x-show="!src" class="faint text-[10px] leading-tight text-center px-1" @if ($val) x-cloak @endif>{{ $f['empty'] ?? 'нет' }}</span>
                     </span>
-                    <div class="grid gap-2 flex-1 min-w-0">
-                        <input type="file" name="{{ $name }}__upload" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/webp,image/jpeg" class="text-sm" @change="pick($event)">
-                        <input id="{{ $id }}" name="{{ $name }}" value="{{ $val }}" class="input !py-2 text-sm font-mono" placeholder="/uploads/… или https://…" @input="src = $event.target.value">
+                    <div class="grid gap-2 min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <label class="btn btn-ghost !py-1.5 !px-3 text-xs cursor-pointer">
+                                @include('partials.icon', ['i' => 'upload', 'c' => 'w-3.5 h-3.5']) Загрузить
+                                <input type="file" x-ref="file" name="{{ $name }}__upload" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,image/svg+xml,image/png,image/webp,image/jpeg,image/gif" class="sr-only" @change="pick($event)">
+                            </label>
+                            <button type="button" class="btn btn-ghost !py-1.5 !px-3 text-xs" x-show="src" @click="clear" @if (! $val) x-cloak @endif>@include('partials.icon', ['i' => 'x', 'c' => 'w-3.5 h-3.5']) Убрать</button>
+                            <span class="faint text-xs truncate min-w-0" x-text="file"></span>
+                        </div>
+                        <input id="{{ $id }}" x-ref="path" name="{{ $name }}" value="{{ $val }}" class="input !py-2 text-sm font-mono w-full min-w-0" placeholder="/uploads/… или https://…" @input="src = $event.target.value; file = ''">
                     </div>
                 </div>
                 @error($dot.'__upload')<p class="error text-xs">{{ $message }}</p>@enderror

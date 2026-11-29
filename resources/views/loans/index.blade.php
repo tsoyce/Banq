@@ -153,7 +153,7 @@
                             @foreach ($banks as $i => $b)
                                 <label class="flex items-center gap-3 rounded-xl px-1.5 py-1.5 cursor-pointer hover:bg-[var(--card-2)] transition" @if ($i >= 6 && ! in_array($b->slug, $filters->banks, true)) x-show="all" x-cloak @endif>
                                     <input type="checkbox" name="bank[]" value="{{ $b->slug }}" class="w-4 h-4 accent-[var(--ink)]" @checked(in_array($b->slug, $filters->banks, true))>
-                                    <span class="bank-mark !w-6 !h-6 !text-[0.42rem]" style="--c: {{ $b->brand_color ?? 'var(--brand-1)' }}">{{ $b->mark() }}</span>
+                                    {{ $b->markHtml('!w-6 !h-6 !text-[0.42rem]') }}
                                     <span class="text-sm font-medium flex-1 truncate">{{ $b->displayName() }}</span>
                                     <span class="text-xs faint tabular">{{ $b->loans_here }}</span>
                                 </label>

@@ -176,7 +176,9 @@ app/Support/Reference/CountryCatalog.php ...... A180 справочник стр
 app/Support/Reference/PaymentSystemCatalog.php  A181 справочник платёжных систем для автозаполнения (сидер A30 + Discover, RuPay, Troy, Elo, ArCa, ПРОСТІР, Корти Миллӣ); уровни — из CardTierLadders
 app/Support/Reference/CardTierLadders.php  A220 (A223: картинки Visa Infinite — public/images/tiers/) полные линейки уровней всех систем (физлица и бизнес по порядку → level), словарь привилегий, значки и источники Visa/Mastercard; PaymentSystemSeeder::syncTiers() + миграция 2026_11_29_020000 доводят базу без дублей
 app/Services/Autofill/SiteProfile.php ......... A182 главная сайта → название, описание, язык, цвет, значок, телефоны, ленты RSS
-app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, из Wikidata (по названию), по БИН (KZ, stat.gov.kz); логотипы → public/uploads/banks
+app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, из Wikidata (по названию), A243 по рег. номеру/LEI (GLEIF, любая страна); логотипы → public/uploads/banks
+app/Support/Reference/CardMaterials.php ....... A246 материалы карт (пластик, металлы, свой) — подсказки админки, отлив нарисованной карты
+app/Support/RemoteImage.php ................... A244 картинка по ссылке с чужого сайта → public/uploads/{папка} (поля type=image админки, логотипы)
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
@@ -441,7 +443,7 @@ HTTP запрос
 | ANY | fallback `/{slug}` и любой несуществующий адрес | page.fallback | A42: страница → редирект → 404 |
 | GET | `/blog?q=&kind=`, `/blog/c/{category:slug}`, `/blog/tag/{tag:slug}`, `/blog/rss.xml`, `/blog/{post}` | blog.index, blog.category, blog.tag, blog.rss, blog.show | все (A37); черновик — только сотрудникам; лента — частичный ответ при `X-Partial: posts`. A132: `/blog/{post}` — сначала раздел журнала (`/blog/reviews?c=рубрика&q=`), иначе публикация |
 | POST, POST, DELETE | `/blog/{post}/react`, `/blog/{post}/comments`, `/blog/comments/{comment}` | blog.react, blog.comment, blog.comments.destroy | вошедшие (A37); лимиты `blog-reactions` 60/мин, `blog-comments` 6/мин |
-| POST | `/admin/{key}/lookup/{lookup}` | admin.resource.lookup | роли ресурса (A182): подстановка по значению поля (сайт банка, Wikidata, БИН, лента новостей), throttle 30/мин |
+| POST | `/admin/{key}/lookup/{lookup}` | admin.resource.lookup | роли ресурса (A182): подстановка по значению поля (сайт банка, Wikidata, рег. номер в GLEIF, лента новостей), throttle 30/мин |
 | POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом, превью вставки |
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |

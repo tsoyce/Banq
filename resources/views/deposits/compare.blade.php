@@ -63,7 +63,7 @@
                         @php $p = $col['product']; @endphp
                         <th class="!normal-case !tracking-normal align-top !pb-4">
                             <div class="flex items-start justify-between gap-2">
-                                <span class="bank-mark !w-11 !h-11 !text-[0.65rem]" style="--c: {{ $p->bank->brand_color ?? 'var(--brand-1)' }}">{{ \Illuminate\Support\Str::limit($p->bank->code, 4, '') }}</span>
+                                {{ $p->bank->markHtml('!w-11 !h-11 !text-[0.65rem]') }}
                                 <a href="{{ route('deposits.compare', ['ids' => $ids->reject(fn ($id) => $id === $p->id)->join(',')] + $filters->query()) }}"
                                    class="cmp-btn !w-8 !h-8" title="Убрать" aria-label="Убрать {{ $p->name }}" @click="$store.compare.remove({{ $p->id }})">@include('partials.icon', ['i' => 'x', 'c' => 'w-4 h-4'])</a>
                             </div>

@@ -16,7 +16,7 @@
         <tbody>
         @foreach ($scores as $s)
             <tr>
-                <td><div class="flex items-center gap-3"><span class="bank-mark" style="--c: {{ $s->bank->brand_color ?? 'var(--ink)' }}">{{ $s->bank->mark() }}</span><span class="font-semibold">{{ $s->bank->displayName() }}</span></div></td>
+                <td><div class="flex items-center gap-3">{{ $s->bank->markHtml() }}<span class="font-semibold">{{ $s->bank->displayName() }}</span></div></td>
                 <td class="text-right">@if ($s->author)<b>{{ score_format($s->author->score) }}</b><span class="block text-xs muted">{{ $s->author->period->format('d.m.Y') }}</span>@else<span class="faint">—</span>@endif</td>
                 <td class="text-right">@if ($s->objective['has_data'])<b>{{ score_format($s->objective['score'], 2) }}</b><span class="block text-xs muted">#{{ $s->rank(RatingKind::Objective) }}</span>@else<span class="faint">нет ставок</span>@endif</td>
                 <td class="text-right">@if ($s->people)<b>{{ score_format($s->people['score'], 2) }}</b><span class="block text-xs muted">{{ $s->people['count'] }} отз.</span>@else<span class="faint">—</span>@endif</td>

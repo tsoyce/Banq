@@ -13,7 +13,7 @@
     @if ($model && ($url = $resource->publicUrl($model)))<a href="{{ $url }}" target="_blank" class="btn btn-ghost !py-2.5 text-sm">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4']) На сайте</a>@endif
 </header>
 
-<div class="grid gap-6 {{ $aside ? 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]' : '' }} items-start">
+<div class="grid gap-6 {{ $aside ? 'xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)]' : '' }} items-start">
     <form method="POST" action="{{ $model ? route('admin.resource.update', [$resource->key(), $model->getKey()]) : route('admin.resource.store', $resource->key()) }}" class="space-y-4 max-w-4xl" enctype="multipart/form-data" novalidate>
         @csrf
         @if ($model) @method('PUT') @endif

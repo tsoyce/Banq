@@ -20,7 +20,8 @@ class Card extends Model
     /** A54: «для бизнеса» — теперь не сегмент, а аудитория (audience), см. CardAudience. */
     public const SEGMENTS = ['mass' => 'Массовая', 'premium' => 'Премиальная', 'elite' => 'Элитная', 'youth' => 'Молодёжная', 'kids' => 'Детская'];
 
-    public const FORMATS = ['physical' => 'Пластик', 'virtual' => 'Виртуальная', 'both' => 'Пластик и виртуальная'];
+    /** A246 · «физическая», а не «пластик»: из чего карта — поле material. */
+    public const FORMATS = ['physical' => 'Физическая', 'virtual' => 'Цифровая', 'both' => 'Физическая и цифровая'];
 
     protected $guarded = ['id'];
 
@@ -165,6 +166,24 @@ class Card extends Model
     public function segmentLabel(): ?string
     {
         return $this->segment ? (self::SEGMENTS[$this->segment] ?? $this->segment) : null;
+    }
+
+    /** A246 · «Титан» → titanium, свой материал — как вписан (админка, импорт). */
+    public function setMaterialAttribute(?string $v): void
+    {
+        $this->attributes['material'] = \App\Support\Reference\CardMaterials::normalize($v);
+    }
+
+    /** A246 · Материал словами: «Титан», «Пластик» или как вписано. */
+    public function materialLabel(): ?string
+    {
+        return $this->format === 'virtual' ? null : \App\Support\Reference\CardMaterials::label($this->material);
+    }
+
+    /** A245 · Фон миниатюры: загруженная картинка карты поверх градиента, иначе градиент. */
+    public function swatch(): string
+    {
+        return $this->image ? "url('".str_replace(["'", '\\', ')'], ['%27', '', '%29'], $this->image)."') center/cover no-repeat, ".$this->face() : $this->face();
     }
 
     /** Лицевая сторона: свой градиент → цвет банка → фирменный. */

@@ -21,7 +21,7 @@
     <a href="{{ $best ? route('deposits.show', $best->product) : route('deposits.index') }}" class="card card-ink lift pulse-card" data-reveal>
         <span class="pulse-label">Лучшая ставка по вкладу</span>
         <span class="pulse-num"><span x-data x-count="{{ number_format((float) $best->rate, 2, '.', '') }}">{{ $num($best->rate) }}</span><small>%</small></span>
-        <span class="pulse-foot">@if ($best)<span class="bank-mark !w-7 !h-7 !text-[0.5rem]" style="--c: {{ $best->product->bank->brand_color ?? 'var(--brand-1)' }}">{{ \Illuminate\Support\Str::limit($best->product->bank->code, 4, '') }}</span> {{ $best->product->bank->displayName() }} · {{ mb_strtolower($best->product->type->label()) }}@endif</span>
+        <span class="pulse-foot">@if ($best){{ $best->product->bank->markHtml('!w-7 !h-7 !text-[0.5rem]') }} {{ $best->product->bank->displayName() }} · {{ mb_strtolower($best->product->type->label()) }}@endif</span>
     </a>
     @endif
     {{-- курс валюты · A160: живая карточка — листает валюты табло (флаг, курс, изменение), пауза при наведении,

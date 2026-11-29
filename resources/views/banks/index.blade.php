@@ -18,7 +18,7 @@
         <a href="{{ $leader ? route('banks.show', $leader->bank) : route('ratings') }}" class="card card-ink lift col-span-6 md:col-span-4 p-6 lg:p-7 flex flex-col justify-between gap-8 min-h-[240px]" data-reveal>
             <div class="flex items-start justify-between gap-4">
                 <span class="text-sm font-semibold opacity-70">Лидер объективного рейтинга</span>
-                @if ($leader)<span class="bank-mark !w-12 !h-12 !text-[0.7rem]" style="--c: {{ $leader->bank->brand_color ?? 'var(--brand-1)' }}">{{ $leader->bank->mark() }}</span>@endif
+                @if ($leader){{ $leader->bank->markHtml('!w-12 !h-12 !text-[0.7rem]') }}@endif
             </div>
             @if ($leader)
                 <div class="flex flex-wrap items-end justify-between gap-4">
@@ -92,7 +92,7 @@
             <div class="relative min-w-0">{{-- A53 · обёртка: кнопка сравнения не может лежать внутри ссылки --}}
             <a href="{{ route('banks.show', $b) }}" class="card lift bank-card group min-w-0 h-full" @if ($i < 9) data-reveal style="--d: {{ 0.03 * $i }}s" @endif>
                 <div class="flex items-center gap-4 pr-12">
-                    <span class="bank-mark" style="--c: {{ $b->brand_color ?? 'var(--brand-1)' }}">{{ $b->mark() }}</span>
+                    {{ $b->markHtml() }}
                     <div class="min-w-0 flex-1">
                         <p class="font-display font-bold text-[19px] tracking-tight truncate group-hover:underline underline-offset-4 decoration-2 decoration-[var(--brand-1)]">{{ $b->displayName() }}</p>
                         <p class="text-[13px] muted truncate">{{ $b->name }}</p>

@@ -57,7 +57,7 @@ class BankResource extends Resource
 
     public function query(): Builder
     {
-        return Bank::query()->with('country')->withCount(['depositProducts', 'depositProducts as live_products_count' => fn ($q) => $q->active()->whereHas('currentRates')]);
+        return Bank::query()->with('country')->withCount(['depositProducts', 'depositProducts as live_products_count' => fn ($q) => $q->active()->whereHas('currentRates'), 'cards', 'servicePackages', 'loans']); // A240
     }
 
     public function search(): \Closure
@@ -91,10 +91,12 @@ class BankResource extends Resource
     {
         return [
             ['key' => 'name', 'label' => 'Банк', 'sort' => 'name', 'render' => fn (Bank $b) => self::html(
-                '<div class="flex items-center gap-3"><span class="bank-mark" style="--c: '.e($b->brand_color ?? 'var(--ink)').'">'.e($b->mark()).'</span><div><p class="font-semibold">'.e($b->displayName()).'</p><p class="faint text-xs">'.e($b->name).'</p></div></div>')],
+                '<div class="flex items-center gap-3">'.$b->markHtml().'<div><p class="font-semibold">'.e($b->displayName()).'</p><p class="faint text-xs">'.e($b->name).'</p></div></div>')],
             ['key' => 'country', 'label' => 'Страна', 'sort' => 'country_id', 'render' => fn (Bank $b) => self::html(trim(($b->country?->flagImg() ?? '').' '.e($b->country?->code ?? '—')))], // A46
             ['key' => 'code', 'label' => 'Код', 'sort' => 'code', 'class' => 'font-mono text-sm'],
             ['key' => 'products', 'label' => 'Вкладов', 'sort' => 'deposit_products_count', 'render' => fn (Bank $b) => self::html('<span class="tabular">'.$b->live_products_count.'</span><span class="faint"> / '.$b->deposit_products_count.'</span>')],
+            ['key' => 'cards', 'label' => 'Карт', 'sort' => 'cards_count', 'render' => fn (Bank $b) => self::html('<span class="tabular">'.$b->cards_count.'</span>')], // A240
+            ['key' => 'more', 'label' => 'Пакетов · кредитов', 'render' => fn (Bank $b) => self::html('<span class="tabular">'.$b->service_packages_count.'</span><span class="faint"> · </span><span class="tabular">'.$b->loans_count.'</span>')],
             ['key' => 'deposit_insured', 'label' => 'Гарантия', 'sort' => 'deposit_insured', 'render' => fn (Bank $b) => self::yesNo($b->deposit_insured)],
             ['key' => 'status', 'label' => 'Статус', 'sort' => 'status', 'render' => fn (Bank $b) => self::html('<span class="chip'.($b->status === 'active' ? '' : ' !text-[var(--bad)]').'">'.e(mb_strtolower(self::STATUSES[$b->status] ?? $b->status)).'</span>')],
             ['key' => 'updated_at', 'label' => 'Изменён', 'sort' => 'updated_at', 'render' => fn (Bank $b) => self::html('<span class="faint text-sm">'.$b->updated_at?->format('d.m.Y').'</span>')],
@@ -112,24 +114,27 @@ class BankResource extends Resource
             ['name' => 'short_name', 'label' => 'Короткое имя', 'rules' => ['nullable', 'string', 'max:80']],
             ['name' => 'slug', 'slug_from' => ['short_name', 'name'], 'label' => 'Адрес на сайте', 'help' => 'пусто — из имени', 'rules' => ['nullable', 'alpha_dash', 'max:120', Rule::unique('banks')->ignore($model)]],
             ['name' => 'name_kz', 'label' => 'Название на языке страны', 'span' => 2, 'rules' => ['nullable', 'string', 'max:160']],
-            ['name' => 'aliases', 'label' => 'Алиасы', 'type' => 'list', 'span' => 2, 'help' => 'как ещё пишут банк в таблицах и источниках — по одному в строке; по ним импорт находит банк'],
-            // A202 · тип организации и что в ней можно сделать
-            ['name' => 'kind', 'label' => 'Тип организации', 'type' => 'select', 'options' => BankKind::options(), 'rules' => ['nullable'], 'default' => BankKind::Universal->value,
-                'help' => 'Отбасы банк — жилищный; ДОМ.РФ, БРК — институт развития'],
-            ['name' => 'is_state', 'label' => 'Государственный', 'type' => 'bool', 'help' => 'государственный институт или госбанк'],
-            ['name' => 'features', 'label' => 'Что можно сделать', 'type' => 'checks', 'options' => BankFeature::options(), 'default' => BankKind::Universal->typicalFeatures(),
-                'help' => 'по этим отметкам банк попадает в фильтры каталога; у Отбасы — только вклады, кредиты и ипотека'],
-            ['name' => 'status', 'label' => 'Статус', 'type' => 'select', 'options' => self::STATUSES, 'rules' => ['required'], 'default' => 'active'],
-            ['name' => 'sort', 'label' => 'Порядок', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0'], 'default' => 500],
+            ['name' => 'aliases', 'label' => 'Алиасы', 'type' => 'list', 'span' => 2, 'help' => 'по одному в строке; по ним импорт находит банк'],
             ['name' => 'description', 'label' => 'Описание', 'type' => 'textarea', 'span' => 2, 'rules' => ['nullable', 'string', 'max:5000']],
 
+            // A242 · бренд и контакты: знак файлом или с сайта, сайт — первым, от него заполняется остальное
+            ['name' => 'website', 'label' => 'Сайт', 'type' => 'url', 'group' => 'Бренд и контакты', 'span' => 2, 'rules' => ['nullable', 'url', 'max:255']],
+            ['name' => 'logo', 'label' => 'Логотип', 'type' => 'image', 'round' => true, 'empty' => 'буквы кода', 'group' => 'Бренд и контакты', 'span' => 2,
+                'help' => 'квадратный знак, SVG или PNG; ссылка на чужой сайт при сохранении скачивается к нам'],
             ['name' => 'brand_color', 'label' => 'Фирменный цвет', 'type' => 'color', 'group' => 'Бренд и контакты', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
-            ['name' => 'logo', 'label' => 'Логотип (путь или URL)', 'group' => 'Бренд и контакты', 'rules' => ['nullable', 'string', 'max:255']],
-            ['name' => 'website', 'label' => 'Сайт', 'type' => 'url', 'group' => 'Бренд и контакты', 'rules' => ['nullable', 'url', 'max:255']],
             ['name' => 'phone', 'label' => 'Телефон', 'group' => 'Бренд и контакты', 'rules' => ['nullable', 'string', 'max:32']],
 
+            // A202 · тип организации и что в ней можно сделать
+            ['name' => 'kind', 'label' => 'Тип организации', 'type' => 'select', 'group' => 'Тип и статус', 'options' => BankKind::options(), 'rules' => ['nullable'], 'default' => BankKind::Universal->value,
+                'help' => 'Отбасы банк — жилищный; ДОМ.РФ, БРК — институт развития'],
+            ['name' => 'status', 'label' => 'Статус', 'type' => 'select', 'group' => 'Тип и статус', 'options' => self::STATUSES, 'rules' => ['required'], 'default' => 'active'],
+            ['name' => 'is_state', 'label' => 'Государственный', 'type' => 'bool', 'group' => 'Тип и статус'],
+            ['name' => 'sort', 'label' => 'Порядок', 'type' => 'number', 'group' => 'Тип и статус', 'rules' => ['nullable', 'integer', 'min:0'], 'default' => 500],
+            ['name' => 'features', 'label' => 'Что можно сделать', 'type' => 'checks', 'group' => 'Тип и статус', 'options' => BankFeature::options(), 'default' => BankKind::Universal->typicalFeatures(),
+                'help' => 'по отметкам банк попадает в фильтры каталога'],
+
             ['name' => 'legal_name', 'label' => 'Юр. название', 'group' => 'Реквизиты и надёжность', 'span' => 2, 'rules' => ['nullable', 'string', 'max:255']],
-            ['name' => 'bin', 'label' => 'Рег. номер (БИН)', 'group' => 'Реквизиты и надёжность', 'rules' => ['nullable', 'string', 'max:12']],
+            ['name' => 'bin', 'label' => 'Рег. номер (БИН, ОГРН…)', 'group' => 'Реквизиты и надёжность', 'rules' => ['nullable', 'string', 'max:20']],
             ['name' => 'swift', 'label' => 'SWIFT', 'group' => 'Реквизиты и надёжность', 'class' => 'font-mono uppercase', 'rules' => ['nullable', 'string', 'max:11']],
             ['name' => 'license', 'label' => 'Лицензия', 'group' => 'Реквизиты и надёжность', 'rules' => ['nullable', 'string', 'max:255']],
             ['name' => 'founded_year', 'label' => 'Год основания', 'type' => 'number', 'group' => 'Реквизиты и надёжность', 'rules' => ['nullable', 'integer', 'min:1700', 'max:2100']],
@@ -186,22 +191,19 @@ class BankResource extends Resource
             'features' => ['loans', 'business'], 'hint' => 'госкорпорация развития, для людей продуктов нет'],
     ];
 
-    /** A183 · Кнопки под полями: данные банка с его сайта, из Wikidata по названию и (Казахстан) по БИН — заполняют пустые поля. */
+    /**
+     * A183 · Кнопки под полями: данные банка с его сайта, из Wikidata по названию и по рег. номеру — заполняют пустые поля.
+     * A243 · рег. номер ищется в GLEIF (мировой реестр LEI, любая страна): stat.gov.kz закрыл открытый поиск по БИН.
+     */
     public function lookups(): array
     {
         $bank = fn () => app(\App\Services\Autofill\BankLookup::class);
+        $country = fn (Request $r) => \App\Models\Country::query()->whereKey($r->input('country_id'))->value('code');
 
         return [
             'site' => ['field' => 'website', 'label' => 'Заполнить с сайта банка', 'run' => fn (string $v) => $bank()->bySite($v)],
             'wiki' => ['field' => 'name', 'label' => 'Найти в Wikidata', 'run' => fn (string $v, Request $r) => $bank()->byWikidata($v, $r->input('website'))],
-            'bin' => ['field' => 'bin', 'label' => 'Найти по БИН (Казахстан)', 'run' => function (string $v, Request $r) use ($bank) {
-                $code = \App\Models\Country::query()->whereKey($r->input('country_id'))->value('code');
-                if ($code && $code !== 'KZ') {
-                    throw new \RuntimeException('справочник по БИН есть только для Казахстана — для других стран ищите по названию в Wikidata');
-                }
-
-                return $bank()->byKzBin($v);
-            }],
+            'bin' => ['field' => 'bin', 'label' => 'Найти по номеру (GLEIF)', 'run' => fn (string $v, Request $r) => $bank()->byRegistry($v, $country($r))],
         ];
     }
 

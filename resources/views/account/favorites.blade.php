@@ -63,7 +63,7 @@
                     <article class="card lift bank-card" data-reveal style="--d: {{ 0.04 * $i }}s">
                         <div class="flex items-start justify-between gap-3">
                             <a href="{{ route('banks.show', $b) }}" class="flex items-center gap-3 min-w-0 group">
-                                <span class="bank-mark" style="--c: {{ $b->brand_color ?? 'var(--brand-1)' }}">{{ $b->mark() }}</span>
+                                {{ $b->markHtml() }}
                                 <span class="min-w-0"><span class="block font-semibold text-lg leading-tight group-hover:underline truncate">{{ $b->displayName() }}</span>
                                     <span class="block text-xs muted">{{ $st['offers'] }} {{ plural($st['offers'], 'вклад', 'вклада', 'вкладов') }}</span></span>
                             </a>

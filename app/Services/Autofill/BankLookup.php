@@ -12,14 +12,15 @@ use Throwable;
  * A183 · Данные банка из открытых источников — по кнопке в форме банка, заполняются только пустые поля:
  * - по сайту: название, описание, фирменный цвет (theme-color), телефон, логотип (значок сайта сохраняется в public/uploads/banks);
  * - по названию — Wikidata (любая страна): официальное название, сайт, год основания, SWIFT, логотип с Wikimedia Commons;
- * - по БИН — справочник юрлиц Бюро нацстатистики Казахстана (stat.gov.kz): юридическое название, адрес, руководитель.
+ * - A243 · по рег. номеру (БИН, ОГРН…) или LEI — GLEIF, мировой реестр юрлиц финрынка (любая страна): юр. название, SWIFT, адрес.
+ *   Открытый поиск по БИН на stat.gov.kz закрыт (нужен вход в кабинет), поэтому прежний источник убран.
  * Всё без ключей и платных API; источник недоступен — понятная ошибка, форма не трогается.
  */
 class BankLookup
 {
     public const WIKIDATA = 'https://www.wikidata.org/w/api.php';
 
-    public const KZ_BIN = 'https://old.stat.gov.kz/api/juridical/counter/api/';
+    public const GLEIF = 'https://api.gleif.org/api/v1/lei-records';
 
     /** Чем бывает банк в Wikidata (P31): банк, финансовая организация, центральный банк. Подклассы ловим по SWIFT и совпадению сайта. */
     private const BANK_TYPES = ['Q22687', 'Q837171', 'Q66344'];
@@ -39,7 +40,7 @@ class BankLookup
             $values['logo'] = $logo;
         }
 
-        return ['values' => $values, 'message' => $values ? 'С сайта: '.self::list($values).'.' : 'На главной странице сайта нет ни названия, ни значка.'];
+        return ['values' => $values, 'upgrade' => ['logo'], 'message' => $values ? 'С сайта: '.self::list($values).'.' : 'На главной странице сайта нет ни названия, ни значка.'];
     }
 
     /** @return array{values: array, message: string} */
@@ -88,26 +89,65 @@ class BankLookup
             }
         }
 
-        return ['values' => $values, 'message' => 'Wikidata ('.$e['id'].'): '.($values ? self::list($values) : 'нет полезных данных').'.'];
+        return ['values' => $values, 'upgrade' => ['logo'], 'message' => 'Wikidata ('.$e['id'].'): '.($values ? self::list($values) : 'нет полезных данных').'.'];
     }
 
-    /** @return array{values: array, message: string} */
-    public function byKzBin(string $bin): array
+    /**
+     * A243 · Юрлицо в GLEIF по рег. номеру страны (registeredAs) или по LEI. Банки обязаны иметь LEI, так что находятся почти все.
+     *
+     * @return array{values: array, message: string}
+     */
+    public function byRegistry(string $number, ?string $country = null): array
     {
-        $bin = preg_replace('/\D/', '', $bin);
-        if (strlen($bin) !== 12) {
-            throw new RuntimeException('БИН — 12 цифр');
+        $number = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', $number));
+        if (strlen($number) < 5) {
+            throw new RuntimeException('Номер слишком короткий');
         }
-        $json = Http::timeout(12)->withUserAgent((string) config('banq.crawl.user_agent'))->acceptJson()
-            ->get(self::KZ_BIN, ['bin' => $bin, 'lang' => 'ru'])->throw()->json();
-        $o = $json['obj'] ?? null;
-        if (! ($json['success'] ?? false) || ! is_array($o) || empty($o['name'])) {
-            return ['values' => [], 'message' => 'В справочнике юрлиц stat.gov.kz такого БИН нет.'];
+        $http = Http::timeout(15)->withUserAgent((string) config('banq.crawl.user_agent'))->acceptJson();
+        $records = preg_match('/^[0-9A-Z]{18}[0-9]{2}$/', $number) && ! ctype_digit($number)
+            ? array_filter([$http->get(self::GLEIF.'/'.$number)->json('data')])
+            : $http->get(self::GLEIF, ['filter[entity.registeredAs]' => $number, 'page[size]' => 10])->throw()->json('data', []);
+        $rec = collect($records)->sortBy(fn ($r) => ($r['attributes']['entity']['jurisdiction'] ?? '') === $country ? 0 : 1)->first();
+        if (! $rec) {
+            return ['values' => [], 'message' => 'В GLEIF нет организации с номером '.$number.'.'];
         }
-        $extra = array_filter(['адрес: '.($o['katoAddress'] ?? ''), 'руководитель: '.($o['fio'] ?? '')], fn ($s) => ! str_ends_with($s, ': '));
 
-        return ['values' => ['bin' => $bin, 'legal_name' => trim($o['name'])],
-            'message' => 'stat.gov.kz: '.trim($o['name']).($extra ? ' · '.implode(' · ', $extra) : '').'.'];
+        $a = $rec['attributes'];
+        $e = $a['entity'];
+        $name = collect($e['otherNames'] ?? [])->firstWhere('language', 'ru')['name'] ?? $e['legalName']['name'] ?? null;
+        $bic = strtoupper((string) ($a['bic'][0] ?? ''));
+        $addr = $e['legalAddress'] ?? [];
+        $where = trim(implode(', ', array_filter([mb_convert_case(mb_strtolower((string) ($addr['city'] ?? '')), MB_CASE_TITLE), implode(' ', $addr['addressLines'] ?? [])])), ', ');
+        $values = array_filter([
+            'bin' => ($e['registeredAs'] ?? null) ?: null,
+            'legal_name' => $name ? self::legalName($name) : null,
+            'swift' => $bic !== '' ? (str_ends_with($bic, 'XXX') ? substr($bic, 0, 8) : $bic) : null,
+        ]);
+        $extra = array_filter([$where !== '' ? 'адрес: '.$where : null, 'LEI '.$a['lei'], ($e['status'] ?? '') === 'INACTIVE' ? 'запись неактивна' : null]);
+
+        return ['values' => $values, 'message' => 'GLEIF: '.($values['legal_name'] ?? $a['lei']).' · '.implode(' · ', $extra).'.'];
+    }
+
+    /** A243 · «АКЦИОНЕРНОЕ ОБЩЕСТВО "БАНК ЦЕНТРКРЕДИТ"» → «АО «Банк Центркредит»». Названия не капсом не трогаем, кроме кавычек. */
+    public static function legalName(string $name): string
+    {
+        $name = trim(preg_replace('/\s+/u', ' ', $name));
+        if ($name === mb_strtoupper($name) && preg_match('/\p{Cyrillic}/u', $name)) {
+            $forms = ['ПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО' => 'ПАО', 'НЕПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО' => 'НАО', 'АКЦИОНЕРНОЕ ОБЩЕСТВО' => 'АО',
+                'ДОЧЕРНИЙ БАНК АКЦИОНЕРНОЕ ОБЩЕСТВО' => 'ДБ АО', 'ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ' => 'ООО', 'ТОВАРИЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ' => 'ТОО'];
+            $prefix = '';
+            foreach ($forms as $long => $short) {
+                if (str_starts_with($name, $long.' ')) {
+                    $prefix = $short.' ';
+                    $name = trim(mb_substr($name, mb_strlen($long)));
+                    break;
+                }
+            }
+            $name = preg_replace_callback('/(^|[\s"«(-])(\p{L})(\p{L}*)/u', fn ($m) => $m[1].$m[2].mb_strtolower($m[3]), $name);
+            $name = $prefix.$name;
+        }
+
+        return preg_replace('/"([^"]+)"/u', '«$1»', $name);
     }
 
     /** Значения свойства Wikidata: строки / Q-идентификаторы / время; raw — значения как есть (для monolingualtext). */
@@ -120,39 +160,10 @@ class BankLookup
             ->filter()->values()->all();
     }
 
-    /** Скачать картинку логотипа в public/uploads/banks (до 1 МБ; SVG — только безопасный). */
+    /** Скачать картинку логотипа в public/uploads/banks (A244 · общий загрузчик App\Support\RemoteImage). */
     public function saveLogo(string $url, string $name): ?string
     {
-        try {
-            $this->site->fetcher()->guardUrl($url); // адрес значка берётся со страницы — не пускаем во внутреннюю сеть
-            $res = Http::timeout(12)->withUserAgent((string) config('banq.crawl.user_agent'))->get($url);
-            $body = $res->body();
-            if ($res->failed() || $body === '' || strlen($body) > 1_000_000) {
-                return null;
-            }
-            $type = strtolower(strtok((string) $res->header('Content-Type'), ';'));
-            $ext = match (true) {
-                str_contains($type, 'svg') || str_starts_with(ltrim($body), '<svg') || str_starts_with(ltrim($body), '<?xml') => 'svg',
-                str_contains($type, 'png') || str_starts_with($body, "\x89PNG") => 'png',
-                str_contains($type, 'webp') => 'webp',
-                str_contains($type, 'jpeg') || str_starts_with($body, "\xFF\xD8") => 'jpg',
-                str_contains($type, 'icon') || str_starts_with($body, "\x00\x00\x01\x00") => 'ico',
-                default => null,
-            };
-            if (! $ext || ($ext === 'svg' && ! Resource::safeSvg($body))) {
-                return null;
-            }
-            $dir = public_path('uploads/banks');
-            if (! is_dir($dir)) {
-                mkdir($dir, 0775, true);
-            }
-            $file = (Str::limit(slug($name), 40, '') ?: 'bank').'-'.Str::lower(Str::random(6)).'.'.$ext;
-            file_put_contents($dir.'/'.$file, $body);
-
-            return '/uploads/banks/'.$file;
-        } catch (Throwable) {
-            return null;
-        }
+        return \App\Support\RemoteImage::store($url, 'uploads/banks', $name);
     }
 
     private static function list(array $values): string

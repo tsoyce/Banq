@@ -27,7 +27,7 @@
     <section class="grid md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-5">
         <div class="card p-7 md:p-9 flex flex-col justify-between gap-8" data-reveal>
             <div class="flex items-center gap-4">
-                <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $color }}">{{ $code }}</span>
+                {{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}
                 <div>
                     <p class="font-semibold">{{ $bank->displayName() }}</p>
                     <p class="text-sm muted">@if (! $bank->isRegular()){{ $bank->kindEnum()->label() }} · @endif{{-- A206 --}} @if ($bank->deposit_insured)@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 inline -mt-0.5 text-[var(--ok)]']) участник {{ $bank->country?->guaranteeName() ?? 'системы гарантирования' }} @else вклады не застрахованы @endif</p>
@@ -223,7 +223,7 @@
                 @foreach ($similar as $o)
                     <a href="{{ route('deposits.show', $o->product) }}" class="card lift p-5 flex flex-col gap-5">
                         <div class="flex items-center gap-3">
-                            <span class="bank-mark" style="--c: {{ $o->bank()->brand_color ?? 'var(--brand-1)' }}">{{ \Illuminate\Support\Str::limit($o->bank()->code, 4, '') }}</span>
+                            {{ $o->bank()->markHtml() }}
                             <span class="min-w-0"><span class="block font-semibold truncate">{{ $o->bank()->displayName() }}</span><span class="block text-xs muted truncate">{{ $o->product->name }}</span></span>
                         </div>
                         <p class="font-display font-bold text-4xl tabular">{{ number_format((float) $o->rate->rate, 2, ',', '') }}<span class="text-xl muted">%</span></p>

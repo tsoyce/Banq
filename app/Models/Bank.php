@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
 class Bank extends Model
@@ -67,6 +68,12 @@ class Bank extends Model
         return $this->hasMany(Card::class);
     }
 
+    /** A240 · Кредиты банка. */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
+    }
+
     /** A30 · Пакеты услуг. */
     public function servicePackages(): HasMany
     {
@@ -89,6 +96,18 @@ class Bank extends Model
     public function mark(): string
     {
         return Str::limit($this->code, 4, '');
+    }
+
+    /** A241 · Знак банка: загруженный логотип или буквы кода на фирменном цвете. $class — размеры (!w-14 !h-14 …). */
+    public function markHtml(string $class = '', string $attrs = ''): HtmlString
+    {
+        $c = e($this->brand_color ?: 'var(--brand-1)');
+        $extra = trim($class.($this->logo ? ' has-logo' : ''));
+        $inner = $this->logo
+            ? '<img src="'.e($this->logo).'" alt="" loading="lazy" decoding="async">'
+            : e($this->mark());
+
+        return new HtmlString('<span class="bank-mark'.($extra !== '' ? ' '.$extra : '').'" style="--c: '.$c.'"'.($attrs !== '' ? ' '.$attrs : '').' title="'.e($this->displayName()).'">'.$inner.'</span>');
     }
 
     public function scopeActive(Builder $q): Builder

@@ -23,7 +23,7 @@
     <section class="grid grid-cols-6 gap-4 lg:gap-6">
         <div class="card col-span-6 lg:col-span-4 p-6 lg:p-8 flex flex-col justify-between gap-7" data-reveal>
             <div class="flex items-start gap-4">
-                <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $color }}">{{ $bank->mark() }}</span>
+                {{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}
                 <div class="min-w-0">
                     <h1 class="font-display font-bold text-[30px] sm:text-4xl leading-[1.1]">{{ $bank->displayName() }}</h1>
                     <p class="muted mt-1">{{ $bank->name }}@if ($bank->name_kz && $bank->name_kz !== $bank->name) · {{ $bank->name_kz }}@endif</p>

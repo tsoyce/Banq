@@ -1,10 +1,15 @@
 {{-- A33 · Пластиковая карта. $card — App\Models\Card; $tilt — объёмный наклон за курсором; $c — доп. классы. --}}
 @php
     $net = $card->networks()->first();
+    $metal = $card->format !== 'virtual' ? \App\Support\Reference\CardMaterials::tone($card->material) : null; // A246
+    $face = $metal && ! $card->color ? "linear-gradient(135deg, color-mix(in srgb, {$metal} 70%, #fff) 0%, {$metal} 45%, color-mix(in srgb, {$metal} 60%, #000) 100%)" : $card->face();
     $tierName = ($net['tier'] ?? null) ? trim(\Illuminate\Support\Str::after($net['tier']->name, $net['system']->name)) : null; // A120: карта без платёжной системы (Kaspi Gold) — без строки уровня
 @endphp
-<div class="plastic {{ $card->format === 'virtual' ? 'is-virtual' : '' }} {{ $c ?? '' }}" style="--face: {{ $card->face() }}" @if ($tilt ?? false) x-data x-tilt data-tilt="14" @endif role="img"
+<div class="plastic {{ $card->format === 'virtual' ? 'is-virtual' : '' }} {{ $card->image ? 'has-image' : '' }} {{ $metal ? 'is-metal' : '' }} {{ $c ?? '' }}" style="--face: {{ $face }}" @if ($tilt ?? false) x-data x-tilt data-tilt="14" @endif role="img"
      aria-label="{{ $card->name }} — {{ $card->bank?->displayName() }}{{ $net ? ', '.($net['tier']?->name ?? $net['system']->name) : '' }}">
+    @if ($card->image){{-- A245 · загруженная картинка карты вместо рисунка --}}
+    <img class="plastic-img" src="{{ $card->image }}" alt="" loading="lazy" decoding="async">
+    @else
     <div class="plastic-in">
         <div class="plastic-top">
             <div class="min-w-0">
@@ -27,4 +32,5 @@
             @if ($net)@include('partials.ps-mark', ['ps' => $net['system'], 's' => 'font-size: 7.5cqi'])@endif
         </div>
     </div>
+@endif
 </div>

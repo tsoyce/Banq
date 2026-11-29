@@ -13,7 +13,7 @@
     <section class="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-5">
         <div class="card p-7 md:p-9 flex flex-col justify-between gap-8" data-reveal>
             <a href="{{ route('banks.show', $bank) }}" class="flex items-center gap-4 w-fit group">
-                <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $bank->mark() }}</span>
+                {{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}
                 <span class="font-semibold group-hover:underline underline-offset-4">{{ $bank->displayName() }}</span>
             </a>
             <div>

@@ -27,8 +27,8 @@
             @php($m = $x['m'])
             <a href="{{ $routes[$x['type']]($m) }}" class="linked-item {{ $x['primary'] ? 'is-primary' : '' }}">
                 @switch($x['type'])
-                    @case('bank')<span class="bank-mark !w-10 !h-10" style="--c: {{ $m->brand_color ?? 'var(--brand-1)' }}">{{ $m->mark() }}</span>@break
-                    @case('card')<span class="linked-plastic" style="background: {{ $m->face() }}"></span>@break
+                    @case('bank'){{ $m->markHtml('!w-10 !h-10') }}@break
+                    @case('card')<span class="linked-plastic" style="background: {{ $m->swatch() }}"></span>@break
                     @case('payment_system')<span class="linked-ps" style="background: {{ $m->gradient() }}">{{ $m->mark() }}</span>@break
                     @case('card_tier')<span class="linked-ps" style="background: {{ $m->paymentSystem?->gradient() }}">{{ \Illuminate\Support\Str::limit(trim(\Illuminate\Support\Str::after($m->name, $m->paymentSystem?->name ?? '')) ?: $m->name, 4, '') }}</span>@break
                     @default<span class="icon-tile !w-10 !h-10">@include('partials.icon', ['i' => ['deposit' => 'piggy', 'package' => 'gift'][$x['type']] ?? 'box', 'c' => 'w-[18px] h-[18px]'])</span>
