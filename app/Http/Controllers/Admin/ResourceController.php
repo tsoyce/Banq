@@ -75,6 +75,29 @@ class ResourceController extends Controller
         return view($r->formView(), ['resource' => $r, 'model' => null, 'defaults' => $r->defaults($request)]);
     }
 
+    /** A182 · Подстановка по значению поля (сайт банка, адрес ленты…): JSON {values: {поле ввода: значение}, message}. */
+    public function lookup(Request $request, string $key, string $lookup): \Illuminate\Http\JsonResponse
+    {
+        $r = $this->resource($request, $key);
+        $l = $r->lookups()[$lookup] ?? abort(404);
+        $value = trim((string) $request->input('value'));
+        if ($value === '') {
+            return response()->json(['message' => 'Сначала заполните поле.'], 422);
+        }
+        $model = $request->filled('id') ? $this->find($r, (string) $request->input('id')) : null;
+        try {
+            $res = ($l['run'])($value, $request, $model);
+        } catch (\Throwable $e) {
+            report($e);
+            $msg = $e instanceof \Illuminate\Http\Client\ConnectionException || $e instanceof \Illuminate\Http\Client\RequestException
+                ? 'источник не ответил' : $e->getMessage();
+
+            return response()->json(['message' => 'Не получилось: '.$msg], 422);
+        }
+
+        return response()->json(['values' => $r->lookupPayload($res['values'] ?? [], $model), 'message' => $res['message'] ?? 'Готово.']);
+    }
+
     public function store(Request $request, string $key): RedirectResponse
     {
         $r = $this->resource($request, $key);

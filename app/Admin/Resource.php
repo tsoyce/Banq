@@ -168,6 +168,30 @@ abstract class Resource
         return null;
     }
 
+    /**
+     * A182 · Подстановка по значению поля (сайт, название, БИН): кнопка под полем → запрос на сервер → заполняются пустые поля формы.
+     * key => ['field' => поле-источник, 'label' => текст кнопки, 'run' => fn (string $value, Request, ?Model) => ['values' => [атрибут => значение], 'message']].
+     * Значения — как у presets(): атрибуты модели; ошибка источника — исключение с понятным текстом.
+     */
+    public function lookups(): array
+    {
+        return [];
+    }
+
+    /** A182 · Ответ подстановки в виде формы: [имя поля ввода => значение] только для полей ресурса. */
+    public function lookupPayload(array $values, ?Model $m = null): array
+    {
+        $out = [];
+        foreach ($this->fields($m) as $f) {
+            if (($f['virtual'] ?? false) || ($f['type'] ?? '') === 'password' || ! Arr::has($values, $f['name'])) {
+                continue;
+            }
+            $out[self::inputName($f['name'])] = $this->formValue($f, data_get($values, $f['name']));
+        }
+
+        return $out;
+    }
+
     /** A180 · Справочник для формы: значения разложены по именам полей ввода (regulator[short]) и приведены к виду формы. */
     public function presetPayload(?Model $m = null): ?array
     {

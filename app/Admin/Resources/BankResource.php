@@ -130,6 +130,25 @@ class BankResource extends Resource
         ];
     }
 
+    /** A183 · Кнопки под полями: данные банка с его сайта, из Wikidata по названию и (Казахстан) по БИН — заполняют пустые поля. */
+    public function lookups(): array
+    {
+        $bank = fn () => app(\App\Services\Autofill\BankLookup::class);
+
+        return [
+            'site' => ['field' => 'website', 'label' => 'Заполнить с сайта банка', 'run' => fn (string $v) => $bank()->bySite($v)],
+            'wiki' => ['field' => 'name', 'label' => 'Найти в Wikidata', 'run' => fn (string $v, Request $r) => $bank()->byWikidata($v, $r->input('website'))],
+            'bin' => ['field' => 'bin', 'label' => 'Найти по БИН (Казахстан)', 'run' => function (string $v, Request $r) use ($bank) {
+                $code = \App\Models\Country::query()->whereKey($r->input('country_id'))->value('code');
+                if ($code && $code !== 'KZ') {
+                    throw new \RuntimeException('справочник по БИН есть только для Казахстана — для других стран ищите по названию в Wikidata');
+                }
+
+                return $bank()->byKzBin($v);
+            }],
+        ];
+    }
+
     public function defaults(Request $request): array
     {
         return ['country_id' => country()?->id];

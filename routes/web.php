@@ -251,6 +251,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::post('/bulk', 'bulk')->name('bulk');
+        Route::post('/lookup/{lookup}', 'lookup')->where('lookup', '[a-z_]+')->middleware('throttle:30,1')->name('lookup'); // A182
         Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
         Route::put('/{id}', 'update')->whereNumber('id')->name('update');
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');

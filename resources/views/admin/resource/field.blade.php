@@ -77,6 +77,14 @@
                        @if ($type === 'password') autocomplete="new-password" @endif placeholder="{{ $f['placeholder'] ?? '' }}">
         @endswitch
         @if (! empty($f['help']))<p class="faint text-xs">{{ $f['help'] }}</p>@endif
+        @foreach (collect($resource->lookups())->where('field', $dot) as $lk => $l){{-- A182 · подстановка по значению поля --}}
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1" x-data="lookupFill(@js(route('admin.resource.lookup', [$resource->key(), $lk])), @js($id), @js(isset($model) ? $model?->getKey() : null))">
+                <button type="button" class="btn btn-ghost !py-1.5 !px-3 text-xs" @click="run" :disabled="busy" :aria-busy="busy">
+                    @include('partials.icon', ['i' => 'spark', 'c' => 'w-3.5 h-3.5 text-[var(--brand-1)]']) <span>{{ $l['label'] }}</span>
+                </button>
+                <p x-show="msg" x-cloak x-text="msg" class="text-xs" :class="bad ? 'text-[var(--bad)]' : 'faint'" role="status"></p>
+            </div>
+        @endforeach
         @error($dot)<p class="error text-xs">{{ $message }}</p>@enderror
     </div>
 @endif

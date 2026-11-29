@@ -473,8 +473,43 @@ Alpine.data('bulkSelect', (total = 0) => ({
     },
 }));
 
-// A180 · «Заполнить из справочника» в формах админки: поиск по справочнику, выбор подставляет поля формы.
-// values — { имя поля ввода: значение } (строка, bool — переключатель, массив — набор флажков name[]).
+// A180 · Заполнить форму админки значениями { имя поля ввода: значение }: строка, bool — переключатель, массив — флажки name[].
+// replace = false — только пустые поля. Возвращает число заполненных полей; заполненные коротко подсвечиваются.
+function fillForm(form, values, replace) {
+    const flash = (el) => {
+        el.classList.remove('is-autofilled'); void el.offsetWidth; el.classList.add('is-autofilled');
+        setTimeout(() => el.classList.remove('is-autofilled'), 2400);
+    };
+    let filled = 0;
+    for (const [name, v] of Object.entries(values || {})) {
+        if (Array.isArray(v)) {
+            const boxes = form.querySelectorAll(`input[type=checkbox][name="${CSS.escape(name + '[]')}"]`);
+            if (!boxes.length || (!replace && [...boxes].some((b) => b.checked))) continue;
+            boxes.forEach((b) => { b.checked = v.includes(b.value); });
+            filled++; flash(boxes[0].closest('.field') || boxes[0]);
+            continue;
+        }
+        const el = [...form.querySelectorAll(`[name="${CSS.escape(name)}"]`)].find((e) => e.type !== 'hidden' && e.type !== 'file');
+        if (!el) continue;
+        if (el.type === 'checkbox') {
+            if (!replace) continue;
+            el.checked = !!v;
+        } else {
+            const val = v === null || v === undefined ? '' : String(v);
+            if (!replace && (el.value.trim() !== '' || val === '')) continue;
+            if (el.tagName === 'SELECT' && val !== '' && ![...el.options].some((o) => o.value === val)) continue;
+            if (el.value === val) continue;
+            el.value = val;
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        filled++; flash(el);
+    }
+    return filled;
+}
+const fieldsWord = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'поле' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'поля' : 'полей');
+
+// A180 · «Заполнить из справочника»: поиск по справочнику, выбор подставляет поля формы.
 // replace = true (новая запись) — заменяет всё; иначе — только пустые поля.
 Alpine.data('presetFill', (items = [], replace = true) => ({
     items, replace, q: '', open: false, active: 0, done: '', warn: false,
@@ -485,42 +520,35 @@ Alpine.data('presetFill', (items = [], replace = true) => ({
     },
     move(d) { this.open = true; const n = this.list.length; if (n) this.active = (this.active + d + n) % n; },
     choose(it) {
-        const form = this.$root.closest('form');
-        let filled = 0;
-        for (const [name, v] of Object.entries(it.values)) {
-            if (Array.isArray(v)) {
-                const boxes = form.querySelectorAll(`input[type=checkbox][name="${CSS.escape(name + '[]')}"]`);
-                if (!boxes.length || (!this.replace && [...boxes].some((b) => b.checked))) continue;
-                boxes.forEach((b) => { b.checked = v.includes(b.value); });
-                filled++; this.flash(boxes[0].closest('.field') || boxes[0]);
-                continue;
-            }
-            const els = [...form.querySelectorAll(`[name="${CSS.escape(name)}"]`)].filter((e) => e.type !== 'hidden' && e.type !== 'file');
-            const el = els[0];
-            if (!el) continue;
-            if (el.type === 'checkbox') {
-                if (!this.replace) continue;
-                el.checked = !!v;
-            } else {
-                const val = v === null || v === undefined ? '' : String(v);
-                if (!this.replace && (el.value.trim() !== '' || val === '')) continue;
-                if (el.tagName === 'SELECT' && val !== '' && ![...el.options].some((o) => o.value === val)) continue;
-                if (el.value === val) continue;
-                el.value = val;
-            }
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-            filled++; this.flash(el);
-        }
+        const filled = fillForm(this.$root.closest('form'), it.values, this.replace);
         this.q = it.label; this.open = false; this.warn = it.taken;
-        const n = filled % 10 === 1 && filled % 100 !== 11 ? 'поле' : [2, 3, 4].includes(filled % 10) && ![12, 13, 14].includes(filled % 100) ? 'поля' : 'полей';
         this.done = it.taken
-            ? `«${it.label}» уже есть в базе. Подставлено ${filled} ${n}, но сохранить вторую такую же запись не получится.`
-            : filled ? `Подставлено ${filled} ${n} из «${it.label}». Проверьте и сохраните.` : 'Все поля уже заполнены. Отметьте «заменить», чтобы перезаписать.';
+            ? `«${it.label}» уже есть в базе. Подставлено ${filled} ${fieldsWord(filled)}, но сохранить вторую такую же запись не получится.`
+            : filled ? `Подставлено ${filled} ${fieldsWord(filled)} из «${it.label}». Проверьте и сохраните.` : 'Все поля уже заполнены. Отметьте «заменить», чтобы перезаписать.';
     },
-    flash(el) {
-        el.classList.remove('is-autofilled'); void el.offsetWidth; el.classList.add('is-autofilled');
-        setTimeout(() => el.classList.remove('is-autofilled'), 2400);
+}));
+
+// A182 · Кнопка под полем «заполнить по сайту / по названию / по БИН»: сервер ищет данные, заполняются только пустые поля.
+Alpine.data('lookupFill', (url, inputId, id = null) => ({
+    busy: false, msg: '', bad: false,
+    async run() {
+        const form = this.$root.closest('form');
+        const value = (document.getElementById(inputId)?.value || '').trim();
+        if (!value) { this.bad = true; this.msg = 'Сначала заполните поле.'; return; }
+        this.busy = true; this.msg = 'Ищу…'; this.bad = false;
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name=_token]')?.value || '' },
+                body: JSON.stringify({ value, id, country_id: form.querySelector('[name=country_id]')?.value || null, website: form.querySelector('[name=website]')?.value || null }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || `ошибка ${res.status}`);
+            const filled = fillForm(form, data.values, false);
+            this.msg = `${data.message} ${filled ? `Заполнено пустых: ${filled} ${fieldsWord(filled)}.` : 'Пустых полей для этих данных нет — заполненные не трогал.'}`;
+        } catch (e) {
+            this.bad = true; this.msg = e.message.startsWith('Не получилось') ? e.message : `Не получилось: ${e.message}`;
+        } finally { this.busy = false; }
     },
 }));
 

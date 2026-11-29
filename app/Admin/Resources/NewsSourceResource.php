@@ -131,6 +131,12 @@ class NewsSourceResource extends Resource
         ];
     }
 
+    /** A184 · По адресу сайта находит ленту RSS, её название, язык и чей это сайт (банк, регулятор). */
+    public function lookups(): array
+    {
+        return ['feed' => ['field' => 'url', 'label' => 'Найти ленту и заполнить', 'run' => fn (string $v) => app(\App\Services\Autofill\FeedFinder::class)->find($v)]];
+    }
+
     public function saving(Model $m, array $data, Request $request): void
     {
         $m->site_url ??= ($p = parse_url((string) $m->url)) ? ($p['scheme'] ?? 'https').'://'.($p['host'] ?? '') : null;
