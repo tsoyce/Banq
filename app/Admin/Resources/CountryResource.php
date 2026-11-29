@@ -108,12 +108,12 @@ class CountryResource extends Resource
             ['name' => 'is_active', 'label' => 'Показывать на сайте', 'type' => 'bool', 'default' => true],
             ['name' => 'sort', 'label' => 'Порядок', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0'], 'default' => 500],
 
-            ['name' => 'currency', 'label' => 'Основная валюта', 'group' => 'Валюта и регион', 'rules' => ['required', 'alpha', 'size:3'], 'placeholder' => 'KZT', 'class' => 'font-mono uppercase'],
+            ['name' => 'currency', 'label' => 'Основная валюта', 'group' => 'Валюта и регион', 'rules' => ['required', 'alpha', 'size:3'], 'placeholder' => 'KZT', 'suggest' => fn () => \App\Support\CurrencyInfo::all(), 'class' => 'font-mono uppercase'],
             ['name' => 'currency_symbol', 'label' => 'Знак валюты', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'string', 'max:8'], 'placeholder' => '₸'],
             ['name' => 'currencies', 'label' => 'Валюты вкладов', 'type' => 'list', 'group' => 'Валюта и регион', 'help' => 'по одной в строке, по порядку показа', 'placeholder' => "KZT\nUSD\nEUR"],
-            ['name' => 'timezone', 'label' => 'Часовой пояс', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'timezone'], 'placeholder' => 'Asia/Almaty'],
-            ['name' => 'locale', 'label' => 'Язык', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'string', 'max:10'], 'default' => 'ru'],
-            ['name' => 'phone_code', 'label' => 'Телефонный код', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'string', 'max:8'], 'placeholder' => '+7'],
+            ['name' => 'timezone', 'label' => 'Часовой пояс', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'timezone'], 'placeholder' => 'Asia/Almaty', 'suggest' => fn () => array_fill_keys(timezone_identifiers_list(), '')],
+            ['name' => 'locale', 'label' => 'Язык', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'string', 'max:10'], 'default' => 'ru', 'suggest' => CountryCatalog::LANGUAGES],
+            ['name' => 'phone_code', 'label' => 'Телефонный код', 'group' => 'Валюта и регион', 'rules' => ['nullable', 'string', 'max:8'], 'placeholder' => '+7', 'suggest' => fn () => CountryCatalog::phoneCodes()],
 
             ['name' => 'regulator.short', 'label' => 'Регулятор: кратко', 'group' => 'Регулятор и центробанк', 'placeholder' => 'АРРФР', 'rules' => ['nullable', 'string', 'max:40']],
             ['name' => 'regulator.url', 'label' => 'Регулятор: сайт', 'group' => 'Регулятор и центробанк', 'rules' => ['nullable', 'url', 'max:255']],

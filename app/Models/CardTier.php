@@ -19,10 +19,10 @@ class CardTier extends Model
     protected static function booted(): void
     {
         static::saving(function (CardTier $t) {
-            $t->code = Str::lower(Str::slug($t->code ?: $t->name, '_'));
+            $t->code = Str::lower(slug($t->code ?: $t->name, '_'));
             if (! $t->slug) {
                 $ps = PaymentSystem::find($t->payment_system_id);
-                $t->slug = Str::slug(($ps?->slug ?? 'ps').'-'.str_replace('_', '-', $t->code));
+                $t->slug = slug(($ps?->slug ?? 'ps').'-'.str_replace('_', '-', $t->code));
             }
         });
     }

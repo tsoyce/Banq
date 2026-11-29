@@ -104,7 +104,7 @@ class PaymentSystemResource extends Resource
             ['name' => 'name', 'label' => 'Название', 'rules' => ['required', 'string', 'max:160']],
             ['name' => 'code', 'label' => 'Код', 'help' => 'латиницей: VISA, MASTERCARD', 'rules' => ['required', 'string', 'max:32', Rule::unique('payment_systems')->ignore($model)], 'class' => 'font-mono uppercase'],
             ['name' => 'short_name', 'label' => 'Короткое имя', 'rules' => ['nullable', 'string', 'max:80']],
-            ['name' => 'slug', 'label' => 'Адрес на сайте', 'help' => 'пусто — из имени', 'rules' => ['nullable', 'alpha_dash', 'max:64', Rule::unique('payment_systems')->ignore($model)]],
+            ['name' => 'slug', 'slug_from' => ['short_name', 'name'], 'label' => 'Адрес на сайте', 'help' => 'пусто — из имени', 'rules' => ['nullable', 'alpha_dash', 'max:64', Rule::unique('payment_systems')->ignore($model)]],
             ['name' => 'scope', 'label' => 'Охват', 'type' => 'select', 'rules' => ['required'], 'options' => PaymentSystem::SCOPES, 'default' => 'international'],
             ['name' => 'home_country', 'label' => 'Страна происхождения (ISO-2)', 'rules' => ['nullable', 'alpha', 'size:2'], 'placeholder' => 'US', 'class' => 'uppercase'],
             ['name' => 'aliases', 'label' => 'Как ещё пишут', 'type' => 'list', 'help' => 'для импорта: China UnionPay, Юнионпэй'],

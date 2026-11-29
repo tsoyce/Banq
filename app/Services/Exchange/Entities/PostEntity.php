@@ -90,7 +90,7 @@ class PostEntity extends Entity
             throw new RowError('нужен slug или title');
         }
 
-        return Post::query()->where('slug', Str::limit(Str::slug($row['title'], '-', 'ru'), 120, ''))->first();
+        return Post::query()->where('slug', Str::limit(slug($row['title'], '-', 'ru'), 120, ''))->first();
     }
 
     public function attributes(array $row, ImportContext $ctx, ?Model $existing): array
@@ -128,7 +128,7 @@ class PostEntity extends Entity
 
         if (! $existing) {
             $row['title'] ?? throw new RowError('для новой публикации нужен title');
-            $row['slug'] ??= self::uniqueSlugFor(Post::class, Str::limit(Str::slug($row['title'], '-', 'ru'), 120, ''));
+            $row['slug'] ??= self::uniqueSlugFor(Post::class, Str::limit(slug($row['title'], '-', 'ru'), 120, ''));
             $row['status'] ??= 'draft';
             $row['kind'] ??= 'article';
             if (! array_key_exists('country_id', $row)) {

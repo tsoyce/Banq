@@ -492,6 +492,8 @@ HTTP запрос
 | `php artisan banq:schema [entity]`, `php artisan banq:token {name} [--write] [--days]` | A22 схема формата, A23 токен API |
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
 
+- `slug($text, $sep = '-')` — A187 адрес из названия, русская транслитерация (`Str::slug(…, 'ru')`); использовать вместо `Str::slug` без языка
+
 ## 9. Конфиг `config/banq.php`
 
 | Ключ | Что | Где используется |
@@ -524,7 +526,7 @@ HTTP запрос
 
 5. Народный рейтинг (A90): строка в `App\Services\Reviews\ReviewTargets::TYPES` (класс, подписи, критерии, маршрут) + `@include('reviews._block', ['target' => $model])` и `reviews._badge` на странице → отзывы, форма, лента, рейтинг вида и модерация подхватят новый вид сами.
 
-6. Автозаполнение (A180): `presets(?Model)` в ресурсе — справочник `['label', 'placeholder', 'help', 'clears', 'items' => [ключ => ['label', 'hint', 'search', 'taken', 'values' => атрибуты модели]]]` → над формой появится поиск «Заполнить из справочника» (`admin/resource/presets`, Alpine `presetFill`). Новая запись — заменяет все поля, правка — только пустые (или все — по флажку). Справочники — в `App\Support\Reference\*`. Подстановка по значению поля (A182): `lookups()` → `['key' => ['field', 'label', 'run' => fn ($value, Request, ?Model) => ['values', 'message']]]` → кнопка под полем, маршрут `admin.resource.lookup` (`POST /admin/{key}/lookup/{lookup}`), заполняются только пустые поля.
+6. Автозаполнение (A180): `presets(?Model)` в ресурсе — справочник `['label', 'placeholder', 'help', 'clears', 'items' => [ключ => ['label', 'hint', 'search', 'taken', 'values' => атрибуты модели]]]` → над формой появится поиск «Заполнить из справочника» (`admin/resource/presets`, Alpine `presetFill`). Новая запись — заменяет все поля, правка — только пустые (или все — по флажку). Справочники — в `App\Support\Reference\*`. Поле: `'slug_from' => [поля]` — предпросмотр адреса (A188); `'suggest' => [значение => подпись] | Closure` — подсказки `<datalist>` (A189); страна новой записи — `adminCountry()` (A190). Адреса из названий — только хелпером `slug()` (A187, русская транслитерация). Подстановка по значению поля (A182): `lookups()` → `['key' => ['field', 'label', 'run' => fn ($value, Request, ?Model) => ['values', 'message']]]` → кнопка под полем, маршрут `admin.resource.lookup` (`POST /admin/{key}/lookup/{lookup}`), заполняются только пустые поля.
 
 Пример раздела по этой схеме — «Карты» (A30–A33): `Card` + `CardEntity` + `CardResource` + `CardCatalog`; «Кредиты» (A80–A87): `Loan` + `LoanEntity` + `LoanResource` + `LoanCatalog` + `LoanCompare` — самый свежий и компактный образец. Международная сущность без страны — `PaymentSystem` (`home_country`, `countries`), карты страны выбираются через банк.
 

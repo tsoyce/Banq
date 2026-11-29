@@ -150,6 +150,12 @@ abstract class Resource
         return null;
     }
 
+    /** A190 · Страна по умолчанию для новой записи: выбранная в плашке админки (у сотрудника с одной страной — она), иначе страна витрины. */
+    protected function adminCountry(): ?\App\Models\Country
+    {
+        return app(\App\Support\AdminScope::class)->selected() ?? country();
+    }
+
     /** Значения по умолчанию для новой записи. */
     public function defaults(Request $request): array
     {
@@ -218,6 +224,15 @@ abstract class Resource
         })->values()->all();
 
         return $p;
+    }
+
+    /** A188 · Транслитерация букв для предпросмотра адреса в форме — та же, что у slug() на сервере (русская). */
+    public static function slugMap(): array
+    {
+        static $map;
+
+        return $map ??= collect(preg_split('//u', 'абвгдеёжзийклмнопрстуфхцчшщъыьэюяәғқңөұүһіїєґўі', -1, PREG_SPLIT_NO_EMPTY))
+            ->mapWithKeys(fn ($c) => [$c => substr(slug('a'.$c.'a'), 1, -1)])->all();
     }
 
     /** A180 · Имя поля ввода: regulator.short → regulator[short]. */
@@ -376,7 +391,7 @@ abstract class Resource
                 throw \Illuminate\Validation\ValidationException::withMessages([$f['name'] => 'В SVG есть скрипт или внешние ссылки — такой файл не принимаем.']);
             }
             $dir = 'uploads/'.$this->key();
-            $name = Str::slug(Str::beforeLast($file->getClientOriginalName(), '.')) ?: 'image';
+            $name = slug(Str::beforeLast($file->getClientOriginalName(), '.')) ?: 'image';
             $name = Str::limit($name, 40, '').'-'.Str::lower(Str::random(6)).'.'.$ext;
             $file->move(public_path($dir), $name);
             $data[$f['name']] = '/'.$dir.'/'.$name;

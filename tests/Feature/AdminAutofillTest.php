@@ -99,4 +99,30 @@ class AdminAutofillTest extends TestCase
         $v = Validator::make($this->formData($legend['values']), $tiers->rules(null));
         $this->assertFalse($v->fails(), implode(' ', $v->errors()->all()));
     }
+
+    /** A187 · Адреса — русской транслитерацией. */
+    public function test_slugs_use_russian_transliteration(): void
+    {
+        $this->assertSame('halyq-bank', slug('Халық Банк'));
+        $this->assertSame('zhyoltyy_schit', slug('Жёлтый щит', '_'));
+        $kz = Country::where('code', 'KZ')->firstOrFail();
+        $bank = \App\Models\Bank::create(['country_id' => $kz->id, 'code' => 'XB', 'name' => 'Хоум Банк']);
+        $this->assertSame('houm-bank', $bank->slug);
+    }
+
+    /** A188–A190 · Предпросмотр адреса, подсказки при вводе, страна из плашки админки по умолчанию. */
+    public function test_slug_preview_suggestions_and_country_defaults(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin/countries/create')->assertOk()
+            ->assertSee('f-currency-list', false)->assertSee('<option value="KZT">Казахстанский тенге</option>', false)
+            ->assertSee('<option value="Asia/Almaty">', false);
+        $this->actingAs($admin)->get('/admin/news-sources/create')->assertOk()->assertSee('<option value="kk">казахский</option>', false);
+
+        $ru = Country::firstOrCreate(['code' => 'RU'], ['name' => 'Россия', 'currency' => 'RUB']);
+        $page = $this->actingAs($admin)->withSession([\App\Support\AdminScope::SESSION => $ru->id])->get('/admin/banks/create')->assertOk();
+        $page->assertSee('slugPreview', false);
+        $this->assertMatchesRegularExpression('/<option value="'.$ru->id.'"\s+selected/', $page->getContent());
+        $this->actingAs($admin)->withSession([\App\Support\AdminScope::SESSION => $ru->id])->get('/admin/deposits/create')->assertOk()->assertSee('RUB');
+    }
 }

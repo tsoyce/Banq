@@ -23,7 +23,7 @@ class Bank extends Model
     {
         static::saving(function (Bank $bank) {
             $bank->code = Str::upper(trim($bank->code));
-            $bank->slug ??= Str::slug($bank->short_name ?: $bank->name);
+            $bank->slug ??= slug($bank->short_name ?: $bank->name);
             // A21 · банк без страны попадает в страну по умолчанию (первая из списка)
             $bank->country_id ??= Country::query()->orderBy('sort')->value('id');
         });

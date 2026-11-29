@@ -25,7 +25,7 @@ class PaymentSystem extends Model
     {
         static::saving(function (PaymentSystem $ps) {
             $ps->code = Str::upper(trim($ps->code));
-            $ps->slug = Str::lower($ps->slug ?: Str::slug($ps->short_name ?: $ps->name));
+            $ps->slug = Str::lower($ps->slug ?: slug($ps->short_name ?: $ps->name));
             $ps->home_country = $ps->home_country ? Str::upper($ps->home_country) : null;
             $ps->countries = $ps->countries ? array_values(array_unique(array_map('strtoupper', $ps->countries))) : null;
         });

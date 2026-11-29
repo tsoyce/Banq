@@ -60,7 +60,7 @@ class PostSectionEntity extends Entity
     {
         if (! $existing) {
             $row['name'] ?? throw new RowError('для нового раздела нужен name');
-            $row['slug'] ??= Str::slug($row['name'], '-', 'ru');
+            $row['slug'] ??= slug($row['name'], '-', 'ru');
         }
 
         return $row;

@@ -156,7 +156,7 @@ class LoanResource extends Resource
         $bank = Bank::find($request->query('bank'));
         $kind = LoanKind::tryFrom((string) $request->query('kind')) ?? LoanKind::Consumer;
 
-        return ['bank_id' => $bank?->id, 'currencies' => [$bank?->country?->currency ?? country()?->currency ?? 'KZT'], 'kind' => $kind->value,
+        return ['bank_id' => $bank?->id, 'currencies' => [$bank?->country?->currency ?? $this->adminCountry()?->currency ?? 'KZT'], 'kind' => $kind->value,
             'audience' => $request->query('audience', $kind->audience()->value), 'collateral' => $kind === LoanKind::Mortgage || $kind === LoanKind::Auto ? 'required' : 'none'];
     }
 
@@ -167,7 +167,7 @@ class LoanResource extends Resource
             $m->audience = $m->kind?->audience() ?? CardAudience::Personal;
         }
         if (! $m->slug) {
-            $base = Str::slug(Bank::find($m->bank_id)?->slug.'-'.$m->name);
+            $base = slug(Bank::find($m->bank_id)?->slug.'-'.$m->name);
             for ($i = 1, $s = $base; Loan::query()->where('slug', $s)->whereKeyNot($m->id)->exists(); $s = $base.'-'.++$i);
             $m->slug = $s;
         }

@@ -213,6 +213,23 @@ final class CountryCatalog
         return $all ??= collect(self::rows())->map(fn (array $r, string $code) => self::values($code, $r))->sortBy('name', SORT_LOCALE_STRING)->all();
     }
 
+    /** A189 · Языки для подсказок: код ISO 639-1 → название. */
+    public const LANGUAGES = [
+        'ru' => 'русский', 'kk' => 'казахский', 'uz' => 'узбекский', 'ky' => 'киргизский', 'tg' => 'таджикский', 'tk' => 'туркменский',
+        'be' => 'белорусский', 'uk' => 'украинский', 'hy' => 'армянский', 'az' => 'азербайджанский', 'ka' => 'грузинский', 'ro' => 'румынский',
+        'mn' => 'монгольский', 'tr' => 'турецкий', 'ar' => 'арабский', 'he' => 'иврит', 'zh' => 'китайский', 'ko' => 'корейский', 'ja' => 'японский',
+        'hi' => 'хинди', 'th' => 'тайский', 'vi' => 'вьетнамский', 'id' => 'индонезийский', 'ms' => 'малайский', 'en' => 'английский',
+        'de' => 'немецкий', 'fr' => 'французский', 'it' => 'итальянский', 'es' => 'испанский', 'pt' => 'португальский', 'nl' => 'нидерландский',
+        'pl' => 'польский', 'cs' => 'чешский', 'sr' => 'сербский', 'el' => 'греческий', 'lt' => 'литовский', 'lv' => 'латышский', 'et' => 'эстонский',
+        'fi' => 'финский', 'sv' => 'шведский', 'no' => 'норвежский',
+    ];
+
+    /** A189 · Телефонные коды справочника: код → «Страна». */
+    public static function phoneCodes(): array
+    {
+        return collect(self::all())->groupBy('phone_code')->map(fn ($g) => $g->pluck('name')->implode(', '))->sortKeys()->all();
+    }
+
     public static function find(?string $code): ?array
     {
         return $code ? (self::all()[strtoupper($code)] ?? null) : null;

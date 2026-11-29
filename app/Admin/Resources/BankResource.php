@@ -106,7 +106,7 @@ class BankResource extends Resource
             ['name' => 'code', 'label' => 'Код', 'help' => 'ключ для импорта: BCC, FFIN…', 'class' => 'font-mono uppercase', 'rules' => ['required', 'string', 'max:32', Rule::unique('banks')->where('country_id', $countryId)->ignore($model)]],
             ['name' => 'name', 'label' => 'Полное название', 'span' => 2, 'rules' => ['required', 'string', 'max:160']],
             ['name' => 'short_name', 'label' => 'Короткое имя', 'rules' => ['nullable', 'string', 'max:80']],
-            ['name' => 'slug', 'label' => 'Адрес на сайте', 'help' => 'пусто — из имени', 'rules' => ['nullable', 'alpha_dash', 'max:120', Rule::unique('banks')->ignore($model)]],
+            ['name' => 'slug', 'slug_from' => ['short_name', 'name'], 'label' => 'Адрес на сайте', 'help' => 'пусто — из имени', 'rules' => ['nullable', 'alpha_dash', 'max:120', Rule::unique('banks')->ignore($model)]],
             ['name' => 'name_kz', 'label' => 'Название на языке страны', 'span' => 2, 'rules' => ['nullable', 'string', 'max:160']],
             ['name' => 'aliases', 'label' => 'Алиасы', 'type' => 'list', 'span' => 2, 'help' => 'как ещё пишут банк в таблицах и источниках — по одному в строке; по ним импорт находит банк'],
             ['name' => 'status', 'label' => 'Статус', 'type' => 'select', 'options' => self::STATUSES, 'rules' => ['required'], 'default' => 'active'],
@@ -151,7 +151,7 @@ class BankResource extends Resource
 
     public function defaults(Request $request): array
     {
-        return ['country_id' => country()?->id];
+        return ['country_id' => $this->adminCountry()?->id]; // A190 · страна из плашки админки
     }
 
     public function saving(Model $m, array $data, Request $request): void

@@ -70,7 +70,7 @@ class PostCategoryResource extends Resource
     {
         return [
             ['name' => 'name', 'label' => 'Название', 'rules' => ['required', 'string', 'max:80']],
-            ['name' => 'slug', 'label' => 'Адрес', 'help' => 'пусто — из названия', 'rules' => ['nullable', 'alpha_dash', 'max:80', Rule::unique('post_categories')->ignore($model)]],
+            ['name' => 'slug', 'slug_from' => ['name'], 'label' => 'Адрес', 'help' => 'пусто — из названия', 'rules' => ['nullable', 'alpha_dash', 'max:80', Rule::unique('post_categories')->ignore($model)]],
             ['name' => 'section_id', 'label' => 'Раздел по умолчанию', 'type' => 'select', 'options' => fn () => PostSection::query()->ordered()->pluck('name', 'id')->all(), 'rules' => ['nullable', 'integer', 'exists:post_sections,id'], 'help' => 'новая публикация рубрики без раздела попадёт в него'], // A136
             ['name' => 'description', 'label' => 'Описание', 'span' => 2, 'rules' => ['nullable', 'string', 'max:255']],
             ['name' => 'color', 'label' => 'Цвет метки', 'type' => 'color', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],

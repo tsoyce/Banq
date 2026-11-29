@@ -125,7 +125,7 @@ class CardEntity extends Entity
         if (! $existing) {
             $row['name'] ?? throw new RowError('для новой карты нужен name');
             $row['kind'] ?? throw new RowError('для новой карты нужен kind');
-            $row['slug'] ??= self::uniqueSlugFor(Card::class, Str::slug($bank->slug.'-'.$row['name']));
+            $row['slug'] ??= self::uniqueSlugFor(Card::class, slug($bank->slug.'-'.$row['name']));
             $row['currencies'] ??= [$bank->country?->currency ?? 'KZT'];
         }
 
