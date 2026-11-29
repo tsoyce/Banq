@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
-/** A30 · Уровень карты платёжной системы (Visa Gold, Mastercard World Elite): ступень level 1–6, сегмент, привилегии. */
+/** A30 · Уровень карты платёжной системы (Visa Gold, Mastercard World Elite): level — место в линейке системы (A200: без потолка), сегмент, привилегии. */
 class CardTier extends Model
 {
     public const SEGMENTS = ['mass' => 'Массовый', 'premium' => 'Премиальный', 'elite' => 'Элитный', 'business' => 'Бизнес', 'virtual' => 'Виртуальный'];
@@ -79,16 +79,30 @@ class CardTier extends Model
         }
         $c = (string) $this->code;
 
+        // A200 · место в линейке не ограничено шестью ступенями — металл берём по коду, затем по сегменту
         return match (true) {
             $this->isBusiness() || str_contains($c, 'business') || str_contains($c, 'corporate') => 'business',
             str_contains($c, 'green') => 'green',
             str_contains($c, 'gold') => 'gold',
-            str_contains($c, 'platinum') => 'platinum',
-            $this->level >= 4 => 'black',
-            $this->level === 3 => 'platinum',
-            $this->level === 2 => 'gold',
+            str_contains($c, 'platinum') || str_contains($c, 'titanium') => 'platinum',
+            $this->segment === 'elite' || str_contains($c, 'black') || str_contains($c, 'signature') || str_contains($c, 'privilege') => 'black',
+            $this->segment === 'premium' => 'platinum',
             default => 'classic',
         };
+    }
+
+    /** A200 · Ссылка на страницу уровня на официальном сайте системы (meta.source). */
+    public function sourceUrl(): ?string
+    {
+        return $this->meta['source'] ?? null;
+    }
+
+    /** A200 · Привилегия «Название: подробность» → [название, подробность|null] — для матрицы уровней. */
+    public static function splitPrivilege(string $p): array
+    {
+        $parts = explode(': ', $p, 2);
+
+        return [trim($parts[0]), isset($parts[1]) ? trim($parts[1]) : null];
     }
 
     public function segmentLabel(): string
