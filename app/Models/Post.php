@@ -199,6 +199,15 @@ class Post extends Model
         return ['draft' => 'Черновик', 'scheduled' => 'Запланировано', 'published' => 'Опубликовано'][$this->state()];
     }
 
+    /** A66 · С какого числа просмотры показываются читателю: «1 просмотр» выглядит странно, а не честно. */
+    public const VIEWS_PUBLIC_FROM = 50;
+
+    /** Просмотры для витрины или null, пока их мало. */
+    public function publicViews(): ?int
+    {
+        return (int) $this->views >= self::VIEWS_PUBLIC_FROM ? (int) $this->views : null;
+    }
+
     public function kindLabel(): string
     {
         return self::KINDS[$this->kind] ?? $this->kind;

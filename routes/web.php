@@ -228,6 +228,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
 Route::post('/ads/e', [AdController::class, 'event'])->middleware('throttle:120,1')->name('ads.event');
 Route::get('/ads/c/{token}', [AdController::class, 'click'])->middleware('throttle:60,1')->where('token', '[A-Za-z0-9.\-]+')->name('ads.click');
 Route::get('/ads.txt', [AdController::class, 'adsTxt'])->name('ads.txt');
+// A67 · Манифест для «На экран Домой» и вкладок: имя сайта из настроек, знак TA
+Route::get('/site.webmanifest', function () {
+    return response()->json([
+        'name' => settings('site.name'), 'short_name' => settings('site.name'),
+        'description' => settings('site.description'), 'lang' => 'ru', 'start_url' => '/', 'display' => 'standalone',
+        'background_color' => '#09090b', 'theme_color' => '#09090b',
+        'icons' => [
+            ['src' => asset('images/brand/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
+            ['src' => asset('images/brand/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png'],
+            ['src' => asset('images/brand/icon-maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ],
+    ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+})->name('manifest');
 
 // A42 · Страницы по адресу /{slug} и редиректы со старых адресов (WordPress tsoy.in, A43) — после всех маршрутов
 Route::fallback(PageController::class)->name('page.fallback');

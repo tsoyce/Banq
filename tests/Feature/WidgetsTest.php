@@ -39,10 +39,25 @@ class WidgetsTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('class="hero', false)->assertSee('heroSlider(', false)
             ->assertSee('Главная новость дня')
-            ->assertSee('class="pulse"', false)->assertSee('Лучшая ставка по вкладу')
+            // A68 · данных по стране нет — не «—» и нули, а аккуратное «собирается»
+            ->assertSee('class="card pulse-empty"', false)->assertSee('собирается')->assertDontSee('Лучшая ставка по вкладу')
             ->assertSee('Рейтинг банков')->assertSee('Продукты и сервисы')
             ->assertDontSee('Все вклады Казахстана')   // старый герой «про вклады»
             ->assertDontSee('Halyk депозит');           // и захардкоженные «Сейчас ищут»
+    }
+
+    /** A68 · пульс показывает только цифры, которые есть; слайдер не держит «is-on» у первого пункта. */
+    public function test_pulse_hides_empty_numbers_and_hero_classes_toggle(): void
+    {
+        (new \Database\Seeders\BankSeeder)->run();
+        $this->makePost('one', ['is_featured' => true]);
+        $this->makePost('two', ['published_at' => now()->subHour()]);
+
+        $html = $this->get('/')->assertOk()->assertSee('class="pulse" data-count=', false)
+            ->assertDontSee('pulse-empty', false)->assertDontSee('данные скоро')->getContent();
+        $this->assertStringNotContainsString(">0</span></span>", $html);
+        $this->assertStringContainsString(":class=\"{ 'is-on': cur === 0 }\"", $html);
+        $this->assertStringNotContainsString("&& 'is-on'", $html);
     }
 
     public function test_hero_takes_featured_first_and_news_does_not_repeat_them(): void
