@@ -9,6 +9,7 @@
 @import './author.css'; /* A55 · страница автора, соцсети, поддержка */
 @import './shell.css'; /* A57 · шапка, меню в трёх режимах, подвал */
 @import './home.css'; /* A62 · главная-портал: Hero, большие цифры, лента, баннеры */
+@import './loans.css'; /* A84 · кредиты: строка каталога, калькулятор */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';

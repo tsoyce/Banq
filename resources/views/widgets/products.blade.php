@@ -1,11 +1,11 @@
-{{-- A62 · Разделы продуктов большими плитками: вклады, карты, пакеты услуг, платёжные системы, кредиты. --}}
+{{-- A62 · Разделы продуктов большими плитками: вклады, карты, пакеты услуг, платёжные системы, кредиты (A84 — живая плитка). --}}
 @php
     $tiles = [
         ['card', 'Карты', $d['cards'] ? $d['cards'].' '.plural($d['cards'], 'карта', 'карты', 'карт').($d['cashback'] ? ' · кэшбэк до '.percent_format($d['cashback']) : '') : 'Дебетовые и кредитные', route('cards.index'), 'is-big card-soft'],
         ['piggy', 'Вклады', $d['deposits'] ? $d['deposits'].' '.plural($d['deposits'], 'вклад', 'вклада', 'вкладов').' в '.$d['banks'].' '.plural($d['banks'], 'банке', 'банках', 'банках') : 'Ставки и доход', route('deposits.index'), ''],
         ['gift', 'Пакеты услуг', $d['packages'] ? $d['packages'].' '.plural($d['packages'], 'пакет', 'пакета', 'пакетов') : 'Тарифы обслуживания', route('packages.index'), ''],
         ['globe', 'Платёжные системы', $d['systems'].' '.plural($d['systems'], 'система', 'системы', 'систем').' и уровни карт', route('payment-systems.index'), ''],
-        ['loan', 'Кредиты', 'Скоро · ставки и переплата', null, 'opacity-70'],
+        ['loan', 'Кредиты', ($d['loans'] ?? 0) ? $d['loans'].' '.plural($d['loans'], 'программа', 'программы', 'программ').(($d['loanRate'] ?? null) ? ' · ставка от '.rate_format($d['loanRate']) : '') : 'Ставки, платёж и переплата', route('loans.index'), ''], // A84
     ];
 @endphp
 <section class="space-y-4" data-reveal>

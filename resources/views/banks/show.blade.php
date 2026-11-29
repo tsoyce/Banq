@@ -128,6 +128,22 @@
         </section>
     @endif
 
+    {{-- A85 · Кредиты банка --}}
+    @if ($loanOffers->isNotEmpty())
+        <section id="loans" class="space-y-3 scroll-mt-32">
+            <div class="flex items-end justify-between gap-3 px-1">
+                <div>
+                    <p class="kicker">Кредиты</p>
+                    <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Кредиты {{ $bank->displayName() }}</h2>
+                </div>
+                <a href="{{ route('loans.index', ['bank' => [$bank->slug], 'audience' => 'all']) }}" class="text-sm font-semibold muted hover:text-[var(--text)] whitespace-nowrap">в каталоге →</a>
+            </div>
+            <div class="grid gap-3">
+                @foreach ($loanOffers->take(12) as $i => $o)@include('loans._offer', ['o' => $o, 'i' => $i, 'offerFrom' => 'bank'])@endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="grid xl:grid-cols-[minmax(0,1fr)_360px] gap-4 lg:gap-6 items-start">
         <div class="space-y-4 lg:space-y-6 min-w-0">
             {{-- Разбор объективного рейтинга --}}
