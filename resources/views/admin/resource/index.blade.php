@@ -15,6 +15,13 @@
         @if ($resource->description())<p class="muted text-sm mt-1 max-w-2xl">{{ $resource->description() }}</p>@endif
     </div>
     <div class="flex flex-wrap gap-2">
+        @foreach ($resource->headerActions() as $ha){{-- A106 --}}
+            @if ($ha['post'] ?? false)
+                <form method="POST" action="{{ $ha['url'] }}">@csrf<button class="btn {{ ($ha['primary'] ?? false) ? 'btn-primary' : 'btn-ghost' }} !py-2.5 text-sm">@include('partials.icon', ['i' => $ha['icon'] ?? 'refill', 'c' => 'w-4 h-4']) {{ $ha['label'] }}</button></form>
+            @else
+                <a href="{{ $ha['url'] }}" class="btn {{ ($ha['primary'] ?? false) ? 'btn-primary' : 'btn-ghost' }} !py-2.5 text-sm">@include('partials.icon', ['i' => $ha['icon'] ?? 'arrow', 'c' => 'w-4 h-4']) {{ $ha['label'] }}</a>
+            @endif
+        @endforeach
         @if ($resource->exchangeEntity())
             {{-- A46 · «Экспорт» с выбором формата (не привязан к XLSX) и «Импорт» — в общий обмен данными; страна — из плашки --}}
             <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
@@ -33,6 +40,20 @@
         @endif
     </div>
 </header>
+
+@if ($runs = session('news_runs')){{-- A106 · итог «Собрать все сейчас» по источникам --}}
+    <section class="card p-5 space-y-2">
+        <h2 class="font-display font-bold text-lg">Сбор только что</h2>
+        <ul class="divide-y divide-[var(--line)] text-sm">
+            @foreach ($runs as $r)
+                <li class="py-2 flex flex-wrap gap-x-3"><b>{{ $r['name'] }}</b>
+                    @if ($r['error'])<span class="error">{{ $r['status'] === 'blocked' ? 'сайт запретил обход' : 'ошибка' }}: {{ $r['error'] }}</span>
+                    @else<span class="muted">новых {{ $r['new'] }} · уже были {{ $r['seen'] }} · не прошли фильтр {{ $r['filtered'] }} · старые {{ $r['old'] }} · повторы {{ $r['duplicates'] }}</span>@endif
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endif
 
 @if ($summary = $resource->summary())
     <div class="grid grid-cols-2 {{ ['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4'][min(4, count($summary))] }} gap-3">

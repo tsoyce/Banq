@@ -153,8 +153,15 @@ class NewsSourceResource extends Resource
         ];
     }
 
+    /** A106 · «Собрать все сейчас» — сразу, с итогом по каждому источнику (ошибки сети видны). */
+    public function headerActions(): array
+    {
+        return [['label' => 'Собрать все сейчас', 'url' => route('admin.news.run-all'), 'icon' => 'refill', 'post' => true]];
+    }
+
     public function summary(): array
     {
+        app(\App\Services\News\NewsCollector::class)->ensureFresh(); // A106 · без cron сбор идёт и от заходов в админку
         return ['Источников' => NewsSource::count(), 'Включено' => NewsSource::where('is_active', true)->count(), 'С ошибкой' => NewsSource::whereIn('last_status', ['error', 'blocked'])->count()];
     }
 }
