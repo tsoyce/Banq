@@ -351,7 +351,7 @@ const catalogFilters = (target, skip = {}) => ({
     money,
     parseMoney,
 });
-Alpine.data('depositFilters', () => catalogFilters('deposit-results', { currency: 'KZT', sort: 'rate' }));
+Alpine.data('depositFilters', () => catalogFilters('deposit-results', { currency: 'KZT', sort: 'rate', kind: 'standard' }));
 Alpine.data('cardFilters', () => catalogFilters('card-results', { sort: 'score' })); // A33
 Alpine.data('loanFilters', () => catalogFilters('loan-results', { sort: 'score' })); // A84
 
