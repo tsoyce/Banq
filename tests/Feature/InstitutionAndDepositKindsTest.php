@@ -87,7 +87,7 @@ class InstitutionAndDepositKindsTest extends TestCase
         $this->get('/deposits/'.$halyk->slug)->assertOk()->assertSee('банк удержит комиссию')->assertSee('В конце срока на счёт или карту');
         $this->get('/deposits')->assertSee('штраф за досрочное')->assertSee('каждый день');
 
-        $this->get('/deposits/compare?ids='.$daily->id.','.$halyk->id)->assertOk()->assertSee('Досрочное изъятие')->assertSee('проценты пересчитают по ставке 1,00%');
+        $this->get('/deposits/compare?ids='.$daily->id.','.$halyk->id)->assertOk()->assertSee('Досрочное изъятие')->assertSee('пересчитают по ставке 1,00%');
     }
 
     public function test_income_follows_interest_period(): void

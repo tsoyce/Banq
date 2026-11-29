@@ -114,7 +114,7 @@ class BankResource extends Resource
             ['name' => 'name_kz', 'label' => 'Название на языке страны', 'span' => 2, 'rules' => ['nullable', 'string', 'max:160']],
             ['name' => 'aliases', 'label' => 'Алиасы', 'type' => 'list', 'span' => 2, 'help' => 'как ещё пишут банк в таблицах и источниках — по одному в строке; по ним импорт находит банк'],
             // A202 · тип организации и что в ней можно сделать
-            ['name' => 'kind', 'label' => 'Тип организации', 'type' => 'select', 'options' => BankKind::options(), 'rules' => ['required'], 'default' => BankKind::Universal->value,
+            ['name' => 'kind', 'label' => 'Тип организации', 'type' => 'select', 'options' => BankKind::options(), 'rules' => ['nullable'], 'default' => BankKind::Universal->value,
                 'help' => 'Отбасы банк — жилищный; ДОМ.РФ, БРК — институт развития'],
             ['name' => 'is_state', 'label' => 'Государственный', 'type' => 'bool', 'help' => 'государственный институт или госбанк'],
             ['name' => 'features', 'label' => 'Что можно сделать', 'type' => 'checks', 'options' => BankFeature::options(), 'default' => BankKind::Universal->typicalFeatures(),

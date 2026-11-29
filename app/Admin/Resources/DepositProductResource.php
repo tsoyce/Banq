@@ -110,7 +110,7 @@ class DepositProductResource extends Resource
             ['name' => 'name', 'label' => 'Название', 'rules' => ['required', 'string', 'max:160']],
             ['name' => 'type', 'label' => 'Режим (тип)', 'type' => 'select', 'rules' => ['required'], 'options' => collect(DepositType::cases())->mapWithKeys(fn ($t) => [$t->value => $t->label().' — '.mb_strtolower($t->hint())])->all()],
             // A202 · вид вклада: обычный или особая программа (с господдержкой, ПДС…)
-            ['name' => 'kind', 'label' => 'Вид вклада', 'type' => 'select', 'rules' => ['required'], 'default' => DepositKind::Standard->value, 'options' => DepositKind::options(),
+            ['name' => 'kind', 'label' => 'Вид вклада', 'type' => 'select', 'rules' => ['nullable'], 'default' => DepositKind::Standard->value, 'options' => DepositKind::options(),
                 'help' => 'особые виды не смешиваются с обычными вкладами в подборках и рейтинге ставок'],
             ['name' => 'slug', 'label' => 'Адрес на сайте', 'help' => 'пусто — из банка и названия', 'rules' => ['nullable', 'alpha_dash', 'max:160', Rule::unique('deposit_products')->ignore($model)]],
             ['name' => 'currencies', 'label' => 'Валюты', 'type' => 'list', 'help' => 'по одной в строке', 'placeholder' => "KZT\nUSD"],
@@ -195,6 +195,7 @@ class DepositProductResource extends Resource
 
     public function saving(Model $m, array $data, Request $request): void
     {
+        $m->kind ??= DepositKind::Standard; // A202 · вид не выбран — обычный
         $type = $m->type instanceof DepositType ? $m->type : DepositType::from($m->type);
         if (! $m->slug) {
             $base = slug(Bank::find($m->bank_id)?->slug.'-'.$m->name.'-'.$type->value);
