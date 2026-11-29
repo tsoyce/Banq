@@ -30,7 +30,7 @@
                 <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $color }}">{{ $code }}</span>
                 <div>
                     <p class="font-semibold">{{ $bank->displayName() }}</p>
-                    <p class="text-sm muted">@if (! $bank->isRegular()){{ $bank->kindEnum()->label() }} · @endif{{-- A206 --}}@if ($bank->deposit_insured)@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 inline -mt-0.5 text-[var(--ok)]']) участник {{ $bank->country?->guaranteeName() ?? 'системы гарантирования' }} @else вклады не застрахованы @endif</p>
+                    <p class="text-sm muted">@if (! $bank->isRegular()){{ $bank->kindEnum()->label() }} · @endif{{-- A206 --}} @if ($bank->deposit_insured)@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 inline -mt-0.5 text-[var(--ok)]']) участник {{ $bank->country?->guaranteeName() ?? 'системы гарантирования' }} @else вклады не застрахованы @endif</p>
                 </div>
             </div>
             <div>
