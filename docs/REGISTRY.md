@@ -166,6 +166,11 @@ public/uploads/branding/ ............ логотип и фавикон из ад
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
+app/Support/Reference/CountryCatalog.php ...... A180 справочник стран для автозаполнения (~50: падежи, валюта, пояс, тел. код, регулятор, ЦБ, гарантирование вкладов)
+app/Support/Reference/PaymentSystemCatalog.php  A181 справочник платёжных систем и уровней карт (сидер A30 + Discover, RuPay, Troy, Elo, ArCa, ПРОСТІР, Корти Миллӣ; World Legend, Infinite Privilege…)
+app/Services/Autofill/SiteProfile.php ......... A182 главная сайта → название, описание, язык, цвет, значок, телефоны, ленты RSS
+app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, из Wikidata (по названию), по БИН (KZ, stat.gov.kz); логотипы → public/uploads/banks
+app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback
@@ -425,6 +430,7 @@ HTTP запрос
 | ANY | fallback `/{slug}` и любой несуществующий адрес | page.fallback | A42: страница → редирект → 404 |
 | GET | `/blog?q=&kind=`, `/blog/c/{category:slug}`, `/blog/tag/{tag:slug}`, `/blog/rss.xml`, `/blog/{post}` | blog.index, blog.category, blog.tag, blog.rss, blog.show | все (A37); черновик — только сотрудникам; лента — частичный ответ при `X-Partial: posts`. A132: `/blog/{post}` — сначала раздел журнала (`/blog/reviews?c=рубрика&q=`), иначе публикация |
 | POST, POST, DELETE | `/blog/{post}/react`, `/blog/{post}/comments`, `/blog/comments/{comment}` | blog.react, blog.comment, blog.comments.destroy | вошедшие (A37); лимиты `blog-reactions` 60/мин, `blog-comments` 6/мин |
+| POST | `/admin/{key}/lookup/{lookup}` | admin.resource.lookup | роли ресурса (A182): подстановка по значению поля (сайт банка, Wikidata, БИН, лента новостей), throttle 30/мин |
 | POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом, превью вставки |
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
@@ -518,6 +524,8 @@ HTTP запрос
 4. Витрина: выборки через `Bank::inCountry()`, суммы — `currency_symbol()`, национальные названия — из `country()`.
 
 5. Народный рейтинг (A90): строка в `App\Services\Reviews\ReviewTargets::TYPES` (класс, подписи, критерии, маршрут) + `@include('reviews._block', ['target' => $model])` и `reviews._badge` на странице → отзывы, форма, лента, рейтинг вида и модерация подхватят новый вид сами.
+
+6. Автозаполнение (A180): `presets(?Model)` в ресурсе — справочник `['label', 'placeholder', 'help', 'clears', 'items' => [ключ => ['label', 'hint', 'search', 'taken', 'values' => атрибуты модели]]]` → над формой появится поиск «Заполнить из справочника» (`admin/resource/presets`, Alpine `presetFill`). Новая запись — заменяет все поля, правка — только пустые (или все — по флажку). Справочники — в `App\Support\Reference\*`. Подстановка по значению поля (A182): `lookups()` → `['key' => ['field', 'label', 'run' => fn ($value, Request, ?Model) => ['values', 'message']]]` → кнопка под полем, маршрут `admin.resource.lookup` (`POST /admin/{key}/lookup/{lookup}`), заполняются только пустые поля.
 
 Пример раздела по этой схеме — «Карты» (A30–A33): `Card` + `CardEntity` + `CardResource` + `CardCatalog`; «Кредиты» (A80–A87): `Loan` + `LoanEntity` + `LoanResource` + `LoanCatalog` + `LoanCompare` — самый свежий и компактный образец. Международная сущность без страны — `PaymentSystem` (`home_country`, `countries`), карты страны выбираются через банк.
 

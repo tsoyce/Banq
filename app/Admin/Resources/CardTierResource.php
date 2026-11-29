@@ -5,6 +5,7 @@ namespace App\Admin\Resources;
 use App\Admin\Resource;
 use App\Models\CardTier;
 use App\Models\PaymentSystem;
+use App\Support\Reference\PaymentSystemCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -75,6 +76,35 @@ class CardTierResource extends Resource
             ['key' => 'segment', 'label' => 'Сегмент', 'sort' => 'segment', 'render' => fn (CardTier $t) => $t->segmentLabel()],
             ['key' => 'privileges', 'label' => 'Привилегий', 'render' => fn (CardTier $t) => self::html('<span class="tabular">'.count($t->privileges ?? []).'</span>')],
             ['key' => 'cards', 'label' => 'Карт', 'sort' => 'cards_count', 'render' => fn (CardTier $t) => self::html('<span class="tabular">'.$t->cards_count.'</span>')],
+        ];
+    }
+
+    /** A181 · Уровни карт из справочника — только для систем, которые уже есть в базе; подставляет и саму систему. */
+    public function presets(?Model $m = null): ?array
+    {
+        $systems = PaymentSystem::query()->get(['id', 'code', 'name'])->keyBy(fn ($ps) => strtoupper($ps->code));
+        $taken = CardTier::query()->get(['payment_system_id', 'code'])->map(fn ($t) => $t->payment_system_id.'/'.$t->code)->flip();
+        $items = [];
+        foreach (PaymentSystemCatalog::all() as $code => $ps) {
+            if (! $system = $systems->get($code)) {
+                continue;
+            }
+            foreach ($ps['tiers'] as $tier) {
+                $key = $system->id.'/'.$tier['code'];
+                $items[$key] = [
+                    'label' => $tier['name'], 'search' => $system->name.' '.$tier['code'],
+                    'hint' => $system->name.' · '.(CardTier::SEGMENTS[$tier['segment']] ?? $tier['segment']).' · ступень '.$tier['level'],
+                    'taken' => $m?->payment_system_id.'/'.$m?->code !== $key && $taken->has($key),
+                    'values' => $tier + ['payment_system_id' => $system->id],
+                ];
+            }
+        }
+
+        return [
+            'label' => 'Выбрать уровень из справочника',
+            'placeholder' => 'Gold, Visa Infinite, World Elite…',
+            'help' => 'Подставятся система, название, код, ступень, сегмент и типичные привилегии уровня — поправьте под условия банков.',
+            'items' => $items,
         ];
     }
 

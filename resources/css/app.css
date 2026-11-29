@@ -812,3 +812,8 @@ kbd.k { font: 500 11px/1 var(--font-mono); padding: 3px 6px; border-radius: 6px;
     .flag-none { display: inline-grid; place-items: center; aspect-ratio: auto; min-width: 1.6em; padding: 0 .2em; font-size: .6em; font-weight: 700;
         letter-spacing: .02em; background: var(--card-2); color: var(--muted); }
 }
+
+/* A180 · Поле, заполненное из справочника: короткая подсветка */
+.is-autofilled { animation: autofilled 2.4s ease-out; }
+@keyframes autofilled { 0%, 40% { box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-1) 35%, transparent); border-color: var(--brand-1); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .is-autofilled { animation: none; outline: 2px solid var(--brand-1); outline-offset: 2px; } }
