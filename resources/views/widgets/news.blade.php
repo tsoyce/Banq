@@ -2,7 +2,8 @@
 @php($posts = $d['posts'] ?? collect())
 @if ($posts->isNotEmpty())
 <section class="card w-card" data-reveal>
-    @include('widgets._head', ['title' => $w['title'] ?: 'Новости', 'icon' => 'news', 'href' => route('blog.index').(($s['kind'] ?? '') ? '?kind='.$s['kind'] : '')])
+    @php($sec = $d['section'] ?? null){{-- A135 --}}
+    @include('widgets._head', ['title' => $w['title'] ?: ($sec?->name ?? 'Новости'), 'icon' => $sec?->icon ?: 'news', 'href' => $sec ? $sec->url() : route('blog.index').(($s['kind'] ?? '') ? '?kind='.$s['kind'] : '')])
     <ol class="news-list {{ $narrow ? 'is-narrow' : '' }}">
         @foreach ($posts as $i => $p)
             <li>

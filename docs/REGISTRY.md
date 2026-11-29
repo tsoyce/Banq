@@ -66,12 +66,15 @@ app/
 ├─ views: compare/{index,show,_tabs}, partials/compare-toggle ($type, $item, $wide, $class)   A53
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
+├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached(), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
+├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
 ├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52
 ├─ Http/Controllers/BlogController (лента, рубрика, тег, статья, реакции, комментарии, RSS)  A37
 ├─ Http/Controllers/Admin/BlogController (загрузка картинок, поиск связей, превью вставки)  A37
 ├─ Admin/Resources/{Post,PostCategory,Comment}Resource  A37 (раздел меню «Блог»; PostResource — свой редактор admin.posts.editor)
-├─ Services/Exchange/Entities/ PostCategoryEntity, PostEntity (tags, links «type:slug», body или body_markdown)  A37
+├─ Admin/Resources/PostSectionResource  A136 Контент → Разделы журнала (адрес не может совпасть с публикацией); у публикации и рубрики — поле «Раздел»
+├─ Services/Exchange/Entities/ PostCategoryEntity, PostEntity (tags, links «type:slug», body или body_markdown)  A37; A136 PostSectionEntity (`post_sections`), поле `section` у публикаций и рубрик
 ├─ Models/Page (posts.type = page; nav(), кеш pages.nav), Models/Redirect (normalize, match, remember)  A42
 ├─ Admin/Resources/{Page,Redirect}Resource  A42 (Page — тот же редактор admin.posts.editor с $isPage; Redirect — Сайт → Редиректы)
 ├─ Http/Controllers/PageController .. A42 Route::fallback: страница /{slug} → редирект со старого адреса → 404; redirectFor() — и для 404 на маршрутах (bootstrap/app.php)
@@ -89,9 +92,9 @@ app/
 ├─ views: ads/slot (место; @include('ads.slot', ['slot' => key])), admin/ads/{index,_slot-aside,_campaign-aside,_creative-aside}; css/ads.css, js/ads.js   A51
 ├─ Support/Navigation .............. A57 пункты меню витрины: разделы по ключу, пилюли шапки, группы бокового меню
 ├─ Widgets/WidgetRegistry .......... A60 виджеты: зоны (header, sidebar, home_top, home_main, home_aside), виды с полями, набор по умолчанию, for(зона) — кэш `widgets.v`, фильтр по стране
-├─ Widgets/WidgetData ............. A61 данные виджетов главной (scoped на запрос): hero, news, trending, journal, pulse, deposits, products, ratings, fx, calc, tags, html; показанное выше не повторяется
+├─ Widgets/WidgetData ............. A61 данные виджетов главной (scoped на запрос): hero, news, trending, journal, pulse, deposits, products, ratings, fx, calc, tags, html; показанное выше не повторяется; A135 journal_sections (разделы журнала плитками), у news и journal — настройка «Раздел журнала» (slug)
 ├─ Models/Widget · Http/Controllers/Admin/WidgetController  A60 A63 админка → Контент → Виджеты: зона целиком (порядок = порядок строк), сброс к набору по умолчанию; 403 сотруднику с ограничением по странам
-├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,pulse,news,trending,journal,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
+├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,pulse,news,trending,journal,journal_sections,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
 ├─ Support/Founder ................. A55 основатель (settings author.user_id, иначе первый админ): user(), is(), urlFor() — подпись автора ведёт на /author
 ├─ Services/Crawl/ Fetcher (A100: вежливый загрузчик — свой UA, robots.txt (RobotsTxt, кеш сутки), Crawl-delay/пауза на сайт, ETag/Last-Modified, лимит размера, запрет внутренних адресов), FetchResult, CrawlBlocked
 ├─ Services/News/ NewsCollector (A100: run/preview/runDue/ensureFresh → defer/prune/toDraft), FeedParser (RSS 2.0, RDF, Atom, JSON Feed, HTML по CSS-селекторам; русские даты), EntityLinker (банки страны и МПС по названию/алиасам/коду)
@@ -243,6 +246,8 @@ HTTP запрос
 Админка (A24, A32): /admin/{countries|banks|deposits|rates|users|cards|packages|payment-systems|card-tiers} ──► ResourceController ──► ResourceRegistry ──► Resource
 
 Журнал (A37): /blog ──► BlogController ──► Post::feed() (published + forCountry) ──► blog/index, _grid (подгрузка X-Partial)
+  A132 /blog/{slug} ──► BlogController::entry ──► PostSection::findCached (раздел: лента раздела, рубрики ?c=, у market_news — NewsItem::feed) | публикация ──► show
+  Уровни: раздел (post_sections) → рубрика (post_categories, section_id — раздел по умолчанию) → теги; меню — Navigation::item('news')['children'] (A134)
   /blog/{slug} ──► PostRenderer ──► HtmlSanitizer-чистый body + embeds (BankDirectory, DepositCatalog::bestRate, Card, ServicePackage)
   Админка posts ──► PostResource::saving (санитайзер, обложка, статус) / saved ──► Tag::idsFor, Post::syncLinks
   Связи: postables (post_id, postable_type, postable_id, is_primary). Каскад Post::cascade():
@@ -280,8 +285,9 @@ HTTP запрос
 | `service_packages` (A30) + `card_service_package` | bank_id, name, slug, segment, monthly/annual fee, fee_note, perks json, conditions, description, color, source_url, is_active, sort | админка, обмен | /packages, карточка карты, банк |
 | `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems; A86: loans), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
 | `currency_rates` (A40) | country_id, currency ISO, name, nominal (курс за N единиц), rate, change (к прошлому курсу по источнику), date, source (nbrk/cbu/cbr); unique(country_id, currency, date) | CurrencyRates::sync (cron `banq:fx-sync`, заход посетителя, админка) | карточка курсов, лента, админка → Курсы валют |
-| `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion) | миграция, админка, обмен | лента, рубрики |
-| `posts` (A37) | country_id?, category_id?, author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
+| `post_sections` (A130) | slug (unique, /blog/{slug}), name, tagline, description, icon, color, kind (формат новых), market_news, in_nav, is_active, sort; сидер: news, reviews, analytics, guides, opinion, tech, life | миграция, Разделы журнала, обмен | лента и вкладки журнала, меню, виджеты главной |
+| `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion); **section_id** (A130, без внешнего ключа — раздел по умолчанию) | миграция, админка, обмен | лента, рубрики |
+| `posts` (A37) | country_id?, category_id?, **section_id?** (A130, без внешнего ключа), author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
 | `posts` + A42 | **type** post/page, **in_feed** (страница в ленте), **nav** aside/footer/null, **nav_sort**; meta.wp_key / meta.wp — откуда перенесено (A43) | PageResource, WpImporter | Post — глобальный скоуп `type` (публикации + страницы in_feed), Page — только страницы; /{slug} |
 | `redirects` (A42) | from_path (нормализованный, кириллица как есть), from_hash (sha256, уникальный), to_url, status 301/302, source wp/manual, note, hits, last_hit_at | RedirectResource, WpImporter | PageController (fallback), 404 на маршрутах, /?p= на главной |
 | `tags`, `post_tag` (A37) | slug, name · post_id + tag_id | Tag::idsFor (редактор, обмен) | /blog/tag/{slug} |
@@ -410,7 +416,7 @@ HTTP запрос
 | POST | `/admin/country` (country=id\|пусто, _back) | admin.country | admin, editor (A46): страна в плашке админки |
 | GET, POST, DELETE | `/admin/flags`, `/admin/flags/{code}` | admin.flags.* | admin, editor (A46): библиотека флагов, свой флаг (throttle 30/мин), вернуть библиотечный |
 | ANY | fallback `/{slug}` и любой несуществующий адрес | page.fallback | A42: страница → редирект → 404 |
-| GET | `/blog?q=&kind=`, `/blog/c/{category:slug}`, `/blog/tag/{tag:slug}`, `/blog/rss.xml`, `/blog/{post:slug}` | blog.index, blog.category, blog.tag, blog.rss, blog.show | все (A37); черновик — только сотрудникам; лента — частичный ответ при `X-Partial: posts` |
+| GET | `/blog?q=&kind=`, `/blog/c/{category:slug}`, `/blog/tag/{tag:slug}`, `/blog/rss.xml`, `/blog/{post}` | blog.index, blog.category, blog.tag, blog.rss, blog.show | все (A37); черновик — только сотрудникам; лента — частичный ответ при `X-Partial: posts`. A132: `/blog/{post}` — сначала раздел журнала (`/blog/reviews?c=рубрика&q=`), иначе публикация |
 | POST, POST, DELETE | `/blog/{post}/react`, `/blog/{post}/comments`, `/blog/comments/{comment}` | blog.react, blog.comment, blog.comments.destroy | вошедшие (A37); лимиты `blog-reactions` 60/мин, `blog-comments` 6/мин |
 | POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом, превью вставки |
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
@@ -434,6 +440,7 @@ HTTP запрос
 - A70: админка — `adminNav(current)` (группы меню сворачиваются, режим «только иконки»; localStorage `banq.admin.compact`, `banq.admin.closed`), `adminPalette(endpoint, pages, actions)` (разделы и действия фильтруются на клиенте, записи — `/admin/search`). Классы `.admin-shell(.is-compact) .admin-side-* .admin-link(.is-on .is-soon) .admin-group* .admin-badge .admin-crumbs .dash-tile .dash-{brand,ink,plain} .dash-go .dash-row`. Макет: `crumbTail` — последняя крошка у страниц правки.
 - A54: `.aud-tabs` (переключатель «Физлицам / Бизнесу / Все»; A65 — на экране до 480px делит ширину поровну), `.tier-badge` (`.is-img`), `.ps-logo`. Поле админки `type => 'image'` (`Resource::absorbUploads` → `public/uploads/{ключ ресурса}/`, SVG проверяется `Resource::safeSvg`; рядом остаётся поле пути/URL).
 - A36: Blade-компонент `<x-hscroll label="…">` (resources/views/components/hscroll.blade.php, Alpine `hscroll`) — горизонтальная лента без скроллбара с фейдом и стрелками (`.hscroll`, `.hscroll-end`); `partials.catalog-soon` ($title, $text, $items, $links, $class) — пустой каталог; классы `.qs-bar .qs-field .qs-label .qs-chevron .qs-submit` (быстрый подбор на главной), `.hero-title .hero-rate` (кегль в `cqi`), `.ink-plate`, `.offers` (контейнер) + области `.offer-head/-rate/-feats/-actions`. `partials.fav`: параметр `$wide` вместо `$label`. `CardKind::genitivePlural()`; `.cmp-scroll` (закреплённая колонка сравнения), `.cb-short/.cb-long` (панель сравнения на телефоне). Глобально: `text-wrap: balance` у заголовков, `pretty` у абзацев, тонкие скроллбары.
+- A133 разделы журнала: `.jtab(.is-active) .jtab-icon .jtab-text` (вкладки, `blog/_sections`), `.blog-hero[data-section]` + `--c` (шапка в цвете раздела), `.section-mark`; A135 виджет `.jsec-grid .jsec .jsec-n .jsec-heads`; A134 меню `.nav-tree(.is-open) .nav-tree-row .nav-tree-btn .nav-sub .nav-sub-link` (подменю «Журнала», в виде «иконки» скрыто).
 - A37 журнал: `.blog-hero`, `.post-grid` (`.is-3`), `.post-card`, `.post-cover` (сгенерированная обложка с цветом рубрики, если картинки нет), `.read-progress`, `.post-sheet/.post-title/.post-byline`, `.toc` (+ `.toc-inline` на телефоне), `.reactions`, `.prose-banq` (типографика статьи: врезки `aside[data-tone=info|tip|warn|money]`, `.prose-table`, `td.num`), `.embed` (живая карточка продукта в тексте), `.ed-*` (редактор, `.ed-focus` — режим фокуса). Иконки: eye, share, copy, rss, tag, send, image, bold…redo, table, hr, bulb, box, save, highlight, maximize, reply.
 - A52 галереи и лайтбокс: `figure[data-gallery][data-count]` (сетка «авто» по числу картинок, `grid-2`, `grid-3`, `masonry` — колонки, `slider` — `.gallery-track` + `.gallery-nav`/`.gallery-dots`), `.has-lightbox img[data-lb]` (курсор-лупа), `.lb*` (лайтбокс: всегда тёмный, `.lb-lock` на `<html>`), редактор `.ed-gallery`, `.ed-gi`, `.ed-figure`.
 - A32 админка: тип поля `checks` (флажки, группы «Группа|подпись»), поля `virtual` с `value`-замыканием, хук `Resource::saved($model, $data)`.

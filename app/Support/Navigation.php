@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Post;
+use App\Models\PostCategory;
+use App\Models\PostSection;
 use App\Widgets\WidgetRegistry;
 use Illuminate\Support\Facades\Route;
 
@@ -30,7 +33,52 @@ class Navigation
             'compare' => ['Сравнение', 'scale', 'compare.index', ['compare.*', 'deposits.compare', 'cards.compare'], 'var(--ok)'],
             'calc' => ['Калькулятор', 'calc', 'home#calc', [], null],
             'author' => ['Автор', 'user', 'author', ['author'], null],
-        ];
+        ] + static::journalSections();
+    }
+
+    /** A134 · Разделы журнала пунктами меню: ключ journal:{slug} (виджет «Раздел сайта» может вынести любой отдельно). */
+    public static function journalSections(): array
+    {
+        return PostSection::cached()
+            ->mapWithKeys(fn ($s) => ['journal:'.$s->slug => ['Журнал · '.$s->name, $s->icon ?: 'news', '/blog/'.$s->slug, [], $s->color]])->all();
+    }
+
+    /** A134 · Подпункты «Журнала» в меню: разделы с in_nav. */
+    public static function journalChildren(): array
+    {
+        $current = static::currentSection();
+
+        return PostSection::cached()->where('in_nav', true)->map(fn ($s) => [
+            'key' => 'journal:'.$s->slug, 'label' => $s->name, 'icon' => $s->icon ?: 'news', 'href' => url('/blog/'.$s->slug),
+            'active' => $current === $s->slug, 'color' => $s->color,
+        ])->values()->all();
+    }
+
+    /** A134 · Раздел журнала текущей страницы: /blog/{раздел}, публикация раздела, рубрика раздела. */
+    public static function currentSection(): ?string
+    {
+        static $memo = [];
+        $route = request()->route();
+        if (! $route || ! request()->routeIs('blog.show', 'blog.category')) {
+            return null;
+        }
+        $key = request()->path();
+        if (array_key_exists($key, $memo)) {
+            return $memo[$key];
+        }
+        $sections = PostSection::cached();
+        if (request()->routeIs('blog.category')) {
+            $cat = $route->parameter('category');
+            $id = $cat instanceof PostCategory ? $cat->section_id : null;
+        } else {
+            $slug = (string) $route->parameter('post');
+            if ($sections->firstWhere('slug', $slug)) {
+                return $memo[$key] = $slug;
+            }
+            $id = Post::query()->where('slug', $slug)->value('section_id');
+        }
+
+        return $memo[$key] = $id ? $sections->firstWhere('id', $id)?->slug : null;
     }
 
     /** Пилюли шапки (по умолчанию). */
@@ -89,14 +137,16 @@ class Navigation
             return null;
         }
         [$name, $icon, $target, $patterns, $color] = $s;
+        $journal = str_starts_with($key, 'journal:') ? substr($key, 8) : null;
 
         return [
             'key' => $key,
-            'label' => $label ?: $name,
+            'label' => $label ?: ($journal ? preg_replace('/^Журнал · /u', '', $name) : $name),
             'icon' => $icon,
             'href' => static::href($target),
-            'active' => $patterns && request()->routeIs(...$patterns),
+            'active' => $journal ? static::currentSection() === $journal : ($patterns && request()->routeIs(...$patterns)),
             'color' => $color,
+            'children' => $key === 'news' ? static::journalChildren() : [], // A134 · «Журнал» раскрывается разделами
         ];
     }
 
@@ -115,6 +165,9 @@ class Navigation
     {
         if ($target === null) {
             return null;
+        }
+        if (str_starts_with($target, '/')) {
+            return url($target); // A134 · раздел журнала — адрес, а не имя маршрута
         }
         [$name, $hash] = array_pad(explode('#', $target, 2), 2, null);
 

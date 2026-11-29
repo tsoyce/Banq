@@ -3,6 +3,7 @@
 namespace App\Services\Exchange\Entities;
 
 use App\Models\PostCategory;
+use App\Models\PostSection;
 use App\Services\Exchange\Entity;
 use App\Services\Exchange\ImportContext;
 use App\Services\Exchange\RowError;
@@ -38,6 +39,7 @@ class PostCategoryEntity extends Entity
         return [
             'slug' => ['string', 'example' => 'analytics', 'rules' => 'max:80|alpha_dash'],
             'name' => ['string', 'example' => 'Аналитика', 'rules' => 'max:80', 'aliases' => ['название', 'рубрика']],
+            'section' => ['ref', 'desc' => 'раздел журнала по умолчанию (slug или название)', 'example' => 'analytics', 'aliases' => ['раздел']], // A136
             'description' => ['string', 'rules' => 'max:255', 'aliases' => ['описание']],
             'color' => ['string', 'rules' => 'regex:/^#[0-9a-fA-F]{6}$/'],
             'icon' => ['string', 'rules' => 'max:30'],
@@ -58,6 +60,11 @@ class PostCategoryEntity extends Entity
             $row['name'] ?? throw new RowError('для новой рубрики нужен name');
             $row['slug'] ??= Str::slug($row['name'], '-', 'ru');
         }
+        if (array_key_exists('section', $row)) { // A136
+            $row['section_id'] = $row['section'] ? (PostSection::query()->where('slug', $row['section'])->orWhere('name', $row['section'])->value('id')
+                ?? throw new RowError("раздел журнала «{$row['section']}» не найден")) : null;
+        }
+        unset($row['section']);
 
         return $row;
     }
@@ -74,11 +81,11 @@ class PostCategoryEntity extends Entity
 
     public function exportQuery(array $filters): Builder
     {
-        return PostCategory::query()->ordered();
+        return PostCategory::query()->with('section')->ordered();
     }
 
     public function toRow(Model $m): array
     {
-        return $this->exportFields($m);
+        return ['section' => $m->section?->slug] + $this->exportFields($m);
     }
 }

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\NewsItem;
 use App\Models\Post;
 use App\Models\PostCategory;
 use App\Models\PostReaction;
+use App\Models\PostSection;
 use App\Models\Tag;
+use App\Services\News\NewsCollector;
 use App\Support\Blog\PostRenderer;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -37,18 +41,34 @@ class BlogController extends Controller
         return $this->feed($request, category: $category);
     }
 
+    /**
+     * A132 · /blog/{slug}: раздел журнала (Новости, Обзоры…) или публикация.
+     * Раздел проверяется первым; адрес публикации не может совпадать с адресом раздела (проверка в админке).
+     */
+    public function entry(Request $request, string $post, PostRenderer $renderer): View|Response
+    {
+        if ($section = PostSection::findCached($post)) {
+            $rubric = $request->query('c') ? PostCategory::query()->active()->where('slug', (string) $request->query('c'))->first() : null;
+
+            return $this->feed($request, category: $rubric, section: $section);
+        }
+
+        return $this->show($request, Post::query()->where('slug', $post)->firstOrFail(), $renderer);
+    }
+
     public function tag(Request $request, Tag $tag): View|Response
     {
         return $this->feed($request, tag: $tag);
     }
 
-    private function feed(Request $request, ?PostCategory $category = null, ?Tag $tag = null): View|Response
+    private function feed(Request $request, ?PostCategory $category = null, ?Tag $tag = null, ?PostSection $section = null): View|Response
     {
         $q = trim((string) $request->query('q'));
         $kind = array_key_exists((string) $request->query('kind'), Post::KINDS) ? (string) $request->query('kind') : null;
-        $filtered = $category || $tag || $q !== '' || $kind;
+        $filtered = $category || $tag || $q !== '' || $kind; // раздел без фильтров — со своим главным материалом
 
         $base = fn (): Builder => Post::query()->feed()
+            ->when($section, fn ($w) => $w->where('section_id', $section->id))
             ->when($category, fn ($w) => $w->where('category_id', $category->id))
             ->when($tag, fn ($w) => $w->whereHas('tags', fn ($t) => $t->whereKey($tag->id)))
             ->when($kind, fn ($w) => $w->where('kind', $kind))
@@ -71,15 +91,47 @@ class BlogController extends Controller
             return response(view('blog._grid', ['posts' => $posts])->render())->header('X-Has-More', $posts->hasMorePages() ? '1' : '0');
         }
 
+        $inSection = fn ($p) => $p->published()->forCountry()->when($section, fn ($w) => $w->where('section_id', $section->id));
+
         return view('blog.index', [
             'posts' => $posts, 'featured' => $featured, 'category' => $category, 'tag' => $tag, 'q' => $q, 'kind' => $kind,
+            'section' => $section, // A132
+            'sections' => $this->sections(),
+            'sectionTotal' => $section ? Post::query()->published()->forCountry()->where('section_id', $section->id)->count() : null,
+            'market' => $section?->market_news && ! $filtered ? $this->marketNews() : collect(),
             'categories' => PostCategory::query()->active()->ordered()
-                ->withCount(['posts' => fn ($p) => $p->published()->forCountry()])->get(),
-            'popular' => Post::query()->published()->forCountry()->where('published_at', '>=', now()->subDays(60))->orderByDesc('views')->limit(5)->get(),
-            'tags' => Tag::query()->whereHas('posts', fn ($p) => $p->published()->forCountry())
-                ->withCount(['posts' => fn ($p) => $p->published()->forCountry()])->orderByDesc('posts_count')->limit(18)->get(),
+                ->withCount(['posts' => $inSection])->get(),
+            'popular' => Post::query()->published()->forCountry()->when($section, fn ($w) => $w->where('section_id', $section->id))
+                ->where('published_at', '>=', now()->subDays($section ? 3650 : 60))->orderByDesc('views')->limit(5)->get(),
+            'tags' => Tag::query()->whereHas('posts', $inSection)
+                ->withCount(['posts' => $inSection])->orderByDesc('posts_count')->limit(18)->get(),
             'total' => Post::query()->published()->forCountry()->count(),
         ]);
+    }
+
+    /** A132 · Разделы с числом публикаций и последним материалом — вкладки ленты и виджет главной. */
+    private function sections(): Collection
+    {
+        $all = PostSection::cached();
+        if ($all->isEmpty()) {
+            return collect();
+        }
+        $counts = Post::query()->published()->forCountry()->whereNotNull('section_id')
+            ->selectRaw('section_id, count(*) as n')->groupBy('section_id')->pluck('n', 'section_id');
+
+        return $all->map(fn (PostSection $s) => tap(clone $s, fn ($c) => $c->posts_count = (int) ($counts[$s->id] ?? 0)));
+    }
+
+    /** A132 · «Новости рынка» (A102) в разделе с включённым market_news. */
+    private function marketNews(): Collection
+    {
+        try {
+            app(NewsCollector::class)->ensureFresh();
+
+            return NewsItem::query()->feed()->limit(6)->get();
+        } catch (\Throwable) {
+            return collect();
+        }
     }
 
     public function show(Request $request, Post $post, PostRenderer $renderer): View
@@ -94,7 +146,7 @@ class BlogController extends Controller
             $request->session()->put('blog.seen', array_slice([...$seen, $post->id], -200));
         }
 
-        $post->load(['category', 'author', 'tags', 'country']);
+        $post->load(['category', 'section', 'author', 'tags', 'country']);
         $rendered = $renderer->render($post);
         $user = $request->user();
 
@@ -105,7 +157,8 @@ class BlogController extends Controller
 
         $tagIds = $post->tags->pluck('id');
         $related = Post::query()->feed()->whereKeyNot($post->id)
-            ->where(fn ($w) => $w->when($post->category_id, fn ($x) => $x->where('category_id', $post->category_id))
+            ->where(fn ($w) => $w->when($post->section_id, fn ($x) => $x->where('section_id', $post->section_id)->when($post->category_id, fn ($y) => $y->where('category_id', $post->category_id)))
+                ->when(! $post->section_id && $post->category_id, fn ($x) => $x->where('category_id', $post->category_id))
                 ->when($tagIds->isNotEmpty(), fn ($x) => $x->orWhereHas('tags', fn ($t) => $t->whereIn('tags.id', $tagIds))))
             ->limit(3)->get();
         if ($related->count() < 3) {

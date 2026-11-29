@@ -12,6 +12,7 @@ use App\Services\Exchange\Entities\LoanEntity;
 use App\Services\Exchange\Entities\PaymentSystemEntity;
 use App\Services\Exchange\Entities\PostCategoryEntity;
 use App\Services\Exchange\Entities\PostEntity;
+use App\Services\Exchange\Entities\PostSectionEntity;
 use App\Services\Exchange\Entities\ServicePackageEntity;
 
 /**
@@ -29,7 +30,7 @@ class EntityRegistry
         // A31 · карты: платёжные системы → уровни → карты (ссылаются на системы) → пакеты (ссылаются на карты)
         foreach ([new CountryEntity, new BankEntity, new DepositProductEntity, new DepositRateEntity,
             new PaymentSystemEntity, new CardTierEntity, new CardEntity, new ServicePackageEntity, new LoanEntity, // A82 · кредиты (ссылаются на банки)
-            new PostCategoryEntity, new PostEntity] as $e) { // A37 · блог: рубрики → публикации (ссылаются на банки и продукты)
+            new PostSectionEntity, new PostCategoryEntity, new PostEntity] as $e) { // A136 · разделы журнала → рубрики → публикации // A37 · блог: рубрики → публикации (ссылаются на банки и продукты)
             $this->entities[$e->key()] = $e;
         }
     }
