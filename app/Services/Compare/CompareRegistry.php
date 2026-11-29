@@ -5,6 +5,7 @@ namespace App\Services\Compare;
 use App\Services\Compare\Types\BankCompare;
 use App\Services\Compare\Types\CardCompare;
 use App\Services\Compare\Types\DepositCompare;
+use App\Services\Compare\Types\LoanCompare;
 use App\Services\Compare\Types\PackageCompare;
 use App\Services\Compare\Types\PaymentSystemCompare;
 use Illuminate\Http\Request;
@@ -21,19 +22,19 @@ class CompareRegistry
         'deposits' => DepositCompare::class,
         'cards' => CardCompare::class,
         'packages' => PackageCompare::class,
+        'loans' => LoanCompare::class, // A86
         'banks' => BankCompare::class,
         'payment-systems' => PaymentSystemCompare::class,
     ];
 
     /** Виды, которых ещё нет в базе: вкладка «скоро». */
-    public const SOON = [
-        'loans' => ['Кредиты', 'loan'],
-    ];
+    public const SOON = []; // A86 · кредиты переехали в TYPES
 
     /** Раздел сайта → вид сравнения для панели внизу и счётчика. */
     private const ROUTES = [
         'cards.*' => 'cards',
         'packages.*' => 'packages',
+        'loans.*' => 'loans', // A86
         'banks.*' => 'banks',
         'ratings' => 'banks',
         'payment-systems.*' => 'payment-systems',

@@ -87,7 +87,7 @@ class Navigation
         $role = ($user ?? auth()->user())?->role;
         $out = [];
         foreach (['posts' => 'Новая публикация', 'pages' => 'Новая страница', 'banks' => 'Новый банк', 'deposits' => 'Новый вклад',
-            'cards' => 'Новая карта', 'packages' => 'Новый пакет услуг', 'ad-campaigns' => 'Новая рекламная кампания', 'redirects' => 'Новый редирект'] as $key => $label) {
+            'cards' => 'Новая карта', 'packages' => 'Новый пакет услуг', 'loans' => 'Новый кредит', 'ad-campaigns' => 'Новая рекламная кампания', 'redirects' => 'Новый редирект'] as $key => $label) {
             $r = $this->registry->all()[$key] ?? null;
             if ($r && $r->canCreate() && in_array($role, $r->roles(), true)) {
                 $out[] = ['label' => $label, 'icon' => $r->icon(), 'url' => route('admin.resource.create', $key), 'resource' => $key];
@@ -123,6 +123,7 @@ class Navigation
                 ['resource' => 'rates', 'keywords' => 'проценты гэсв'],
                 ['resource' => 'cards', 'keywords' => 'дебетовые кредитные'],
                 ['resource' => 'packages', 'keywords' => 'тарифы'],
+                ['resource' => 'loans', 'keywords' => 'займы ипотека автокредит рефинансирование овердрафт'], // A83
                 ['resource' => 'payment-systems', 'keywords' => 'мпс visa mastercard мир'],
                 ['resource' => 'card-tiers', 'keywords' => 'classic gold platinum значки'],
                 ['route' => 'admin.ratings.index', 'match' => 'admin.ratings.*', 'label' => 'Рейтинги', 'icon' => 'star', 'roles' => $both, 'keywords' => 'оценки места'],

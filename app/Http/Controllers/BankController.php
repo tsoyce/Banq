@@ -6,6 +6,7 @@ use App\Enums\RatingKind;
 use App\Models\Bank;
 use App\Services\Banks\BankDirectory;
 use App\Services\Cards\CardCatalog;
+use App\Services\Loans\LoanCatalog;
 use App\Services\Deposits\DepositCatalog;
 use App\Services\Deposits\DepositFilters;
 use App\Services\Ratings\BankScore;
@@ -82,6 +83,9 @@ class BankController extends Controller
             // A33 · карты и пакеты банка
             'cardOffers' => $cards->sort($cards->all()->where('bank_id', $bank->id)->map(fn ($c) => $cards->offer($c)), 'score')->values(),
             'packages' => $bank->servicePackages()->where('is_active', true)->with(['bank.country', 'cards'])->orderBy('sort')->orderBy('monthly_fee')->get(),
+            // A85 · кредиты банка: сначала физлицам, внутри — по оценке
+            'loanOffers' => ($loans = app(LoanCatalog::class))->sort($loans->all()->where('bank_id', $bank->id)->map(fn ($l) => $loans->offer($l)), 'score')
+                ->sortBy(fn ($o) => $o->loan->isBusiness() ? 1 : 0)->values(),
         ]);
     }
 }

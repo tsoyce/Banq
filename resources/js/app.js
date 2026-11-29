@@ -225,6 +225,7 @@ const COMPARE_TYPES = [
     ['deposits', 'compare', 'banq.compare', '/deposits/compare', ['вклад', 'вклада', 'вкладов']],
     ['cards', 'cardCompare', 'banq.cards.compare', '/cards/compare', ['карта', 'карты', 'карт']],
     ['packages', 'packageCompare', 'banq.packages.compare', '/compare/packages', ['пакет', 'пакета', 'пакетов']],
+    ['loans', 'loanCompare', 'banq.loans.compare', '/compare/loans', ['кредит', 'кредита', 'кредитов']], // A86
     ['banks', 'bankCompare', 'banq.banks.compare', '/compare/banks', ['банк', 'банка', 'банков']],
     ['payment-systems', 'systemCompare', 'banq.systems.compare', '/compare/payment-systems', ['система', 'системы', 'систем']],
 ];
@@ -306,6 +307,50 @@ const catalogFilters = (target, skip = {}) => ({
 });
 Alpine.data('depositFilters', () => catalogFilters('deposit-results', { currency: 'KZT', sort: 'rate' }));
 Alpine.data('cardFilters', () => catalogFilters('card-results', { sort: 'score' })); // A33
+Alpine.data('loanFilters', () => catalogFilters('loan-results', { sort: 'score' })); // A84
+
+// A84 · Калькулятор кредита: аннуитет / дифференцированный, переплата, график по годам.
+// Формулы — те же, что App\Services\Loans\LoanMath (PHP), держать в согласии.
+const loanSchedule = (amount, months, rate, method) => {
+    const i = rate / 1200;
+    const pay = i > 0 ? (amount * i) / (1 - (1 + i) ** -months) : amount / months;
+    const body = amount / months;
+    let balance = amount;
+    const years = [];
+    let first = 0, last = 0;
+    for (let m = 1; m <= months; m++) {
+        const interest = balance * i;
+        const principal = Math.min(method === 'differentiated' ? body : pay - interest, balance);
+        balance -= principal;
+        const p = principal + interest;
+        if (m === 1) first = p;
+        last = p;
+        const y = Math.floor((m - 1) / 12);
+        years[y] ??= { year: y + 1, principal: 0, interest: 0, balance: 0 };
+        years[y].principal += principal;
+        years[y].interest += interest;
+        years[y].balance = Math.max(0, balance);
+    }
+    const interest = years.reduce((s, y) => s + y.interest, 0);
+    return { first, last, interest, total: amount + interest, years };
+};
+Alpine.data('loanCalc', (opts = {}) => ({
+    amount: opts.amount || 1_000_000,
+    months: opts.months || 36,
+    rate: opts.rate || 0,
+    method: opts.method || 'annuity',
+    min: opts.min || 0,
+    max: opts.max || 0,
+    tmin: opts.tmin || 1,
+    tmax: opts.tmax || 360,
+    showAll: false,
+    get calc() { return loanSchedule(Math.max(0, this.amount), Math.max(1, Math.round(this.months)), Math.max(0, +this.rate || 0), this.method); },
+    get fits() { return (!this.min || this.amount >= this.min) && (!this.max || this.amount <= this.max) && this.months >= this.tmin && this.months <= this.tmax; },
+    get share() { const c = this.calc; return c.total ? Math.round((c.interest / c.total) * 100) : 0; },
+    years(n) { const y = Math.floor(n / 12), m = n % 12; const yw = (k) => (k % 10 === 1 && k % 100 !== 11 ? 'год' : [2, 3, 4].includes(k % 10) && ![12, 13, 14].includes(k % 100) ? 'года' : 'лет'); return (y ? y + ' ' + yw(y) : '') + (y && m ? ' ' : '') + (m ? m + ' мес.' : ''); },
+    money,
+    setAmount(e) { this.amount = parseMoney(e.target.value); },
+}));
 
 // A14 · Калькулятор на карточке вклада и в сравнении
 Alpine.data('depositCalc', (opts = {}) => ({

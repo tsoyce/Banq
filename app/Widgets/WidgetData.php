@@ -112,7 +112,8 @@ class WidgetData
                 'best' => $best,
                 'fx' => $fx, 'fxItem' => $usd,
                 'banks' => Bank::query()->active()->inCountry()->count(),
-                'products' => $rates->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count(),
+                'products' => $rates->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count()
+                    + app(\App\Services\Loans\LoanCatalog::class)->all()->count(), // A84: + кредиты
                 'cards' => $cards->count(),
                 'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
                 'reviews' => Review::query()->approved()->whereHas('bank', fn ($b) => $b->inCountry())->count(),
@@ -137,6 +138,8 @@ class WidgetData
             'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
             'systems' => PaymentSystem::query()->active()->count(),
             'packages' => ServicePackage::query()->active()->inCountry()->count(),
+            'loans' => app(\App\Services\Loans\LoanCatalog::class)->all()->count(), // A84
+            'loanRate' => app(\App\Services\Loans\LoanCatalog::class)->stats()['best']?->baseRate(),
             'deposits' => $this->market->rates()->pluck('deposit_product_id')->unique()->count(),
             'banks' => Bank::query()->active()->inCountry()->count(),
         ];

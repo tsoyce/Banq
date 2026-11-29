@@ -38,6 +38,17 @@
         </section>
     @endif
 
+    {{-- A85 · Избранные кредиты --}}
+    @if (($loans ?? collect())->isNotEmpty())
+        <section class="space-y-3">
+            <div class="flex flex-wrap items-end justify-between gap-3 px-1">
+                <div><p class="kicker">Кредиты</p><h2 class="font-display font-bold text-xl mt-1">Избранные кредиты <span class="muted tabular">{{ $loans->count() }}</span></h2></div>
+                @if ($loans->count() > 1)<a href="{{ route('compare.show', ['type' => 'loans', 'ids' => $loans->take(4)->map(fn ($o) => $o->loan->id)->join(',')]) }}" class="btn btn-ghost">@include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4']) Сравнить разом</a>@endif
+            </div>
+            @foreach ($loans as $i => $o)@include('loans._offer', ['o' => $o, 'i' => $i])@endforeach
+        </section>
+    @endif
+
     <section class="space-y-3">
         <div class="px-1"><p class="kicker">03 / Банки</p><h2 class="font-display font-bold text-xl mt-1">Избранные банки <span class="muted tabular">{{ $banks->count() }}</span></h2></div>
         @if ($banks->isEmpty())

@@ -21,7 +21,7 @@ class Navigation
             'deposits' => ['Вклады', 'piggy', 'deposits.index', ['deposits.index', 'deposits.show'], 'var(--brand-1)'],
             'cards' => ['Карты', 'card', 'cards.index', ['cards.index', 'cards.show'], 'var(--brand-2)'],
             'packages' => ['Пакеты услуг', 'gift', 'packages.index', ['packages.*'], 'var(--brand-3)'],
-            'loans' => ['Кредиты', 'loan', null, [], 'var(--ok)'],
+            'loans' => ['Кредиты', 'loan', 'loans.index', ['loans.*'], 'var(--ok)'], // A84
             'banks' => ['Банки', 'bank', 'banks.index', ['banks.*'], 'var(--brand-2)'],
             'payment-systems' => ['Платёжные системы', 'globe', 'payment-systems.index', ['payment-systems.*'], 'var(--brand-1)'],
             'ratings' => ['Рейтинги', 'star', 'ratings', ['ratings'], 'var(--brand-3)'],

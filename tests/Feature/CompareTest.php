@@ -33,14 +33,14 @@ class CompareTest extends TestCase
     {
         $this->get('/compare')->assertOk()
             ->assertSee('Сравнение')->assertSee('Вклады')->assertSee('Карты')->assertSee('Пакеты услуг')
-            ->assertSee('Банки')->assertSee('Платёжные системы')->assertSee('Кредиты')->assertSee('скоро');
+            ->assertSee('Банки')->assertSee('Платёжные системы')->assertSee('Кредиты')->assertSee('/compare/loans', false); // A86: кредиты — живой вид
     }
 
     public function test_deposits_and_cards_keep_their_own_pages(): void
     {
         $this->get('/compare/deposits?ids=1,2')->assertRedirect('/deposits/compare?ids=1%2C2');
         $this->get('/compare/cards')->assertRedirect('/cards/compare');
-        $this->get('/compare/loans')->assertNotFound();
+        $this->get('/compare/insurance')->assertNotFound(); // A86: loans теперь есть
         $ids = DepositProduct::whereHas('currentRates')->take(2)->pluck('id')->join(',');
         $this->get('/deposits/compare?ids='.$ids)->assertOk()->assertSee('Пакеты услуг'); // вкладки видов
     }
@@ -93,6 +93,6 @@ class CompareTest extends TestCase
         $this->get('/account/comparisons')->assertOk()->assertSee($c->title)->assertSee('Банки');
         $this->get('/account')->assertOk()->assertSee('2 банка');
 
-        $this->post('/comparisons', ['type' => 'loans', 'ids' => '1'])->assertSessionHasErrors('type');
+        $this->post('/comparisons', ['type' => 'insurance', 'ids' => '1'])->assertSessionHasErrors('type'); // A86
     }
 }

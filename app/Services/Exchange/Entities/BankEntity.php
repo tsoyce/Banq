@@ -37,7 +37,8 @@ class BankEntity extends Entity
     {
         return ['deposit_products' => ['deposit_products', 'products', 'deposits', 'вклады'],
             // A31 · карты и пакеты услуг внутри банка
-            'cards' => ['cards', 'карты'], 'service_packages' => ['service_packages', 'packages', 'пакеты']];
+            'cards' => ['cards', 'карты'], 'service_packages' => ['service_packages', 'packages', 'пакеты'],
+            'loans' => ['loans', 'кредиты']]; // A82
     }
 
     public function childContext(array $row): array
