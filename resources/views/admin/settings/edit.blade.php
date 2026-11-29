@@ -50,6 +50,8 @@
             <h2 class="sm:col-span-2 font-display font-bold text-lg">Подвал и годы жизни</h2>
             <label class="field"><span>Год рождения проекта</span><input name="founded_year" type="number" x-model.number="founded" class="input" required></label>
             <label class="field"><span>Копирайт</span><input name="copyright" x-model="copyright" class="input"></label>
+            {{-- A186 · слоган под знаком в подвале; пусто — общий слоган сайта --}}
+            <label class="field sm:col-span-2"><span>Слоган в подвале</span><input name="footer_slogan" class="input" maxlength="160" placeholder="{{ $s['site.tagline'] }}" value="{{ old('footer_slogan', $s['site.footer_slogan']) }}"></label>
             <label class="field sm:col-span-2"><span>Текст подвала</span><textarea name="footer_text" x-model="footer" class="input"></textarea></label>
             {{-- A50 · счётчики и метрики переехали в «Сайт → Коды и счётчики» --}}
             @if (auth()->user()->role === 'admin')<p class="sm:col-span-2 text-sm muted">Счётчики, метрики и коды рекламных сетей — в разделе <a href="{{ route('admin.resource.index', 'code-snippets') }}" class="underline underline-offset-4">Коды и счётчики</a>.</p>@endif

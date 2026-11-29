@@ -28,6 +28,7 @@ class Settings
             'site.favicon' => null,
             'site.founded_year' => (int) date('Y'),
             'site.copyright' => 'TSOY.IN',
+            'site.footer_slogan' => 'Всё о банках и про банки', // A186 · слоган в подвале, отдельно от общего
             'site.footer_text' => 'Информация носит справочный характер. Точные условия уточняйте в банке.',
             'site.contact_email' => null,
             'site.social' => [],
