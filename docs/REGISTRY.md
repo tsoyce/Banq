@@ -56,6 +56,8 @@ app/
 ├─ Models/CurrencyRate · Support/CurrencyInfo (название, знак, флаг валюты)   A40
 ├─ Http/Controllers/Admin/{Ticker,Currency}Controller   A40 /admin/ticker, /admin/currency
 ├─ views: partials/ticker (лента), partials/fx-card (карточка на главной), admin/ticker/edit, admin/currency/index   A40
+├─ Support/Changelog (releases, current, version, isFresh, deployed, gitHead, parseOrFail)   A110 журнал изменений из changelog/*.md
+├─ Http/Controllers/ChangelogController (/changelog), Admin/ChangelogController (/admin/changelog) · views: changelog/index, admin/changelog/index · css/changelog.css   A110
 ├─ Services/Cards/ CardCatalog (scoped), CardFilters, CardScore (оценка 1–5 к рынку), CardOffer  A33
 ├─ Models/Loan · Enums/LoanKind (A80: 8 видов, аудитория по умолчанию, сумма/срок калькулятора, fromLabel)
 ├─ Services/Loans/ LoanCatalog (scoped), LoanFilters (URL ⇄ фильтры + сумма/срок), LoanScore (оценка 1–5 к программам того же вида), LoanOffer (+ платёж, переплата), LoanMath (аннуитет, дифф., график)  A81
@@ -363,6 +365,7 @@ HTTP запрос
 | GET | `/banks` | banks.index | все; `q` (имя/код/алиас), `sort`=objective\|people\|rate\|name (A18) |
 | GET | `/banks/{slug}` | banks.show | все; 404 для неактивного банка; `reviews=helpful`, `p` — страница отзывов (A18) |
 | GET | `/ratings` | ratings | все; `by`=author\|objective\|people (A18) |
+| GET | `/changelog` | changelog | все (A110): «Что нового», выпуски из `changelog/*.md` |
 | POST | `/banks/{slug}/reviews` | reviews.store | вошедшие; throttle 6/мин (A18) |
 | POST | `/reviews/{review}/vote` | reviews.vote | вошедшие; throttle 30/мин (A18) |
 | GET | `/reviews?type=&score=&sort=helpful` | reviews.index | все; лента отзывов страны (A90) |
@@ -405,6 +408,7 @@ HTTP запрос
 | GET | `/payment-systems`, `/payment-systems/{system:slug}` | payment-systems.* | все (A33) |
 | GET | `/packages`, `/packages/{package:slug}` | packages.* | все (A33) |
 | GET, PUT | `/admin/ticker` | admin.ticker.* | admin, editor (A40) |
+| GET | `/admin/changelog` | admin.changelog | admin, editor (A110): версия, коммит и время выкладки, все выпуски |
 | GET, PUT, POST | `/admin/currency`, `/admin/currency/{country}/sync` (`days=30` — история) | admin.currency.* | admin, editor (A40); sync — throttle 10/мин |
 | GET, POST, POST, GET, POST | `/admin/wordpress`, `/wordpress/scan`, `/wordpress/step`, `/wordpress/report`, `/wordpress/reset` | admin.wordpress.* | только admin (A43); scan — throttle 10/мин |
 | POST | `/admin/wordpress/fill` (`mirror`) | admin.wordpress.fill | только admin (A52): шаг «дотянуть пропавшие картинки с копии», throttle 120/мин |
@@ -459,6 +463,7 @@ HTTP запрос
 |---|---|
 | `settings($key = null, $default = null)` | значение настройки или сам сервис Settings |
 | `project_years()` | годы жизни проекта |
+| `banq_version()` | A110: версия сайта — «0.<номер последнего PR>» из `changelog/`, запасная — `config('banq.version')` |
 | `rate_format($rate)` | 16.350 → «16,35%»; A36: всегда два знака — 18 → «18,00%» |
 | `percent_format($v)` | A36: без лишних нулей — 10 → «10%», 1.5 → «1,5%» (кэшбэк, доли) |
 | `Bank::findByIdentifier($s)` | поиск по коду/имени/алиасу без учёта регистра, пробелов, дефисов |
@@ -491,6 +496,7 @@ HTTP запрос
 | `ratings.reports_to_hide` | сколько жалоб читателей возвращают отзыв на модерацию (3) | ReviewController::report (A90) |
 | `cards.features`, `cards.wallets` | подписи возможностей карт и кошельков (A30) | фильтры, карточка, админка |
 | `typograph` | A36: вкл/выкл неразрывных пробелов (env `BANQ_TYPOGRAPH`) | Middleware Typography |
+| `changelog.path`, `changelog.repo` | A110: папка файлов выпусков (`changelog/`) и репозиторий для ссылок на PR/коммиты | Changelog, админка → Версии |
 | `cards.compare_limit` | до 4 карт в сравнении | $store.cardCompare (A33) |
 | `cards.score.debit`, `cards.score.credit` | веса «Оценки Banq» | CardScore (A33) |
 | `loans.features`, `loans.compare_limit`, `loans.default_amount` (по валюте, `*` — прочие), `loans.score` (rate, effective, amount, term, ease) | A80 A81 особенности кредитов, сумма по умолчанию в калькуляторе каталога, веса «Оценки Banq» | фильтры, админка, LoanFilters, LoanScore |
@@ -548,3 +554,9 @@ HTTP запрос
 - **Пакеты в репозитории** — `database/data/{страна}/*.json` в формате обмена + служебные `_sources` (адреса первоисточников), `_checked` (дата сверки), `_note`. Источник вида «file» с путём внутри `database/data`.
 - **Новый вид сборщика** (например, PDF-тарифы): ветка в `HarvestManager::collect()` по `kind` + вариант в `HarvestSource::KINDS`; выход — пакет обмена.
 
+## 15. Журнал изменений и версия сайта — A110
+
+- **Каждый PR** добавляет `changelog/<номер PR>.md` (формат — `docs/CHANGELOG.md`): front matter `date`, `title`, `journal`, `summary`?, `version`?; разделы `### Новое / Улучшено / Исправлено / Техническое`. Версия = `0.<номер>`; текущая — у наибольшего номера.
+- Проверка: шаг «Запись в журнале изменений» в `.github/workflows/tests.yml` (только pull_request; пропуск — Dependabot и метка `no-changelog`) + `tests/Feature/ChangelogTest.php` (все файлы разбираются).
+- Где видно: `footer-ver` в подвале (точка — выпуск за 3 дня), низ меню админки, «Система» в обзоре админки, мастер установки; `/changelog`; админка → Сайт → «Версии».
+- Что на сервере: `deploy.sh` пишет `storage/app/release.json` (`sha`, `deployed_at`); если `.git/HEAD` другой (откат) — показывается HEAD.

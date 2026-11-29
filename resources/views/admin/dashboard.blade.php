@@ -138,7 +138,7 @@
         </section>
         <section class="card p-6 space-y-2 text-sm">
             <h2 class="font-display font-bold text-xl mb-1">Система</h2>
-            <p class="muted">Версия: <b class="text-[var(--text)]">{{ config('banq.version') }}</b> · годы жизни: <b class="text-[var(--text)]">{{ project_years() }}</b></p>
+            <p class="muted">Версия: <a href="{{ route('admin.changelog') }}" class="font-bold text-[var(--text)] hover:underline">v{{ banq_version() }}</a> · годы жизни: <b class="text-[var(--text)]">{{ project_years() }}</b></p>
             <p class="muted">Установлено: <b class="text-[var(--text)]">{{ isset($install['installed_at']) ? \Illuminate\Support\Carbon::parse($install['installed_at'])->translatedFormat('j F Y, H:i') : '—' }}</b></p>
             <p class="muted">PHP {{ PHP_VERSION }} · Laravel {{ app()->version() }} · БД {{ config('database.default') }}</p>
         </section>

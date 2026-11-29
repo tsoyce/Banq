@@ -22,6 +22,18 @@ if (! function_exists('project_years')) {
     }
 }
 
+if (! function_exists('banq_version')) {
+    /** A110 · Версия сайта — номер последнего выпуска в changelog/ (запасной — config banq.version). */
+    function banq_version(): string
+    {
+        try {
+            return \App\Support\Changelog::version() ?? (string) config('banq.version');
+        } catch (\Throwable) {
+            return (string) config('banq.version');
+        }
+    }
+}
+
 if (! function_exists('rate_format')) {
     function rate_format(float|string|null $rate): string
     {

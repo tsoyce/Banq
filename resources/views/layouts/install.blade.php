@@ -20,7 +20,7 @@
     <div class="glass p-6 sm:p-10">
         @yield('content')
     </div>
-    <p class="text-center text-xs faint">TSOY.IN Banq · v{{ config('banq.version') }}</p>
+    <p class="text-center text-xs faint">TSOY.IN Banq · v{{ banq_version() }}</p>
 </div>
 </body>
 </html>

@@ -1,0 +1,51 @@
+/* A110 · Журнал изменений: версия в подвале, страница «Что нового», значки видов изменений */
+@layer components {
+    .footer-ver { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; transition: color .2s, border-color .2s; }
+    .footer-ver:hover { color: var(--text); border-color: color-mix(in oklab, var(--brand-1) 50%, var(--line)); }
+    .footer-ver i { width: 6px; height: 6px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-1) 22%, transparent); }
+
+    .cl-hero:hover { transform: translateY(-2px); }
+    .cl-count { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.45rem 0.7rem; border-radius: 0.8rem; background: var(--card-2); color: var(--muted); }
+    .cl-count b { color: var(--text); font-size: 1.05rem; }
+
+    .cl-list { display: grid; gap: 1rem; }
+    .cl-item { display: grid; gap: 0.6rem; scroll-margin-top: 6rem; }
+    @media (min-width: 768px) {
+        .cl-item { grid-template-columns: 150px minmax(0, 1fr); gap: 1.5rem; }
+        .cl-meta { position: sticky; top: 6rem; align-self: start; padding-top: 1.4rem; }
+    }
+    .cl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; }
+    @media (min-width: 768px) { .cl-meta { flex-direction: column; align-items: flex-start; } }
+    .cl-ver { font-family: var(--font-display, inherit); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.03em; line-height: 1; }
+    .cl-item:first-child .cl-ver { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .cl-card { padding: 1.25rem 1.25rem 1.4rem; }
+    @media (min-width: 640px) { .cl-card { padding: 1.6rem 1.8rem 1.8rem; } }
+    .cl-item:target .cl-card { box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand-1) 55%, transparent); }
+
+    .cl-body { margin-top: 0.75rem; }
+    .cl-body > h3 { margin-top: 1.1rem; }
+    .cl-body > ul { margin-top: 0.5rem; display: grid; gap: 0.4rem; padding-left: 1.1rem; list-style: disc; }
+    .cl-body > ul li::marker { color: var(--faint); }
+    .cl-body > p { margin-top: 0.5rem; color: var(--muted); }
+    .cl-body a { text-decoration: underline; text-underline-offset: 2px; }
+    .cl-body code { font-size: 0.85em; padding: 0.05rem 0.35rem; border-radius: 0.35rem; background: var(--card-2); }
+    .cl-kind { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+    .cl-kind::before, .cl-count::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; align-self: center; }
+    .cl-kind.is-new, .cl-count.is-new::before { color: var(--brand-1); }
+    .cl-kind.is-new { background: color-mix(in oklab, var(--brand-1) 14%, transparent); }
+    .cl-kind.is-improved, .cl-count.is-improved::before { color: color-mix(in oklab, var(--brand-2) 70%, var(--text)); }
+    .cl-kind.is-improved { background: color-mix(in oklab, var(--brand-2) 16%, transparent); }
+    .cl-kind.is-fixed, .cl-count.is-fixed::before { color: var(--ok); }
+    .cl-kind.is-fixed { background: color-mix(in oklab, var(--ok) 14%, transparent); }
+    .cl-kind.is-tech { color: var(--muted); background: var(--card-2); }
+    .cl-kind.is-tech + ul { color: var(--muted); font-size: 0.92em; }
+
+    /* фильтр по виду: в карточке остаётся только выбранный раздел */
+    .cl-item[data-only='new'] .cl-body > h3:not(.is-new), .cl-item[data-only='new'] .cl-body > h3:not(.is-new) + ul,
+    .cl-item[data-only='improved'] .cl-body > h3:not(.is-improved), .cl-item[data-only='improved'] .cl-body > h3:not(.is-improved) + ul,
+    .cl-item[data-only='fixed'] .cl-body > h3:not(.is-fixed), .cl-item[data-only='fixed'] .cl-body > h3:not(.is-fixed) + ul,
+    .cl-item[data-only='tech'] .cl-body > h3:not(.is-tech), .cl-item[data-only='tech'] .cl-body > h3:not(.is-tech) + ul { display: none; }
+}
+@layer components {
+    .cl-ink-chip { background: color-mix(in oklab, var(--ink-text) 12%, transparent) !important; color: var(--ink-text) !important; }
+}

@@ -106,7 +106,7 @@ class InstallController extends Controller
         }
 
         (new EnvWriter)->set(['APP_ENV' => 'production', 'APP_DEBUG' => 'false', 'APP_NAME' => $data['site_name']]);
-        Installation::markInstalled(['version' => config('banq.version')]);
+        Installation::markInstalled(['version' => banq_version()]);
         $request->session()->forget(['install.db', 'install.db_ok']);
         Auth::login($admin, true);
 

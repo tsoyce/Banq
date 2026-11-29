@@ -17,6 +17,7 @@ use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\NewsController;
@@ -223,6 +224,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/flags', [Admin\FlagController::class, 'store'])->middleware('throttle:30,1')->name('flags.store');
     Route::delete('/flags/{code}', [Admin\FlagController::class, 'destroy'])->where('code', '[a-z0-9-]+')->name('flags.destroy');
 
+    // A110 · Версии и журнал изменений
+    Route::get('/changelog', Admin\ChangelogController::class)->name('changelog');
     // A101 · Новости рынка: собрать источник сейчас, проверить без записи, модерация, «в журнал»
     Route::post('/news-sources/run-all', [Admin\NewsController::class, 'runAll'])->middleware('throttle:6,1')->name('news.run-all'); // A106
     Route::post('/news-sources/{source}/run', [Admin\NewsController::class, 'run'])->middleware('throttle:20,1')->name('news.run');
@@ -253,6 +256,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
     });
 });
+
+// A110 · Что нового: версии сайта и изменения
+Route::get('/changelog', ChangelogController::class)->name('changelog');
 
 // A51 · Своя реклама: учёт показов и «Скрыть», переход по объявлению. A50 · ads.txt
 Route::post('/ads/e', [AdController::class, 'event'])->middleware('throttle:120,1')->name('ads.event');

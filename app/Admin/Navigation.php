@@ -159,6 +159,7 @@ class Navigation
                 ['route' => 'admin.author.edit', 'match' => 'admin.author.*', 'label' => 'Автор и соцсети', 'icon' => 'user', 'roles' => $both, 'keywords' => 'донаты подписчики'],
                 ['route' => 'admin.ticker.edit', 'match' => 'admin.ticker.*', 'label' => 'Бегущая строка', 'icon' => 'news', 'roles' => $both, 'keywords' => 'тикер'],
                 ['resource' => 'redirects', 'keywords' => '301 ссылки'],
+                ['route' => 'admin.changelog', 'match' => 'admin.changelog', 'label' => 'Версии', 'icon' => 'clock', 'roles' => $both, 'keywords' => 'changelog журнал изменений что нового релиз выпуск коммит деплой'], // A110
                 ['route' => 'admin.database.index', 'match' => 'admin.database.*', 'label' => 'База данных', 'icon' => 'layers', 'roles' => $admin, 'keywords' => 'mysql sqlite бэкап'],
             ]],
             ['key' => 'people', 'label' => 'Люди', 'icon' => 'users', 'items' => [

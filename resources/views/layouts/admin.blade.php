@@ -64,6 +64,7 @@
             </nav>
             <div class="mt-auto space-y-3 text-sm px-2 pb-1">
                 <a href="{{ url('/') }}" class="muted hover:text-[var(--text)] flex items-center gap-2" title="Открыть сайт">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Открыть сайт</span></a>
+                <a href="{{ route('admin.changelog') }}" class="faint hover:text-[var(--text)] flex items-center gap-2 mono text-xs" title="Версия сайта и что нового">@include('partials.icon', ['i' => 'clock', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">v{{ banq_version() }}</span></a>{{-- A110 --}}
                 <div class="admin-side-user flex items-center justify-between gap-2">
                     <span class="admin-side-text truncate">{{ auth()->user()->name }} <span class="faint text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
                     <div class="flex gap-1">

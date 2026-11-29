@@ -2,7 +2,13 @@
 
 // A01 · Конфигурация проекта TSOY.IN Banq (не секретная; секреты — в .env).
 return [
+    // A110 · запасная версия; настоящая — номер последнего выпуска в changelog/ (banq_version())
     'version' => '0.1.0',
+    // A110 · Журнал изменений: папка с файлами выпусков и репозиторий (ссылки на PR и коммиты в админке)
+    'changelog' => [
+        'path' => base_path('changelog'),
+        'repo' => 'https://github.com/tsoyce/Banq',
+    ],
     // Файл-признак установки (null → storage/app/installed.json)
     'install_lock' => env('BANQ_INSTALL_LOCK'),
     // A36 · Экранная типографика (неразрывные пробелы) для HTML-ответов — App\Http\Middleware\Typography
