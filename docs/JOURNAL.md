@@ -566,3 +566,11 @@
 - **A214 — Публичная карточка /u/{username}.** Под именем — полное имя (если открыто), в строке под ним — город, возраст или день рождения, пол, телефон (ссылка tel:), сайт (nofollow ugc). Владелец на карточке видит то же, что любой вошедший.
 - **A215 — Админка → Пользователи.** Группа «Личные данные» в форме, поиск по фамилии, адресу профиля и телефону, в списке — полное имя и метка «TSOY ID»; телефон приводится к E.164. Видимость меняет только сам пользователь.
   - Тесты: `tests/Feature/PersonalDataTest.php`.
+
+## 2026-11-29 · Страницы без внешних блокировок (A216–A218)
+
+Статья /blog/halyk-2025 не открывалась с телефона без VPN (РФ/КЗ). В ней единственной есть видео YouTube: iframe youtube-nocookie.com висел, а шрифты Google Fonts блокировали отрисовку всех страниц.
+
+- **A216 — Шрифты со своего сервера.** Onest 400–800 и JetBrains Mono 500/700 из пакетов `@fontsource/*` подключены в `resources/css/app.css` и собираются Vite в `public/build`. Ссылки на fonts.googleapis.com убраны из `partials/head` и `errors/layout` (страница ошибки — системный шрифт, если Onest нет в кеше).
+- **A217 — Видео YouTube по нажатию.** `PostRenderer::embed('youtube')` выдаёт заглушку `.yt-facade` (кнопка «Видео YouTube» + ссылка «Открыть на YouTube»), без единого запроса к YouTube. Клик (`resources/js/app.js`) подменяет её на iframe youtube-nocookie с autoplay. Стили — `resources/css/blog.css`.
+- **A218 — Тест.** `tests/Feature/ExternalResourcesTest.php`: вставка видео без iframe, в шаблонах нет Google Fonts.

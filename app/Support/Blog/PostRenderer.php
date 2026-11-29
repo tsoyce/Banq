@@ -62,9 +62,12 @@ class PostRenderer
     /** Карточка вставки или пусто, если продукт скрыт/удалён. */
     public function embed(string $type, string $slug): string
     {
-        if ($type === 'youtube') { // A43 · видео: youtube-nocookie, грузится только при прокрутке
+        if ($type === 'youtube') { // A43 · видео; A217 · заглушка: YouTube грузится только по нажатию (без VPN в РФ/КЗ iframe вешал загрузку страницы)
             return preg_match('/^[A-Za-z0-9_-]{6,20}$/', $slug)
-                ? '<figure class="embed-video"><iframe src="https://www.youtube-nocookie.com/embed/'.$slug.'" title="Видео YouTube" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></figure>'
+                ? '<figure class="embed-video"><button type="button" class="yt-facade" data-yt="'.$slug.'" aria-label="Смотреть видео YouTube">'
+                    .'<span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span>'
+                    .'<span class="yt-label">Видео YouTube</span></button>'
+                    .'<a class="yt-link" href="https://www.youtube.com/watch?v='.$slug.'" target="_blank" rel="noopener">Открыть на YouTube ↗</a></figure>'
                 : '';
         }
         $model = Post::resolveLink($type.':'.$slug);

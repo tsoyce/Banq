@@ -605,6 +605,19 @@ window.Alpine = Alpine;
 registerBlog(Alpine); // A37 · журнал
 registerAds(); // A51
 // A52 · лайтбокс и слайдеры галерей — отдельным чанком, только где есть картинки статьи
+// A217 · видео YouTube подгружается только по нажатию на заглушку
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('.yt-facade');
+    if (!b || !/^[\w-]{6,20}$/.test(b.dataset.yt || '')) return;
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1`;
+    f.title = 'Видео YouTube';
+    f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    b.parentElement.querySelector('.yt-link')?.remove();
+    b.replaceWith(f);
+});
 if (document.querySelector('[data-lightbox]')) import('./lightbox.js').then((m) => m.default());
 // A37 · Редактор публикаций (Tiptap) — отдельный чанк, грузится только на странице редактора, до запуска Alpine
 if (document.querySelector('[data-post-editor]')) {

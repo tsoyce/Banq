@@ -23,9 +23,7 @@
 @unless (View::hasSection('og-image')){{-- своя картинка у публикации/страницы: @section('og-image', '1') + мета в @push('head') --}}
     <meta property="og:image" content="{{ url(settings('site.og_image') ?: asset('images/brand/og.jpg')) }}"><meta name="twitter:card" content="summary_large_image">
 @endunless
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+{{-- A216 · шрифты Onest/JetBrains Mono — в сборке Vite (resources/css/app.css), без внешних запросов --}}
 <script>
     (function () {
         var t = '{{ settings('theme.default', 'light') }}';
