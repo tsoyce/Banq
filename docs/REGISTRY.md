@@ -347,6 +347,7 @@ HTTP запрос
 | `ads.txt` | там же, только admin (A50) | `/ads.txt` + строки AdSense из code_snippets |
 | `flags.custom` {код: {name?, url?}} | админка → Сайт → Флаги (A46) | Flags::url/name — свой флаг поверх библиотечного или новый код |
 | `blog.premoderation` | админка → Настройки → Журнал (A37) | новые комментарии читателей — на модерацию (pending) |
+| `beta.enabled`, `beta.label`, `beta.text` | админка → Сайт → Основное → «Плашка beta» (A140) | плашка у логотипа в шапке и выезжающем меню (`partials/beta-badge`, стили `.beta*` в `shell.css`); подсказка по наведению/тапу |
 | `author.user_id`, `author.headline`, `author.slogan`, `author.about` | админка → Сайт → Автор и соцсети (A55) | Founder, страница /author, подпись в статье |
 | `social.enabled`, `social.networks` [{network, url, label, followers (ручное), visible}] | там же (A55); по умолчанию — 6 сетей из шапки tsoy.in | SocialStats → /author, подвал |
 | `social.counts` {network: {count, at, source, error}}, `social.refreshed_at` | SocialStats::refresh (A55: cron 04:20, кнопка, заход посетителя) | число подписчиков с API |
