@@ -2,6 +2,8 @@
 
 namespace App\Services\Exchange\Entities;
 
+use App\Enums\BankFeature;
+use App\Enums\BankKind;
 use App\Models\Bank;
 use App\Services\Exchange\Entity;
 use App\Services\Exchange\ImportContext;
@@ -55,6 +57,12 @@ class BankEntity extends Entity
             'short_name' => ['string', 'example' => 'BCC', 'rules' => 'max:80', 'aliases' => ['короткое имя']],
             'name_kz' => ['string', 'rules' => 'max:160'],
             'slug' => ['string', 'desc' => 'для URL; по умолчанию из имени', 'rules' => 'max:120|alpha_dash'],
+            // A204 · тип организации и возможности
+            'kind' => ['enum', 'values' => array_map(fn ($k) => $k->value, BankKind::cases()), 'parse' => fn ($s) => BankKind::fromLabel($s)?->value,
+                'desc' => 'universal — универсальный банк, housing — жилищный / ипотечный (Отбасы), development — институт развития (ДОМ.РФ, БРК), islamic, digital, specialized; по умолчанию universal', 'example' => 'universal', 'aliases' => ['тип', 'тип организации']],
+            'is_state' => ['bool', 'desc' => 'государственный институт или госбанк', 'example' => false, 'aliases' => ['государственный']],
+            'features' => ['list', 'desc' => 'что можно сделать: '.implode(', ', array_map(fn ($f) => $f->value, BankFeature::cases())).'; понимает и русские слова (карты, ипотека…); по умолчанию — типичное для типа',
+                'example' => ['deposits', 'mortgage'], 'aliases' => ['возможности', 'умеет']],
             'aliases' => ['list', 'desc' => 'как ещё пишут банк — для поиска при импорте', 'example' => ['ЦентрКредит', 'CenterCredit']],
             'legal_name' => ['string', 'rules' => 'max:255'],
             'bin' => ['string', 'desc' => 'регистрационный номер (БИН в KZ)', 'rules' => 'max:12'],
@@ -98,6 +106,13 @@ class BankEntity extends Entity
         }
         if (! $existing && empty($row['code'])) {
             $row['code'] = Str::limit(Str::upper(slug($row['short_name'] ?? $row['name'], '')), 32, '');
+        }
+        // A204 · возможности: русские слова → коды, неизвестное — ошибка строки
+        if (array_key_exists('features', $row) && $row['features'] !== null) {
+            $row['features'] = array_values(array_unique(array_map(fn ($f) => BankFeature::fromLabel($f)?->value ?? throw new RowError("features: неизвестная возможность «{$f}»"), (array) $row['features'])));
+        }
+        if (! $existing && ! isset($row['features'])) {
+            $row['features'] = (BankKind::tryFrom($row['kind'] ?? '') ?? BankKind::Universal)->typicalFeatures();
         }
         if (! $existing && empty($row['slug'])) {
             $row['slug'] = self::uniqueSlug(slug($row['short_name'] ?? $row['name']), $country->code);

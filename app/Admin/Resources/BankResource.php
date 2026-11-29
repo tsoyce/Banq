@@ -3,6 +3,8 @@
 namespace App\Admin\Resources;
 
 use App\Admin\Resource;
+use App\Enums\BankFeature;
+use App\Enums\BankKind;
 use App\Models\Bank;
 use App\Models\Country;
 use App\Support\AdminScope;
@@ -73,6 +75,8 @@ class BankResource extends Resource
     {
         return [
             'country' => ['label' => 'Страна', 'options' => fn () => app(AdminScope::class)->countryQuery()->pluck('name', 'id')->all(), 'apply' => fn ($q, $v) => $q->where('country_id', $v)],
+            'kind' => ['label' => 'Тип', 'options' => BankKind::options(), 'apply' => fn ($q, $v) => $q->where('kind', $v)], // A202
+            'feature' => ['label' => 'Умеет', 'options' => BankFeature::options(), 'apply' => fn ($q, $v) => $q->whereJsonContains('features', $v)],
             'status' => ['label' => 'Статус', 'options' => self::STATUSES, 'apply' => fn ($q, $v) => $q->where('status', $v)],
             'insured' => ['label' => 'Гарантия вкладов', 'options' => ['1' => 'Участник', '0' => 'Не участник'], 'apply' => fn ($q, $v) => $q->where('deposit_insured', $v === '1')],
             'data' => ['label' => 'Данные', 'options' => ['empty' => 'Без вкладов', 'norates' => 'Без действующих ставок', 'nofin' => 'Без финансов'], 'apply' => fn ($q, $v) => match ($v) {
@@ -109,6 +113,12 @@ class BankResource extends Resource
             ['name' => 'slug', 'slug_from' => ['short_name', 'name'], 'label' => 'Адрес на сайте', 'help' => 'пусто — из имени', 'rules' => ['nullable', 'alpha_dash', 'max:120', Rule::unique('banks')->ignore($model)]],
             ['name' => 'name_kz', 'label' => 'Название на языке страны', 'span' => 2, 'rules' => ['nullable', 'string', 'max:160']],
             ['name' => 'aliases', 'label' => 'Алиасы', 'type' => 'list', 'span' => 2, 'help' => 'как ещё пишут банк в таблицах и источниках — по одному в строке; по ним импорт находит банк'],
+            // A202 · тип организации и что в ней можно сделать
+            ['name' => 'kind', 'label' => 'Тип организации', 'type' => 'select', 'options' => BankKind::options(), 'rules' => ['nullable'], 'default' => BankKind::Universal->value,
+                'help' => 'Отбасы банк — жилищный; ДОМ.РФ, БРК — институт развития'],
+            ['name' => 'is_state', 'label' => 'Государственный', 'type' => 'bool', 'help' => 'государственный институт или госбанк'],
+            ['name' => 'features', 'label' => 'Что можно сделать', 'type' => 'checks', 'options' => BankFeature::options(), 'default' => BankKind::Universal->typicalFeatures(),
+                'help' => 'по этим отметкам банк попадает в фильтры каталога; у Отбасы — только вклады, кредиты и ипотека'],
             ['name' => 'status', 'label' => 'Статус', 'type' => 'select', 'options' => self::STATUSES, 'rules' => ['required'], 'default' => 'active'],
             ['name' => 'sort', 'label' => 'Порядок', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0'], 'default' => 500],
             ['name' => 'description', 'label' => 'Описание', 'type' => 'textarea', 'span' => 2, 'rules' => ['nullable', 'string', 'max:5000']],
@@ -129,6 +139,52 @@ class BankResource extends Resource
             ['name' => 'financials_at', 'label' => 'Финансы на дату', 'type' => 'date', 'group' => 'Реквизиты и надёжность', 'rules' => ['nullable', 'date']],
         ];
     }
+
+    /**
+     * A203 · Справочник: тип организации с типичными возможностями и известные «особые» организации разных стран
+     * (Отбасы банк, Банк ДОМ.РФ, БРК, ВЭБ.РФ, исламские банки). Страна подставляется, только если она есть в базе.
+     */
+    public function presets(?Model $m = null): ?array
+    {
+        $items = [];
+        foreach (BankKind::cases() as $k) {
+            $items['kind-'.$k->value] = ['label' => $k->label(), 'hint' => 'тип · '.$k->hint(), 'search' => $k->short(),
+                'values' => ['kind' => $k->value, 'features' => $k->typicalFeatures(), 'is_state' => in_array($k, [BankKind::Housing, BankKind::Development], true)]];
+        }
+        $countries = Country::query()->pluck('id', 'code');
+        $taken = Bank::query()->get(['country_id', 'code'])->map(fn ($b) => $b->country_id.'/'.$b->code)->flip();
+        foreach (self::SPECIAL as $key => $org) {
+            if (! $cid = $countries[$org['country']] ?? null) {
+                continue;
+            }
+            $values = ['country_id' => $cid, 'features' => $org['features'] ?? BankKind::from($org['kind'])->typicalFeatures()] + array_diff_key($org, ['country' => 1, 'features' => 1, 'hint' => 1]);
+            $items[$key] = ['label' => $org['name'], 'hint' => $org['country'].' · '.BankKind::from($org['kind'])->label().' · '.$org['hint'], 'search' => $org['short_name'].' '.$org['code'],
+                'taken' => ($m?->country_id.'/'.$m?->code) !== $cid.'/'.$org['code'] && $taken->has($cid.'/'.$org['code']), 'values' => $values];
+        }
+
+        return [
+            'label' => 'Тип организации или известная организация',
+            'placeholder' => 'Жилищный, институт развития, Отбасы, ДОМ.РФ…',
+            'help' => 'Тип подставит типичные возможности; организация — ещё и название, код и сайт.',
+            'items' => $items,
+        ];
+    }
+
+    /** A203 · Известные небанальные финансовые организации. */
+    public const SPECIAL = [
+        'otbasy' => ['country' => 'KZ', 'code' => 'OTBASY', 'name' => 'АО «Отбасы банк»', 'short_name' => 'Отбасы банк', 'kind' => 'housing', 'is_state' => true, 'website' => 'https://hcsbk.kz',
+            'features' => ['deposits', 'loans', 'mortgage'], 'hint' => 'жилстройсбережения и ипотека, без карт и зарплатных проектов'],
+        'dbk' => ['country' => 'KZ', 'code' => 'DBK', 'name' => 'АО «Банк Развития Казахстана»', 'short_name' => 'БРК', 'kind' => 'development', 'is_state' => true, 'website' => 'https://www.kdb.kz',
+            'features' => ['loans', 'business'], 'hint' => 'финансирует крупные проекты, вкладов для людей нет'],
+        'alhilal' => ['country' => 'KZ', 'code' => 'ALHILAL', 'name' => 'АО «Исламский Банк Al Hilal»', 'short_name' => 'Al Hilal', 'kind' => 'islamic', 'is_state' => false, 'website' => 'https://alhilal.kz',
+            'hint' => 'исламский банк'],
+        'zaman' => ['country' => 'KZ', 'code' => 'ZAMAN', 'name' => 'АО «Исламский банк Заман-Банк»', 'short_name' => 'Заман-Банк', 'kind' => 'islamic', 'is_state' => false, 'website' => 'https://zaman.kz',
+            'hint' => 'исламский банк'],
+        'domrf' => ['country' => 'RU', 'code' => 'DOMRF', 'name' => 'АО «Банк ДОМ.РФ»', 'short_name' => 'Банк ДОМ.РФ', 'kind' => 'development', 'is_state' => true, 'website' => 'https://domrfbank.ru',
+            'features' => ['accounts', 'cards', 'salary', 'deposits', 'loans', 'mortgage', 'transfers', 'business'], 'hint' => 'институт развития, но со счетами, картами и зарплатой'],
+        'veb' => ['country' => 'RU', 'code' => 'VEB', 'name' => 'ВЭБ.РФ', 'short_name' => 'ВЭБ.РФ', 'kind' => 'development', 'is_state' => true, 'website' => 'https://veb.ru',
+            'features' => ['loans', 'business'], 'hint' => 'госкорпорация развития, для людей продуктов нет'],
+    ];
 
     /** A183 · Кнопки под полями: данные банка с его сайта, из Wikidata по названию и (Казахстан) по БИН — заполняют пустые поля. */
     public function lookups(): array

@@ -24,8 +24,13 @@
                 <div class="min-w-0 flex-1">
                     <p class="kicker">Автор народного рейтинга</p>
                     <h1 class="font-display font-bold text-[30px] sm:text-4xl leading-[1.1] mt-1 break-words">{{ $user->name }}</h1>
+                    @if ($fullName)<p class="font-medium mt-1">{{ $fullName }}</p>@endif {{-- A214 --}}
                     <p class="muted mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                        @if ($user->location())<span class="inline-flex items-center gap-1">@include('partials.icon', ['i' => 'pin', 'c' => 'w-3.5 h-3.5']) {{ $user->location() }}</span>@endif
+                        {{-- A214 · личные данные — только то, что владелец открыл этому зрителю --}}
+                        @foreach ($facts as $f)
+                            <span class="inline-flex items-center gap-1" title="{{ $f['label'] }}">@include('partials.icon', ['i' => $f['icon'], 'c' => 'w-3.5 h-3.5'])
+                                @if ($f['href'])<a href="{{ $f['href'] }}" class="hover:text-[var(--text)] underline-offset-2 hover:underline" @if (str_starts_with($f['href'], 'http')) rel="nofollow ugc noopener" target="_blank" @endif>{{ $f['value'] }}</a>@else{{ $f['value'] }}@endif</span>
+                        @endforeach
                         <span class="inline-flex items-center gap-1">@include('partials.icon', ['i' => 'calendar', 'c' => 'w-3.5 h-3.5']) на портале с {{ $user->memberSince() }}</span>
                     </p>
                 </div>

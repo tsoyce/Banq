@@ -14,7 +14,7 @@
                 <span class="font-semibold text-[1.05rem] leading-snug group-hover:underline underline-offset-4 decoration-2 decoration-[var(--brand-1)]">{{ $p->name }}</span>
                 @if ($first ?? false)<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)] !py-0.5">лидер</span>@endif
             </span>
-            <span class="block text-sm muted truncate">{{ $bank->displayName() }} · {{ $p->type->label() }}</span>
+            <span class="block text-sm muted truncate">{{ $bank->displayName() }} · {{ $p->kindEnum()->isSpecial() ? $p->kindEnum()->label() : $p->type->label() }}</span>
         </span>
     </a>
 
@@ -28,6 +28,12 @@
     <div class="offer-feats flex flex-wrap gap-x-4 gap-y-1.5">
         <span class="feat {{ $p->can_replenish ? 'on' : 'off' }}">@include('partials.icon', ['i' => $p->can_replenish ? 'check' : 'x', 'c' => 'w-3.5 h-3.5']) пополнение</span>
         <span class="feat {{ $p->can_withdraw ? 'on' : 'off' }}">@include('partials.icon', ['i' => $p->can_withdraw ? 'check' : 'x', 'c' => 'w-3.5 h-3.5']) снятие</span>
+        {{-- A205 · выплата процентов, господдержка, штраф за досрочное --}}
+        @if ($p->interest_period === 'daily')<span class="feat on">@include('partials.icon', ['i' => 'refill', 'c' => 'w-3.5 h-3.5']) каждый день</span>
+        @elseif ($p->capitalized())<span class="feat on">@include('partials.icon', ['i' => 'refill', 'c' => 'w-3.5 h-3.5']) капитализация</span>
+        @elseif ($p->interest_to === 'account')<span class="feat">@include('partials.icon', ['i' => 'wallet', 'c' => 'w-3.5 h-3.5']) выплата на счёт</span>@endif
+        @if ($p->state_support)<span class="feat on" title="{{ $p->state_support }}">@include('partials.icon', ['i' => 'gift', 'c' => 'w-3.5 h-3.5']) господдержка</span>@endif
+        @if ($p->hasPenalty())<span class="feat !text-[var(--warn)]" title="{{ $p->earlyLabel() }}">@include('partials.icon', ['i' => 'info', 'c' => 'w-3.5 h-3.5']) штраф за досрочное</span>@endif
         @if ($p->online_opening)<span class="feat on">@include('partials.icon', ['i' => 'phone', 'c' => 'w-3.5 h-3.5']) онлайн</span>@endif
         @if ($o->rate->term_months)<span class="feat">@include('partials.icon', ['i' => 'clock', 'c' => 'w-3.5 h-3.5']) {{ $o->rate->term_months }}&nbsp;мес</span>@endif
         @if ($p->min_amount)<span class="feat whitespace-nowrap">от {{ money_format($p->min_amount) }}</span>@endif

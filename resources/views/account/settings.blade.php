@@ -1,4 +1,4 @@
-{{-- A28 · Кабинет — настройки: профиль и фото, публичность, почта, пароль, уведомления, удаление аккаунта. --}}
+{{-- A28 · Кабинет — настройки: профиль и фото, публичность, личные данные (A213), почта, пароль, уведомления, удаление аккаунта. --}}
 @extends('layouts.app', ['title' => 'Настройки аккаунта'])
 
 @section('content')
@@ -32,7 +32,11 @@
                 <label class="field"><span>Имя</span><input name="name" class="input" value="{{ old('name', $user->name) }}" required minlength="2" maxlength="60" autocomplete="nickname"></label>
                 <label class="field"><span>Адрес профиля</span>
                     <span class="flex items-center rounded-[12px] bg-[var(--card-2)] focus-within:ring-[3px] focus-within:ring-[color-mix(in_oklab,var(--text)_12%,transparent)]"><span class="pl-3.5 text-sm muted whitespace-nowrap mono">/u/</span><input name="username" class="input !bg-transparent !pl-1 mono" value="{{ old('username', $user->username) }}" required minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,38}[A-Za-z0-9]" autocapitalize="off" spellcheck="false"></span></label>
-                <label class="field"><span>Город</span><input name="city" class="input" value="{{ old('city', $user->city) }}" maxlength="80" autocomplete="address-level2" placeholder="Алматы"></label>
+                <div class="field"><label for="city" class="field-head">Город {{-- A213 · кто видит город и страну --}}
+                    <select name="privacy[location]" class="vis" aria-label="Кто видит город и страну" x-data="{ v: @js(old('privacy.location', \App\Support\Profile\ProfileFields::visibility($user, 'location'))) }" x-model="v" :data-level="v">
+                        @foreach (\App\Support\Profile\ProfileFields::LEVELS as $v => $label)<option value="{{ $v }}" @selected(old('privacy.location', \App\Support\Profile\ProfileFields::visibility($user, 'location')) === $v)>{{ $label }}</option>@endforeach
+                    </select></label>
+                    <input id="city" name="city" class="input" value="{{ old('city', $user->city) }}" maxlength="80" autocomplete="address-level2" placeholder="Город"></div>
                 <label class="field"><span>Страна</span>
                     <select name="country_code" class="input">
                         <option value="">Не указана</option>
@@ -76,10 +80,13 @@
             </form>
         </div>
 
+        {{-- A213 · Личные данные и их видимость --}}
+        @include('account._personal')
+
         {{-- Уведомления --}}
         <form id="notify" method="POST" action="{{ route('account.settings.notifications') }}" class="card col-span-6 lg:col-span-4 p-6 lg:p-8 space-y-4 scroll-mt-28" data-reveal>
             @csrf @method('PUT')
-            <div><p class="kicker">03 / Уведомления</p><h2 class="font-display font-bold text-xl mt-1 flex items-center gap-2">Письма на {{ $user->email }}</h2></div>
+            <div><p class="kicker">04 / Уведомления</p><h2 class="font-display font-bold text-xl mt-1 flex items-center gap-2">Письма на {{ $user->email }}</h2></div>
             <div class="plate !p-1.5 divide-y divide-[var(--line)]">
                 @foreach ($notify as $key => [$label, $hint])
                     <label class="switch !px-3.5 !py-3"><span><b class="block">{{ $label }}</b><small class="muted">{{ $hint }}</small></span>

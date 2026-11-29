@@ -22,7 +22,8 @@ class BankSeeder extends Seeder
         ['code' => 'JUSAN', 'aliases' => ['Жусан'], 'name' => 'Jusan Bank', 'short_name' => 'Jusan', 'brand_color' => '#FF6B00', 'website' => 'https://jusan.kz'],
         ['code' => 'EUBANK', 'aliases' => ['Eurasian', 'Евразийский', 'EUB'], 'name' => 'Евразийский банк', 'short_name' => 'Eurasian Bank', 'brand_color' => '#C8102E', 'website' => 'https://eubank.kz'],
         ['code' => 'BEREKE', 'aliases' => ['Береке'], 'name' => 'Bereke Bank', 'short_name' => 'Bereke', 'brand_color' => '#00A19A', 'website' => 'https://berekebank.kz'],
-        ['code' => 'OTBASY', 'aliases' => ['Отбасы', 'ЖССБ'], 'name' => 'Отбасы банк', 'short_name' => 'Otbasy', 'brand_color' => '#0067B1', 'website' => 'https://hcsbk.kz'],
+        ['code' => 'OTBASY', 'aliases' => ['Отбасы', 'ЖССБ'], 'name' => 'Отбасы банк', 'short_name' => 'Otbasy', 'brand_color' => '#0067B1', 'website' => 'https://hcsbk.kz',
+            'kind' => 'housing', 'is_state' => true, 'features' => ['deposits', 'loans', 'mortgage']], // A200 · гос. оператор жилстройсбережений: без карт и зарплаты
         ['code' => 'HCB', 'aliases' => ['Homecredit', 'Хоум Кредит', 'HCSB'], 'name' => 'Home Credit Bank', 'short_name' => 'Home Credit', 'brand_color' => '#E30613', 'website' => 'https://home.kz'],
         ['code' => 'RBK', 'aliases' => ['РБК'], 'name' => 'Bank RBK', 'short_name' => 'RBK', 'brand_color' => '#5A2D82', 'website' => 'https://bankrbk.kz'],
         ['code' => 'NURBANK', 'aliases' => ['Нурбанк'], 'name' => 'Нурбанк', 'short_name' => 'Nurbank', 'brand_color' => '#003F7F', 'website' => 'https://nurbank.kz'],
