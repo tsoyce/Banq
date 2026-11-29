@@ -17,7 +17,7 @@
                 <span class="font-semibold group-hover:underline underline-offset-4">{{ $bank->displayName() }}</span>
             </a>
             <div>
-                <span class="chip mb-4">{{ $package->segmentLabel() }} пакет</span>
+                <div class="flex flex-wrap gap-2 mb-4"><span class="chip">{{ $package->segmentLabel() }} пакет</span>@include('reviews._badge', ['target' => $package]){{-- A90 --}}</div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $package->name }}</h1>
                 @if ($package->description)<p class="muted mt-4 max-w-2xl">{{ $package->description }}</p>@endif
             </div>
@@ -64,6 +64,8 @@
             @endforelse
         </section>
     </div>
+
+    @include('reviews._block', ['target' => $package]){{-- A90 --}}
 
     @include('blog._about', ['about' => $package, 'title' => 'О пакете в журнале', 'limit' => 3]) {{-- A37 --}}
 

@@ -33,7 +33,7 @@
                 </div>
             </div>
             <div>
-                <span class="chip mb-4">{{ $product->type->label() }} · {{ mb_strtolower($product->type->hint()) }}</span>
+                <div class="flex flex-wrap gap-2 mb-4"><span class="chip">{{ $product->type->label() }} · {{ mb_strtolower($product->type->hint()) }}</span>@include('reviews._badge', ['target' => $product]){{-- A90 --}}</div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $product->name }}</h1>
                 @if ($product->description)<p class="muted mt-4 max-w-2xl">{{ $product->description }}</p>@endif
             </div>
@@ -201,6 +201,8 @@
             @include('blog._about', ['about' => $product, 'title' => 'О вкладе в журнале']) {{-- A37 --}}
         </aside>
     </div>
+
+    @include('reviews._block', ['target' => $product]){{-- A90 --}}
 
     @if ($similar->isNotEmpty())
         <section class="space-y-3" data-reveal>

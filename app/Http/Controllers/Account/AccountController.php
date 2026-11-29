@@ -34,7 +34,7 @@ class AccountController extends Controller
         $user = $request->user();
 
         return view('account.index', $this->shell($user) + [
-            'recentReviews' => $user->reviews()->with('bank')->latest('updated_at')->take(3)->get(),
+            'recentReviews' => $user->reviews()->with(['bank', 'reviewable'])->latest('updated_at')->take(3)->get(),
             'deposits' => $this->favoriteDeposits($user)->take(3),
             'comparisons' => $user->comparisons()->latest()->take(3)->get(),
         ]);
@@ -47,10 +47,10 @@ class AccountController extends Controller
 
         return view('account.reviews', $this->shell($user) + [
             'status' => $status,
-            'reviews' => $user->reviews()->with(['bank', 'product'])->when($status, fn ($q) => $q->where('status', $status))
+            'reviews' => $user->reviews()->with(['bank', 'reviewable'])->when($status, fn ($q) => $q->where('status', $status))
                 ->latest('updated_at')->paginate(10)->withQueryString(),
-            // Банки с вкладами, о которых пользователь ещё не писал
-            'suggest' => Bank::query()->active()->whereNotIn('id', $user->reviews()->select('bank_id'))
+            // Банки с вкладами, о которых пользователь ещё не писал (A90: отзыв о самом банке, не о продукте)
+            'suggest' => Bank::query()->active()->whereNotIn('id', $user->reviews()->where('reviewable_type', 'bank')->select('reviewable_id'))
                 ->whereHas('depositProducts')->orderBy('sort')->take(6)->get(),
         ]);
     }

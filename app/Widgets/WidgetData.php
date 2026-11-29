@@ -127,7 +127,7 @@ class WidgetData
                     + app(\App\Services\Loans\LoanCatalog::class)->all()->count(), // A84: + кредиты
                 'cards' => $cards->count(),
                 'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
-                'reviews' => Review::query()->approved()->whereHas('bank', fn ($b) => $b->inCountry())->count(),
+                'reviews' => Review::query()->approved()->inCountry()->count(),
                 'updated' => $rates->max('updated_at'),
             ];
         });
@@ -163,8 +163,18 @@ class WidgetData
 
         return [
             'kind' => $kind, 'top' => $board->top($kind, 3),
-            'reviews' => Review::query()->approved()->whereHas('bank', fn ($b) => $b->inCountry())->count(),
+            'reviews' => Review::query()->approved()->inCountry()->count(), // A90 · отзывы любых предметов страны
         ];
+    }
+
+    /** A90 · Свежие отзывы страны: все или об одном виде предметов. */
+    private function typeReviews(array $s): array
+    {
+        $about = \App\Services\Reviews\ReviewTargets::has($s['about'] ?? null) ? $s['about'] : null;
+
+        return ['reviews' => Review::query()->approved()->inCountry()->with(['user', 'bank', 'reviewable'])
+            ->when($about, fn ($q) => $q->where('reviewable_type', $about))
+            ->latest('published_at')->latest('id')->take(max(1, min(12, (int) ($s['count'] ?? 4))))->get()];
     }
 
     private function typeFx(array $s): array

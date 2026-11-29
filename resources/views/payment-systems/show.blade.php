@@ -12,7 +12,7 @@
         <div class="card ps-card p-7 md:p-9 flex flex-col justify-between gap-10 min-h-[320px]" style="--ps-grad: {{ $system->gradient() }}" data-reveal>
             <span class="text-[52px] leading-none relative z-10">@include('partials.ps-mark', ['ps' => $system])</span>
             <div class="relative z-10">
-                <span class="chip !bg-white/15 !text-white mb-4">{{ $system->scopeLabel() }} система</span>
+                <div class="flex flex-wrap gap-2 mb-4"><span class="chip !bg-white/15 !text-white">{{ $system->scopeLabel() }} система</span>@include('reviews._badge', ['target' => $system, 'light' => true]){{-- A90 --}}</div>
                 <h1 class="font-display font-bold text-5xl sm:text-6xl leading-[1.02]">{{ $system->name }}</h1>
                 @if ($system->description)<p class="mt-4 max-w-2xl opacity-85">{{ $system->description }}</p>@endif
                 <div class="mt-6">@include('partials.compare-toggle', ['type' => 'payment-systems', 'item' => $system, 'wide' => true])</div>{{-- A53 --}}
@@ -76,6 +76,8 @@
             <div class="card p-10 text-center muted">Карт {{ $system->displayName() }} в каталоге пока нет.</div>
         @endif
     </section>
+
+    @include('reviews._block', ['target' => $system]){{-- A90 · оценки в стране витрины --}}
 
     @include('blog._about', ['about' => $system, 'title' => $system->displayName().' в журнале', 'limit' => 3]) {{-- A37 --}}
     @include('news._about', ['about' => $system, 'title' => 'Новости '.$system->displayName(), 'limit' => 4]) {{-- A102 --}}

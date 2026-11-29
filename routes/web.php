@@ -76,9 +76,15 @@ Route::get('/news/go/{item}', [NewsController::class, 'go'])->whereNumber('item'
 Route::get('/banks', [BankController::class, 'index'])->name('banks.index');
 Route::get('/banks/{bank:slug}', [BankController::class, 'show'])->name('banks.show');
 Route::get('/ratings', RatingController::class)->name('ratings');
-Route::middleware('auth')->group(function () {
-    Route::post('/banks/{bank:slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:6,1')->name('reviews.store');
-    Route::post('/reviews/{review}/vote', [ReviewController::class, 'vote'])->middleware('throttle:30,1')->name('reviews.vote');
+// A90 · Народный рейтинг любых предметов: лента отзывов, рейтинг по виду, отзыв о банке/вкладе/карте/пакете/МПС, жалоба
+$reviewTypes = implode('|', array_keys(\App\Services\Reviews\ReviewTargets::TYPES));
+Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+Route::get('/ratings/people/{type?}', [ReviewController::class, 'board'])->where('type', $reviewTypes)->name('ratings.people');
+Route::middleware('auth')->group(function () use ($reviewTypes) {
+    Route::post('/banks/{bank:slug}/reviews', [ReviewController::class, 'storeBank'])->middleware('throttle:6,1')->name('reviews.store');
+    Route::post('/reviews/{review}/vote', [ReviewController::class, 'vote'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.vote');
+    Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
+    Route::post('/reviews/{type}/{slug}', [ReviewController::class, 'store'])->where('type', $reviewTypes)->middleware('throttle:6,1')->name('reviews.save');
 });
 
 // A37 · Блог: лента, рубрики, теги, RSS, публикация; реакции и комментарии — для вошедших
@@ -144,6 +150,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::get('/ratings/{bank}/edit', [Admin\RatingController::class, 'edit'])->name('ratings.edit');
     Route::put('/ratings/{bank}', [Admin\RatingController::class, 'update'])->name('ratings.update');
     Route::get('/reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews/bulk', [Admin\ReviewController::class, 'bulk'])->name('reviews.bulk'); // A90
     Route::put('/reviews/{review}', [Admin\ReviewController::class, 'update'])->name('reviews.update');
     Route::delete('/reviews/{review}', [Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
 

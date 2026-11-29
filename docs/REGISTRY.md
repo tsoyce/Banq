@@ -27,7 +27,7 @@ app/
 │     ├─ DepositController.php ...... A14 каталог вкладов, карточка, сравнение
 │     ├─ BankController.php ......... A18 каталог банков /banks, страница банка
 │     ├─ RatingController.php ....... A18 страница рейтингов /ratings
-│     ├─ ReviewController.php ....... A18 отзыв (создать/править), «полезно»
+│     ├─ ReviewController.php ....... A18 отзыв (создать/править), «полезно»; A90–A92 отзыв о любом предмете, жалоба, лента /reviews, рейтинг вида /ratings/people/{type}
 │     ├─ Auth/RegisterController .... A18 регистрация посетителей (роль user) → A28 в кабинет
 │     ├─ Account/AccountController .. A28 кабинет: обзор, мои отзывы, избранное, сравнения, настройки
 │     ├─ Account/SettingsController . A28 профиль+аватар, почта, пароль, уведомления, удаление аккаунта
@@ -110,8 +110,11 @@ app/
 │  └─ Deposits/ DepositCatalog (подбор, сетка, история, похожие), DepositFilters (URL ⇄ фильтры),
 │               DepositOffer (вклад + лучшая ставка), Income (доход по ГЭСВ/капитализации)   A14
 │  ├─ Banks/ BankDirectory (по банку: лучшая ставка ₸, число вкладов, типы)   A18
-│  └─ Ratings/ ObjectiveRating (расчёт из данных), PeopleRating (байес. среднее отзывов),
-│              RatingBoard (три оценки, места, ▲▼, snapshot), BankScore (DTO)   A18
+│  ├─ Ratings/ ObjectiveRating (расчёт из данных), PeopleRating (байес. среднее отзывов; A90 — через ReviewStats::board('bank')),
+│  │           RatingBoard (три оценки, места, ▲▼, snapshot), BankScore (DTO)   A18
+│  └─ Reviews/ ReviewTargets (что можно оценить: bank, deposit, card, package, payment_system — класс, подписи, критерии, адрес, банк и страна предмета),
+│              ReviewStats (scoped: народная оценка предмета/вида — байес, распределение, критерии, % «рекомендую», лидеры),
+│              ReviewFeed (лента на странице предмета + свой отзыв), ReviewFlags (метки модератору)   A90–A93
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка, A21 — по стране)  A03 A05 A13
 │          CurrentCountry (текущая страна, scoped)  A21
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
@@ -139,7 +142,7 @@ resources/
    ├─ layouts/ app (витрина), admin, install
    ├─ partials/ head, logo, icon (линейные иконки), theme-toggle, backdrop (пусто в v2)
    ├─ home.blade.php, auth/login, auth/register (A18)
-   ├─ banks/ index, show · ratings/ index · reviews/ _item, _form   A18
+   ├─ banks/ index, show · ratings/ index · reviews/ _item, _form   A18 · A90: reviews/{index,_section,_block,_summary,_badge,_mark}, ratings/people, widgets/reviews, css/reviews.css
    ├─ partials/ gauge, stars, delta   A18
    ├─ account/ _shell (шапка+вкладки), index, reviews, _review-row, favorites, comparisons, settings  A28
    ├─ profile/ show (публичный профиль)  A28 · partials/ avatar, fav (кнопка-сердце)  A28
@@ -195,7 +198,9 @@ HTTP запрос
               │     ├─ BankDirectory ──► Market
               │     └─ DepositCatalog::search(banks:[slug]) → deposits._offer
               ├─ RatingController ──► RatingBoard, BankDirectory, reviews
-              ├─ ReviewController (auth) ──► reviews, review_votes
+              ├─ ReviewController (auth) ──► reviews, review_votes, review_reports; ReviewTargets, ReviewFlags (A90)
+              ├─ ReviewController (index, board) ──► ReviewStats ──► reviews(approved, country)  (A90–A92)
+              ├─ cards/deposits/packages/payment-systems show ──► reviews/_block ──► ReviewFeed ──► ReviewStats  (A90)
               ├─ Account\AccountController (auth) ──► users, reviews, favorites → DepositCatalog::bestRate, RatingBoard, BankDirectory; saved_comparisons
               ├─ Account\SettingsController ──► users, public/uploads/avatars
               ├─ ProfileController ──► users(is_public), reviews(approved)
@@ -256,7 +261,8 @@ HTTP запрос
 | `imports` | filename, path, rows_*, log json | DepositImporter | админка |
 | `banks` (+A18) | assets_bn, capital_bn (млрд ₸), financials_at | админка → Рейтинги → «Оценить» | ObjectiveRating, страница банка |
 | `ratings` | bank_id, kind (author/objective/people), score 0–5, breakdown json, votes, verdict, pros/cons json, user_id, **period** (unique bank+kind+period) | Admin\RatingController (author), RatingBoard::snapshot (objective, people) | RatingBoard: текущая авторская, прошлые снимки → ▲▼ |
-| `reviews` | user_id, bank_id, deposit_product_id?, score 1–5, title, body, status pending/approved/rejected, reject_reason, reply, reply_author, helpful, moderated_by/at, published_at, ip; unique user+bank | ReviewController, Admin\ReviewController | страница банка, /ratings, PeopleRating |
+| `reviews` | user_id, **reviewable_type/id** (A90: bank\|deposit\|card\|package\|payment_system, morph map), bank_id? (банк предмета — сам Review::saving), **country_id** (страна банка или витрины для МПС), score 1–5, **criteria** json {критерий: 1–5}, title, body, **pros, cons, recommend** (bool?), **usage** (lt6m\|1y\|3y\|3y+), status pending/approved/rejected, reject_reason, reply, reply_author, helpful, **reports, flags** json, **edited_by_moderator**, moderated_by/at, published_at, ip; unique user+reviewable (A90, было user+bank; deposit_product_id удалён — перенесён в предмет «вклад») | ReviewController, Admin\ReviewController | страницы банка и продуктов, /reviews, /ratings, /ratings/people, виджет, PeopleRating |
+| `review_reports` (A90) | review_id + user_id (PK), reason (spam\|offensive\|fake\|personal\|other), note, created_at | ReviewController::report | reviews.reports, админка «Жалобы»; `ratings.reports_to_hide` жалоб → снова на модерацию |
 | `review_votes` | review_id + user_id (PK) | ReviewController::vote | счётчик reviews.helpful |
 | `countries` (A21) | code ISO (unique), slug, name + name_genitive/locative/en/native, flag (эмодзи — только для текста), **flag_code** (A46: код SVG-флага, пусто — по ISO), currency, currency_symbol, currencies json, locale, timezone, phone_code, regulator json, central_bank json, deposit_guarantee json {short, name, url, limits{savings,term,demand,foreign}}, meta, is_active, sort | миграция (KZ), админка, обмен | CurrentCountry, все витрины, Country::guaranteeLimit |
 | `banks` (+A21) | **country_id** (FK, restrict), unique(country_id, code), `is_kdif_member` → **deposit_insured** | админка, обмен | всё, что выше, — по стране |
@@ -352,6 +358,10 @@ HTTP запрос
 | GET | `/ratings` | ratings | все; `by`=author\|objective\|people (A18) |
 | POST | `/banks/{slug}/reviews` | reviews.store | вошедшие; throttle 6/мин (A18) |
 | POST | `/reviews/{review}/vote` | reviews.vote | вошедшие; throttle 30/мин (A18) |
+| GET | `/reviews?type=&score=&sort=helpful` | reviews.index | все; лента отзывов страны (A90) |
+| GET | `/ratings/people/{type?}` (bank\|deposit\|card\|package\|payment_system) | ratings.people | все; народный рейтинг вида (A92) |
+| POST | `/reviews/{type}/{slug}` | reviews.save | вошедшие; throttle 6/мин; отзыв о любом предмете (A90; `/banks/{slug}/reviews` — старый адрес, тот же обработчик) |
+| POST | `/reviews/{review}/report` (reason, note) | reviews.report | вошедшие; throttle 10/мин; одна жалоба от человека (A90) |
 | GET/POST | `/register` | register | гости; throttle 5/мин (A18) |
 | GET | `/account`, `/account/{reviews,favorites,comparisons,settings}` | account.* | вошедшие (A28); `reviews?status=` |
 | PUT | `/account/settings/{profile,email,password,notifications}`, DELETE `/account/settings/avatar`, DELETE `/account` | account.settings.*, account.destroy | вошедшие; почта/пароль — throttle 6/мин, удаление — 3/мин, админа удалить нельзя (A28) |
@@ -370,7 +380,8 @@ HTTP запрос
 | GET/PUT | `/admin/settings` | admin.settings.* | admin, editor |
 | GET/POST | `/admin/import`, `/admin/import/preview` | admin.import.* | admin, editor |
 | GET, POST, GET/PUT | `/admin/ratings`, `/admin/ratings/snapshot`, `/admin/ratings/{bank}/edit` | admin.ratings.* | admin, editor (A18) |
-| GET, PUT, DELETE | `/admin/reviews?status=`, `/admin/reviews/{review}` (action=approve\|reject\|reply) | admin.reviews.* | admin, editor (A18) |
+| GET, PUT, DELETE | `/admin/reviews?status=pending\|reported\|approved\|rejected&type=&flagged=1&q=`, `/admin/reviews/{review}` (action=approve\|reject\|reply\|edit\|clear_reports) | admin.reviews.* | admin, editor (A18; A93 — страна из плашки, чужая страна — 404) |
+| POST | `/admin/reviews/bulk` (ids[], action=approve\|reject\|delete, reject_reason) | admin.reviews.bulk | admin, editor (A93) |
 | любой | все публичные страницы `?country=kz` | — | A21: выбрать страну (запоминается в cookie `banq_country`) |
 | GET, GET, POST, POST, GET, PUT, DELETE | `/admin/{key}`, `/{key}/create`, `/{key}`, `/{key}/bulk`, `/{key}/{id}/edit`, `/{key}/{id}` — key: countries\|banks\|deposits\|rates\|users\|cards\|packages\|payment-systems\|card-tiers (A32)\|loans (A83) | admin.resource.* | admin, editor; users — только admin (A24). Список: `q`, фильтры ресурса, `sort`, `dir`, `per` |
 | GET | `/admin/search?q=` | admin.search | JSON для ⌘K (A24): записи всех ресурсов, доступных роли (A70); разделы и действия — на клиенте |
@@ -469,6 +480,7 @@ HTTP запрос
 | `ratings.objective_weights` | веса критериев объективного рейтинга: rates .40, reliability .30, range .15, terms .15 | ObjectiveRating, методика на /ratings (A18) |
 | `ratings.people_prior_weight`, `ratings.people_prior_mean` | байесовское среднее народного: 5 оценок по 3,5 | PeopleRating (A18) |
 | `ratings.review_min_length` | минимум символов в отзыве (80) | ReviewController, форма (A18) |
+| `ratings.reports_to_hide` | сколько жалоб читателей возвращают отзыв на модерацию (3) | ReviewController::report (A90) |
 | `cards.features`, `cards.wallets` | подписи возможностей карт и кошельков (A30) | фильтры, карточка, админка |
 | `typograph` | A36: вкл/выкл неразрывных пробелов (env `BANQ_TYPOGRAPH`) | Middleware Typography |
 | `cards.compare_limit` | до 4 карт в сравнении | $store.cardCompare (A33) |
@@ -487,6 +499,8 @@ HTTP запрос
 2. Сущность обмена `App\Services\Exchange\Entities\XxxEntity` + строка в `EntityRegistry` → сразу работает импорт/экспорт в админке, CLI и API, появляется в схеме.
 3. Ресурс админки `App\Admin\Resources\XxxResource` + строка в `ResourceRegistry` → список, фильтры, форма, массовые действия; пункт меню — в `layouts/admin`.
 4. Витрина: выборки через `Bank::inCountry()`, суммы — `currency_symbol()`, национальные названия — из `country()`.
+
+5. Народный рейтинг (A90): строка в `App\Services\Reviews\ReviewTargets::TYPES` (класс, подписи, критерии, маршрут) + `@include('reviews._block', ['target' => $model])` и `reviews._badge` на странице → отзывы, форма, лента, рейтинг вида и модерация подхватят новый вид сами.
 
 Пример раздела по этой схеме — «Карты» (A30–A33): `Card` + `CardEntity` + `CardResource` + `CardCatalog`; «Кредиты» (A80–A87): `Loan` + `LoanEntity` + `LoanResource` + `LoanCatalog` + `LoanCompare` — самый свежий и компактный образец. Международная сущность без страны — `PaymentSystem` (`home_country`, `countries`), карты страны выбираются через банк.
 
