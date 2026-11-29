@@ -1,9 +1,6 @@
 {{-- A62 · Калькулятор дохода по вкладу. --}}
 <section id="calc" class="card w-card space-y-5 scroll-mt-32" x-data="calc({{ $d['rate'] ?? 15 }})" data-reveal>
-    <div>
-        <h2 class="w-title">{{ $w['title'] ?: 'Калькулятор дохода' }}</h2>
-        <p class="text-sm muted mt-1">Сколько принесёт вклад за срок</p>
-    </div>
+    <h2 class="w-title">{{ $w['title'] ?: 'Калькулятор дохода' }}</h2>
     <label class="field"><span>Сумма</span>
         <input type="text" inputmode="numeric" class="input tabular font-semibold" :value="money(amount)" @input="amount = +($event.target.value.replace(/\D/g, '')) || 0"></label>
     <div class="grid grid-cols-2 gap-3">

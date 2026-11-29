@@ -10,7 +10,6 @@
             <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Вклады</span></nav>
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Вклады <span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
-                <p class="muted mt-3 max-w-xl">Действующие ставки и ГЭСВ по всем типам вкладов. Отметьте до&nbsp;{{ \App\Http\Controllers\DepositController::COMPARE_LIMIT }} вкладов&nbsp;— и&nbsp;сравните их рядом.</p>
             </div>
         </div>
         <div class="card card-ink p-5 sm:p-7 flex flex-col justify-between gap-4 min-w-0 @container" data-reveal style="--d:.05s">

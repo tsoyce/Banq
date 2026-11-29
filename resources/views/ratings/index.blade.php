@@ -14,7 +14,6 @@
     <header class="px-1 pt-1 space-y-3" data-reveal>
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Рейтинги</span></nav>
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Рейтинг <span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
-        <p class="muted max-w-2xl">Три взгляда рядом: клиенты, цифры и редакция. У каждого рейтинга своя методика — она описана ниже.</p>
     </header>
 
     {{-- Бенто: народный рейтинг (бренд) + лидер объективного (чернила) --}}
@@ -26,11 +25,11 @@
                 <div>
                     @if ($reviewsCount)
                         <p class="font-display font-bold text-[56px] sm:text-[72px] leading-none tracking-[-.05em] tabular"><span x-data x-count="{{ $reviewsCount }}">{{ $reviewsCount }}</span></p>
-                        <p class="mt-2 text-white/80 max-w-sm">{{ plural($reviewsCount, 'отзыв', 'отзыва', 'отзывов') }} клиентов прошли модерацию. Оцените свой банк — это займёт две минуты.</p>
+                        <p class="mt-2 text-white/80 max-w-sm">{{ plural($reviewsCount, 'отзыв', 'отзыва', 'отзывов') }} клиентов прошли модерацию.</p>
                     @else
                         {{-- A36 · пока отзывов нет — приглашение вместо крупного «0» --}}
                         <p class="font-display font-bold text-4xl sm:text-5xl leading-[1.05] tracking-[-.03em]">Ваш отзыв<br>может стать первым</p>
-                        <p class="mt-3 text-white/80 max-w-sm">Народный рейтинг складывается из оценок клиентов. Расскажите о своём банке — это займёт две минуты.</p>
+                        <p class="mt-3 text-white/80 max-w-sm">Народный рейтинг складывается из оценок клиентов.</p>
                     @endif
                 </div>
                 <a href="{{ route('banks.index', ['sort' => 'people']) }}" class="btn bg-white text-[#0a0a0b] hover:opacity-90">Оценить банк @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>

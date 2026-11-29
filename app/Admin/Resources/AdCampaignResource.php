@@ -43,7 +43,7 @@ class AdCampaignResource extends Resource
 
     public function description(): ?string
     {
-        return 'Своя реклама без посредников: кто, когда, где и как часто. Объявления добавляются внутри кампании.';
+        return 'Объявления добавляются внутри кампании.';
     }
 
     public function query(): Builder

@@ -48,7 +48,7 @@ class CodeSnippetResource extends Resource
 
     public function description(): ?string
     {
-        return 'Метрики, теги и рекламные сети на всех страницах сайта (кроме админки). Для готовых сервисов достаточно идентификатора — код соберётся сам.';
+        return 'На всех страницах, кроме админки. Для готовых сервисов достаточно идентификатора.';
     }
 
     public function search(): array

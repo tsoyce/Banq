@@ -8,7 +8,6 @@
             <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><a href="{{ route('cards.index') }}" class="hover:text-[var(--text)]">Карты</a><span class="faint">/</span><span>Платёжные системы</span></nav>
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Платёжные <span class="text-grad">системы</span></h1>
-                <p class="muted mt-3 max-w-xl">Кто стоит за картой: охват, уровни от Classic до Infinite, привилегии каждого уровня и карты банков {{ country()?->genitive() }} в каждой системе.</p>
             </div>
         </div>
         <div class="card card-ink p-7 flex flex-col justify-between gap-4" data-reveal style="--d:.05s">

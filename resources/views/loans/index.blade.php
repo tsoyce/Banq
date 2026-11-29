@@ -21,7 +21,7 @@
             </nav>
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">{{ $kindTitle }} @if ($filters->audience){{ $filters->audience->forWhom() }} @endif<span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
-                <p class="muted mt-3">{{ $filters->kind() ? $filters->kind()->hint().'.' : ($isBiz ? 'Оборотные и инвестиционные кредиты, овердрафты, ипотека и авто для юрлиц и ИП.' : 'Наличными, ипотека, авто, рефинансирование и под залог.') }} Платёж и переплата считаются сразу под вашу сумму и срок; «Оценка Banq» — из данных, относительно рынка.</p>
+                @if ($filters->kind())<p class="muted mt-3">{{ $filters->kind()->hint() }}.</p>@endif
                 <nav class="aud-tabs mt-5" aria-label="Для кого">
                     @foreach (\App\Enums\CardAudience::cases() as $a)
                         <a href="{{ route('loans.index', array_filter(['audience' => $filters->audienceParam($a)])) }}" @class(['is-active' => $filters->audience === $a])
@@ -43,7 +43,7 @@
             @include('partials.catalog-soon', [
                 'class' => 'col-span-2 md:col-span-1',
                 'title' => 'Кредиты банков скоро будут здесь',
-                'text' => 'Собираем кредитные программы: ставки, ГЭСВ, суммы, сроки и требования — с честным расчётом платежа.',
+                'text' => 'Кредитные программы: ставки, ГЭСВ, суммы, сроки и расчёт платежа.',
                 'items' => [['percent', 'Ставка и ГЭСВ', 'номинальная и полная'], ['calc', 'Платёж', 'и переплата под вашу сумму'], ['home', 'Ипотека', 'и госпрограммы'], ['layers', 'Бизнесу', 'оборот, инвестиции, овердрафт']],
                 'links' => [['Вклады', route('deposits.index'), 'piggy'], ['Кредитные карты', route('cards.index', ['kind' => ['credit']]), 'card']],
             ])

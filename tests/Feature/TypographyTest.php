@@ -16,6 +16,6 @@ class TypographyTest extends TestCase
         config(['banq.typograph' => true]);
 
         $this->get('/deposits')->assertOk()->assertViewIs('deposits.index')
-            ->assertSee("ставки и\u{00A0}ГЭСВ по\u{00A0}всем", false);
+            ->assertSee("фильтров\u{00A0}— например, срок или\u{00A0}банк", false); // A191: подзаголовок каталога убран — проверяем пустое состояние
     }
 }

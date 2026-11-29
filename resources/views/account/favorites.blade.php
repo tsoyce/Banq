@@ -20,11 +20,11 @@
         @empty
             <div class="card empty" data-reveal>
                 <span class="icon-tile">@include('partials.icon', ['i' => 'heart'])</span>
-                <div><p class="font-semibold">Пока нет избранных вкладов</p><p class="text-sm muted mt-1">Нажмите сердце у вклада — здесь будет его текущая ставка.</p></div>
+                <div><p class="font-semibold">Пока нет избранных вкладов</p><p class="text-sm muted mt-1">Нажмите сердце у вклада.</p></div>
                 <a href="{{ route('deposits.index') }}" class="btn btn-primary">В каталог вкладов</a>
             </div>
         @endforelse
-        <p class="text-xs muted px-1">Ставки — лучшие действующие в {{ country()?->currency ?? 'национальной валюте' }}, по данным банков. Обновляются при каждом импорте.</p>
+        <p class="text-xs muted px-1">Ставки — лучшие действующие в {{ country()?->currency ?? 'национальной валюте' }}, по данным банков.</p>
     </section>
 
     {{-- A33 · Избранные карты --}}

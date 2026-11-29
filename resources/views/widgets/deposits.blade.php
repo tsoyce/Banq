@@ -7,7 +7,7 @@
 <section id="deposits" class="card w-card scroll-mt-32" data-reveal>
     @include('widgets._head', ['title' => $w['title'] ?: 'Вклады', 'icon' => 'piggy', 'href' => route('deposits.index'), 'more' => $narrow ? null : 'Все вклады'])
     @if ($top->isEmpty())
-        <p class="empty">Ставки по вкладам {{ country()?->genitive() }} появятся, как только будут загружены данные банков.</p>
+        <p class="empty">Ставок по вкладам пока нет.</p>
     @else
         @unless ($narrow)
             <div class="dep-leaders">

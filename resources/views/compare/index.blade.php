@@ -9,7 +9,7 @@
         <div class="flex flex-wrap items-end justify-between gap-6">
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Сравнение <span class="text-grad">всего</span></h1>
-                <p class="muted mt-2 max-w-2xl">Вклады, карты, пакеты услуг, банки и платёжные системы — до четырёх рядом. Отмечайте @include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4 inline -mt-0.5']) в каталогах: у каждого вида свой список, лучшее значение в каждой строке выделено.</p>
+                <p class="muted mt-2 max-w-2xl">Отмечайте @include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4 inline -mt-0.5']) в каталогах, до четырёх каждого вида.</p>
             </div>
             <p class="plate px-4 py-3 text-sm font-semibold tabular" x-show="$store.compareAll.count" x-cloak>Выбрано: <span x-text="$store.compareAll.count"></span></p>
         </div>
@@ -49,7 +49,6 @@
                 <div class="flex items-start justify-between gap-3"><span class="icon-tile">@include('partials.icon', ['i' => $icon])</span><span class="chip">скоро</span></div>
                 <div>
                     <h2 class="font-display font-bold text-2xl">{{ $label }}</h2>
-                    <p class="text-sm muted mt-1.5">Ставки, ГЭСВ, переплата, сроки и требования к заёмщику — появятся вместе с каталогом кредитов.</p>
                 </div>
             </article>
         @endforeach

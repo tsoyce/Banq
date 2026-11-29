@@ -26,7 +26,7 @@
                     <p class="muted mt-1">Попробуйте убрать часть фильтров — например, систему или банк.</p>
                 @else
                     <p class="font-display font-bold text-xl">Карты скоро появятся</p>
-                    <p class="muted mt-1">Мы оцифровываем карты банков {{ country()?->genitive() }}. Пока можно посмотреть <a class="underline underline-offset-4" href="{{ route('payment-systems.index') }}">платёжные системы и уровни карт</a>.</p>
+                    <p class="muted mt-1"><a class="underline underline-offset-4" href="{{ route('payment-systems.index') }}">Платёжные системы и уровни карт</a></p>
                 @endif
             </div>
             @if ($filters->activeCount())<a href="{{ route('cards.index') }}" class="btn btn-primary">Сбросить фильтры</a>@endif

@@ -118,7 +118,7 @@
                 <span class="icon-tile !w-16 !h-16 !rounded-2xl" style="background: var(--grad); color: #fff">@include('partials.icon', ['i' => $q !== '' ? 'search' : 'news', 'c' => 'w-7 h-7'])</span>
                 <div>
                     <h2 class="font-display font-bold text-2xl">{{ $q !== '' ? 'Ничего не нашлось' : 'Первые материалы уже в работе' }}</h2>
-                    <p class="muted mt-2 max-w-md mx-auto">{{ $q !== '' ? 'Попробуйте другое слово — например, название банка или продукта.' : 'Здесь будут новости рынка, разборы вкладов и карт, аналитика ставок и честные обзоры. Подпишитесь на RSS, чтобы не пропустить.' }}</p>
+                    <p class="muted mt-2 max-w-md mx-auto">{{ $q !== '' ? 'Попробуйте название банка или продукта.' : 'Подпишитесь на RSS.' }}</p>
                 </div>
                 <div class="flex flex-wrap justify-center gap-2">
                     @if ($q !== '' || $category || $tag || $kind || $section)<a href="{{ route('blog.index') }}" class="btn btn-primary">Весь журнал</a>@endif
