@@ -90,7 +90,7 @@ class AdminLookupTest extends TestCase
     /** A243 · Рег. номер ищется в GLEIF: юр. название из капса, SWIFT без XXX, номер любой страны. */
     public function test_bank_by_registry_number_in_gleif(): void
     {
-        Http::fake(['api.gleif.org/*' => Http::response(['data' => [['attributes' => [
+        Http::fake(['api.gleif.org/*' => fn ($req) => ! str_contains($req->url(), '980640000093') ? Http::response(['data' => []]) : Http::response(['data' => [['attributes' => [
             'lei' => '253400SLU3Z4KE4LLA03', 'bic' => ['KCJBKZKXXXX'],
             'entity' => ['legalName' => ['name' => 'АКЦИОНЕРНОЕ ОБЩЕСТВО "БАНК ЦЕНТРКРЕДИТ"', 'language' => 'kk'], 'otherNames' => [],
                 'registeredAs' => '980640000093', 'jurisdiction' => 'KZ', 'status' => 'ACTIVE',
@@ -102,7 +102,6 @@ class AdminLookupTest extends TestCase
             ->assertJsonPath('values.swift', 'KCJBKZKX')->assertJsonPath('message', fn ($m) => str_contains($m, 'Almaty'));
         Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'filter[entity.registeredAs]=980640000093'));
 
-        Http::fake(['api.gleif.org/*' => Http::response(['data' => []])]);
         $this->actingAs($admin)->postJson('/admin/banks/lookup/bin', ['value' => '1027700132195'])->assertOk()
             ->assertJsonPath('message', fn ($m) => str_contains($m, 'нет организации'));
         $this->actingAs($admin)->postJson('/admin/banks/lookup/site', ['value' => ''])->assertStatus(422);
