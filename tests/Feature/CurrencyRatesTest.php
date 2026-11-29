@@ -150,12 +150,12 @@ class CurrencyRatesTest extends TestCase
             ->assertSee('Национальный Банк Казахстана')
             ->assertSee('ticker-tag', false)
             ->assertSee('НБРК · 27 ноя', false)
-            ->assertDontSee('Скоро здесь побегут ставки банков');
+            ->assertDontSee('Скоро здесь побегут курсы валют и ставки банков');
     }
 
     public function test_ticker_falls_back_and_follows_settings(): void
     {
-        $this->get('/')->assertOk()->assertSee('Скоро здесь побегут ставки банков');
+        $this->get('/')->assertOk()->assertSee('Скоро здесь побегут курсы валют и ставки банков');
 
         app(Settings::class)->set(['ticker.sources' => ['text'], 'ticker.text' => "Первое объявление\nВторое объявление"]);
         $this->get('/')->assertSee('Первое объявление')->assertSee('Второе объявление');

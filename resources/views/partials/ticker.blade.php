@@ -23,6 +23,6 @@
             @endforeach
         </div>
     @else
-        <div class="ticker-track mono text-[12px] !animate-none"><span class="text-white/60">Скоро здесь побегут ставки банков — данные уже загружаются</span></div>
+        <div class="ticker-track mono text-[12px] !animate-none"><span class="text-white/60">Скоро здесь побегут курсы валют и ставки банков</span></div>
     @endif
 </div>
