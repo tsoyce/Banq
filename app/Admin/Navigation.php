@@ -113,6 +113,8 @@ class Navigation
                 ['resource' => 'comments', 'badge' => fn () => Comment::where('status', 'pending')->count(), 'keywords' => 'модерация'],
                 ['route' => 'admin.reviews.index', 'match' => 'admin.reviews.*', 'label' => 'Отзывы', 'icon' => 'quote', 'roles' => $both,
                     'badge' => fn () => Review::pending()->count(), 'keywords' => 'модерация народный рейтинг'],
+                ['resource' => 'news', 'badge' => fn () => \App\Models\NewsItem::pending()->count(), 'keywords' => 'новости рынка rss агрегатор модерация'], // A101
+                ['resource' => 'news-sources', 'keywords' => 'rss atom лента сми пресс-релизы нацбанк'],
                 ['route' => 'admin.widgets.index', 'match' => 'admin.widgets.*', 'label' => 'Виджеты', 'icon' => 'grid', 'roles' => $both,
                     'keywords' => 'меню главная сайдбар блоки порядок'],
             ]],
@@ -134,6 +136,9 @@ class Navigation
                 ['route' => 'admin.exchange.grid.index', 'match' => ['admin.exchange.grid', 'admin.exchange.grid.*'], 'label' => 'Таблица', 'icon' => 'grid', 'roles' => $both, 'keywords' => 'excel сетка'],
                 ['route' => 'admin.import.index', 'match' => 'admin.import.*', 'label' => 'Матрица ставок', 'icon' => 'upload', 'roles' => $both, 'keywords' => 'excel xlsx депозиты'],
                 ['route' => 'admin.exchange.tokens', 'label' => 'Токены API', 'icon' => 'key', 'roles' => $both, 'keywords' => 'агент api ключи'],
+                ['route' => 'admin.harvest.index', 'match' => 'admin.harvest.*', 'label' => 'Сбор данных', 'icon' => 'download', 'roles' => $both, // A104
+                    'badge' => fn () => \App\Models\Harvest::pending()->count(), 'keywords' => 'парсер сборщик карты пакеты тарифы проверка'],
+                ['resource' => 'harvest-sources', 'keywords' => 'парсер сайты банков таблица'],
                 ['route' => 'admin.currency.index', 'match' => 'admin.currency.*', 'label' => 'Курсы валют', 'icon' => 'coins', 'roles' => $both, 'keywords' => 'нацбанк usd eur'],
                 ['route' => 'admin.flags.index', 'match' => 'admin.flags.*', 'label' => 'Флаги', 'icon' => 'globe', 'roles' => $both, 'keywords' => 'страны значки'],
                 ['route' => 'admin.wordpress.index', 'match' => 'admin.wordpress.*', 'label' => 'Перенос с WordPress', 'icon' => 'download', 'roles' => $admin, 'keywords' => 'wp tsoy.in миграция картинки'],

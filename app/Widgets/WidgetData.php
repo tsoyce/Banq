@@ -72,6 +72,17 @@ class WidgetData
         return ['posts' => $this->posts(max(1, min(20, (int) ($s['count'] ?? 8))), fn ($q) => $q->when($kind, fn ($x) => $x->where('kind', $kind)))];
     }
 
+    /** A102 · Новости рынка из внешних источников (пустой список — виджет не показывается). */
+    private function typeMarketNews(array $s): array
+    {
+        app(\App\Services\News\NewsCollector::class)->ensureFresh();
+        $cat = $s['category'] ?? '';
+
+        return ['items' => \App\Models\NewsItem::query()->feed()->with('banks')
+            ->when($cat, fn ($q) => $q->whereHas('source', fn ($x) => $x->where('category', $cat)))
+            ->limit(max(1, min(20, (int) ($s['count'] ?? 8))))->get()];
+    }
+
     private function typeTrending(array $s): array
     {
         $days = max(1, (int) ($s['days'] ?? 30));

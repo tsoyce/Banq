@@ -93,6 +93,9 @@ app/
 ├─ Models/Widget · Http/Controllers/Admin/WidgetController  A60 A63 админка → Контент → Виджеты: зона целиком (порядок = порядок строк), сброс к набору по умолчанию; 403 сотруднику с ограничением по странам
 ├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,pulse,news,trending,journal,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
 ├─ Support/Founder ................. A55 основатель (settings author.user_id, иначе первый админ): user(), is(), urlFor() — подпись автора ведёт на /author
+├─ Services/Crawl/ Fetcher (A100: вежливый загрузчик — свой UA, robots.txt (RobotsTxt, кеш сутки), Crawl-delay/пауза на сайт, ETag/Last-Modified, лимит размера, запрет внутренних адресов), FetchResult, CrawlBlocked
+├─ Services/News/ NewsCollector (A100: run/preview/runDue/ensureFresh → defer/prune/toDraft), FeedParser (RSS 2.0, RDF, Atom, JSON Feed, HTML по CSS-селекторам; русские даты), EntityLinker (банки страны и МПС по названию/алиасам/коду)
+├─ Services/Harvest/ HarvestManager (A103: run/collect/queue → dry-run → harvests, apply через DataExchange source=parser, reject, parseWithMeta, dataFiles), TableExtractor (HTML-таблица → строки сущности)
 ├─ Services/Social/SocialStats ...... A55 соцсети: NETWORKS (подпись, цвет, способ счёта), profiles() (число API → ручное), refresh() (YouTube API, t.me / Bot API, VK API, GitHub), ensureFresh() (defer, 12 ч), compact(), handle()
 ├─ Http/Controllers/AuthorController  A55 /author: профиль, соцсети, публикации автора (X-Partial: posts, ?c=рубрика), поддержка
 ├─ Http/Controllers/Admin/AuthorController  A55 /admin/author: автор, соцсети (порядок, ручные числа, видимость), ключи API (не отдаются в HTML), донаты; refresh
@@ -283,6 +286,11 @@ HTTP запрос
 | `ad_creatives` (A51) | campaign_id (cascade), type native/image/html, name, title, body, cta, image, image_mobile, alt, url, sponsor, disclosure, html, weight, is_active, impressions, clicks | Реклама → Объявления | ads/slot |
 | `ad_stats` (A51) | date, campaign_id, creative_id, slot, impressions, clicks; unique(date, creative_id, slot) | AdServer::record (POST /ads/e, /ads/c) | /admin/ads, кампания, место |
 | `comments` (A37) | post_id, user_id, parent_id (один уровень ответов), body, status approved/pending/hidden, ip | BlogController::comment, админка | статья, модерация |
+| `news_sources` (A100) | country_id?, bank_id? (пресс-центр банка), name, kind rss/html, category regulator/bank/media/exchange/other, url, site_url, language, config json (html: item/title/link/date/summary/image), include_words, exclude_words, is_active, auto_publish, respect_robots, interval_minutes, max_age_days, terms_note, etag, last_modified, last_fetched_at, last_status ok/not_modified/error/blocked, last_error, last_new, fails, sort | админка → Контент → Источники новостей; миграция A105 (4 ленты KZ) | NewsCollector |
+| `news_items` (A100) | news_source_id, country_id?, guid_hash (unique с источником), title_hash (склейка между источниками за 3 дня), url, title, summary (≤360, без HTML), image_url, author, published_at, status pending/published/rejected, is_pinned, moderated_by/at, post_id (черновик в журнале), clicks | NewsCollector, админка → Новости рынка | виджет market_news, /news, «Новости банка», МПС |
+| `news_item_links` (A100) | news_item_id, linkable_type (morph map: bank, payment_system…), linkable_id, is_auto | EntityLinker, NewsItemResource | NewsItem::about() |
+| `harvest_sources` (A103) | country_id?, bank_id?, name, kind bundle/table/file, url (адрес или путь в database/data), entity (для table), config json (selector, columns, constants, percent, skip_empty, format), frequency manual/daily/weekly, is_active, respect_robots, terms_note, last_run_at, last_status, last_error | админка → Данные → Источники данных | HarvestManager::run (cron `banq:harvest`, кнопка) |
+| `harvests` (A103) | harvest_source_id?, country_id?, title, status pending/applied/rejected/failed, bundle (JSON пакета обмена), bundle_hash, report json (dry-run: totals, stats, rows с изменениями ≤800), source_urls json, note, reviewed_by/at, import_id | HarvestManager::queue, `banq:harvest --file`, админка (загрузка) | админка → Данные → Сбор данных |
 | `widgets` (A60) | area (header/sidebar/home_top/home_main/home_aside), type, title?, settings json (поля вида), sort, is_active, country_id? (пусто — все страны) | WidgetController (сохраняет зону целиком) | WidgetRegistry::for — нет строк в зоне → набор по умолчанию |
 
 ## 4. Переменные окружения (.env)
@@ -301,6 +309,8 @@ HTTP запрос
 | `BANQ_FX_AUTO_REFRESH` | .env (A40) | `true` — обновлять курсы при первом заходе за день; в тестах `false` |
 | `BANQ_SOCIAL_AUTO_REFRESH` | .env (A55) | `true` — счётчики соцсетей старше 12 ч обновляются после ответа посетителю; в тестах `false` |
 | `BANQ_YOUTUBE_API_KEY`, `BANQ_TELEGRAM_BOT_TOKEN`, `BANQ_VK_SERVICE_TOKEN` | .env (A55), необязательно | пусто; ключи из админки («Автор и соцсети») важнее |
+| `BANQ_CRAWL_UA`, `BANQ_CRAWL_DELAY` | .env (A100), необязательно | `BanqBot/1.0 (+APP_URL/bot)`, 1.5 с между запросами к одному сайту |
+| `BANQ_NEWS_AUTO_REFRESH` | .env (A100) | `true` — без cron «созревшие» источники новостей собираются после ответа посетителю (не чаще 15 мин, 4 за раз); в тестах не срабатывает |
 | `PHP_BIN`, `COMPOSER_BIN`, `ARTISAN_CACHE`, `DEPLOY_SKIP_PULL` | окружение при запуске `deploy.sh` (не .env) | автопоиск PHP; `ARTISAN_CACHE=0` (A19); `DEPLOY_SKIP_PULL=0` (A35: автодеплой сам ставит коммит) |
 
 ## 5. Настройки сайта (таблица settings)
@@ -350,6 +360,12 @@ HTTP запрос
 | POST, PUT, DELETE | `/comparisons`, `/comparisons/{comparison}` | comparisons.* | вошедшие, только свои (A28) |
 | GET/POST | `/install`, `/install/database`, `/install/database/test`, `/install/site` | install.* | только до установки |
 | GET/POST | `/login`, POST `/logout` | login, logout | гости / вошедшие |
+| GET | `/news` | news.index | все (A102); `type` (категория источника), `bank` (slug) |
+| GET | `/news/go/{item}` | news.go | все; только опубликованные, счётчик переходов, редирект на оригинал; throttle 120/мин |
+| GET | `/bot` | bot | все (A100): страница о сборщике BanqBot (ссылка в User-Agent) |
+| CRUD | `/admin/news`, `/admin/news-sources`, `/admin/harvest-sources` | admin.resource.* | admin, editor (A101, A104) |
+| POST | `/admin/news-sources/{source}/run`, `/preview` · `/admin/news/{item}/moderate`, `/draft` | admin.news.* | admin, editor; страна сотрудника (A101) |
+| GET/POST | `/admin/harvest`, `/admin/harvest/{id}`, `/{id}/apply`, `/{id}/reject`, `/sources/{source}/run`, `/upload` | admin.harvest.* | admin, editor; страна сотрудника (A104) |
 | GET | `/admin` | admin.dashboard | admin, editor |
 | GET/PUT | `/admin/settings` | admin.settings.* | admin, editor |
 | GET/POST | `/admin/import`, `/admin/import/preview` | admin.import.* | admin, editor |
@@ -500,3 +516,13 @@ HTTP запрос
 - **Новый вид продукта** (кредиты, страховки…): класс `App\Services\Compare\Types\XxxCompare extends CompareType` (key, label, genitive, forms, icon, store, storageKey, catalogUrl, hint, items, head, rows, note) + строка в `CompareRegistry::TYPES` (убрать из `SOON`) + строка в `COMPARE_TYPES` (resources/js/app.js) + `@include('partials.compare-toggle', ['type' => 'xxx', 'item' => $m])` в каталоге. Страница, вкладка, плитка раздела, сохранение в кабинет, панель внизу — общие.
 - Строки `rows()`: `['group' => 'Подзаголовок']` или `['label', 'value' => fn, 'num' => fn → ?float, 'dir' => 'max'|'min', 'big' => bool, 'small' => bool, 'href' => fn]`. Лучшее выделяется, если числа различаются и на экране значения не совпадают; «Только различия» прячет строки с одинаковым текстом.
 - Сравниваются продукты одного вида; у каждого вида свой список до `limit()` (4).
+
+## 14. Новости рынка и сбор данных — A100–A105
+
+- **Новый источник новостей:** админка → Контент → Источники новостей (лента RSS/Atom/JSON Feed — вид сам; страница без ленты — вид «HTML», селекторы `item`, `title`, `link` «a@href», `date`, `summary`, `image`). Общим СМИ — «Только со словами», иначе в модерацию пойдёт всё подряд. «Публиковать без проверки» — только регулятору и самим банкам.
+- **Как собирается:** cron `banq:news-fetch` каждые 10 мин → источники, у которых прошёл интервал (после ошибок — реже, до ×16) → `Fetcher` (robots.txt, пауза, ETag) → `FeedParser` → фильтр слов и возраста → без повторов → `EntityLinker` → `news_items`. Без cron — `NewsCollector::ensureFresh()` с главной и /news. Чистка старых непроверенных — `banq:news-fetch --prune` (ежедневно).
+- **Права сайтов:** храним и показываем только заголовок, анонс ≤360 знаков, дату и ссылку на оригинал (через `/news/go`, nofollow). Полный текст — только своими словами через «В журнал» (черновик с `source_name/source_url`). Условия сайта — поле `terms_note` источника.
+- **Сбор данных продуктов:** источник (админка → Данные → Источники данных) или пакет (`php artisan banq:harvest --file=… --country=KZ`, загрузка в «Сбор данных») → `HarvestManager::queue` делает dry-run движка обмена → в очередь, только если есть изменения → человек смотрит «было → стало» → «Применить» (импорт `source=parser`, история в `imports`). Ставки закрываются, не перезаписываются (движок обмена).
+- **Пакеты в репозитории** — `database/data/{страна}/*.json` в формате обмена + служебные `_sources` (адреса первоисточников), `_checked` (дата сверки), `_note`. Источник вида «file» с путём внутри `database/data`.
+- **Новый вид сборщика** (например, PDF-тарифы): ветка в `HarvestManager::collect()` по `kind` + вариант в `HarvestSource::KINDS`; выход — пакет обмена.
+
