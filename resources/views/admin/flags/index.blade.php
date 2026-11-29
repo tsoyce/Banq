@@ -7,7 +7,7 @@
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="font-display font-bold text-3xl">Флаги</h1>
-            <p class="muted mt-1 max-w-2xl">Флаги стран и валют на сайте — SVG из встроенной библиотеки ({{ count(\App\Support\Flags::NAMES) }} шт., лежат на нашем сервере). Любой можно заменить своим или добавить новый код: регион, организацию, старый вариант флага.</p>
+            <p class="muted mt-1 max-w-2xl">SVG из встроенной библиотеки ({{ count(\App\Support\Flags::NAMES) }} шт., лежат на нашем сервере). Любой можно заменить своим или добавить новый код: регион, организацию, старый вариант флага.</p>
         </div>
     </div>
 

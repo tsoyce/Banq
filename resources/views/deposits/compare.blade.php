@@ -14,7 +14,6 @@
         <div>
             <nav class="text-sm muted flex items-center gap-2 mb-5"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><a href="{{ route('compare.index') }}" class="hover:text-[var(--text)]">Сравнение</a><span class="faint">/</span><span>Вклады</span></nav>{{-- A53 --}}
             <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Сравнение <span class="text-grad">вкладов</span></h1>
-            <p class="muted mt-2">До {{ $limit }} вкладов рядом. Лучшее значение в каждой строке выделено.</p>
         </div>
         @if ($columns->isNotEmpty())
             <div class="plate p-2 flex flex-wrap items-center gap-2 text-[15px]">

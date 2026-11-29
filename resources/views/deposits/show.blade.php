@@ -102,7 +102,7 @@
                     <p class="px-3 pb-6 muted">Действующих ставок нет.</p>
                 @endforelse
                 @if (collect($matrix)->every(fn ($m) => $m['terms'] === [null]))
-                    <p class="text-xs faint px-3 pt-3">Банк не разделяет ставку по срокам — в источнике указана одна ставка.</p>
+                    <p class="text-xs faint px-3 pt-3">Одна ставка на все сроки.</p>
                 @endif
             </section>
 
@@ -135,7 +135,7 @@
                 @else
                     <div class="plate p-6 text-center">
                         <p class="font-semibold">Ставка не менялась @if ($best)с {{ $best->valid_from->translatedFormat('j F Y') }}@endif</p>
-                        <p class="text-sm muted mt-1">График появится после первого изменения — мы храним все прошлые ставки.</p>
+                        <p class="text-sm muted mt-1">График появится после первого изменения ставки.</p>
                     </div>
                 @endif
             </section>

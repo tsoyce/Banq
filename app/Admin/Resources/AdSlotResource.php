@@ -42,7 +42,7 @@ class AdSlotResource extends Resource
 
     public function description(): ?string
     {
-        return 'Где на сайте может стоять реклама. Пропорции резервируют место заранее — страница не «прыгает», когда объявление загрузится.';
+        return 'Пропорции резервируют место, страница не сдвигается.';
     }
 
     public function search(): array

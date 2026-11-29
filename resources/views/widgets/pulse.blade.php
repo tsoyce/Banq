@@ -11,7 +11,6 @@
     <span class="icon-tile">@include('partials.icon', ['i' => 'chart'])</span>
     <div class="min-w-0">
         <p class="font-display font-bold text-xl">Каталог банков {{ country()?->genitive() }} собирается</p>
-        <p class="muted text-sm mt-1">Ставки, карты и курсы появятся здесь, как только данные будут загружены. Пока — новости и обзоры в журнале.</p>
     </div>
     <a href="{{ route('blog.index') }}" class="btn btn-ghost shrink-0">Журнал @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
 </section>

@@ -26,7 +26,6 @@
                     <p class="muted mt-1">{{ $filters->explicitCalc() ? 'Под эту сумму и срок программ нет — попробуйте изменить их или убрать часть фильтров.' : 'Попробуйте убрать часть фильтров — например, банк или «без залога».' }}</p>
                 @else
                     <p class="font-display font-bold text-xl">Кредиты скоро появятся</p>
-                    <p class="muted mt-1">Мы оцифровываем кредитные программы банков {{ country()?->genitive() }}.</p>
                 @endif
             </div>
             @if ($filters->activeCount())<a href="{{ route('loans.index', array_filter(['audience' => $filters->audienceParam()])) }}" class="btn btn-primary">Сбросить фильтры</a>@endif

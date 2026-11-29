@@ -306,6 +306,16 @@
     .has-lightbox img[data-lb]:hover { filter: brightness(1.04) saturate(1.05); }
     .embed-video { position: relative; aspect-ratio: 16 / 9; max-width: none; border-radius: var(--radius-sm); overflow: hidden; background: #000; }
     .embed-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    /* A217 · заглушка видео до нажатия: ни одного запроса к YouTube */
+    .yt-facade { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.75rem; width: 100%; border: 0; cursor: pointer; color: #fff;
+        background: radial-gradient(120% 90% at 15% 10%, rgb(143 79 232 / .55), transparent 60%), radial-gradient(110% 90% at 90% 100%, rgb(34 211 238 / .45), transparent 60%), #0b0b10; }
+    .yt-play { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 999px; background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25);
+        backdrop-filter: blur(8px); transition: transform 0.3s var(--ease-out), background 0.3s; }
+    .yt-play svg { margin-left: 3px; }
+    .yt-facade:hover .yt-play, .yt-facade:focus-visible .yt-play { transform: scale(1.08); background: rgb(255 255 255 / .22); }
+    .yt-label { font-size: 0.875rem; font-weight: 600; opacity: 0.85; }
+    .yt-link { position: absolute; right: 0.75rem; bottom: 0.6rem; font-size: 0.75rem; color: rgb(255 255 255 / .7); text-decoration: none; }
+    .yt-link:hover { color: #fff; }
     .post-audio { display: grid; gap: 0.4rem; }
     .post-audio audio { width: 100%; }
     .post-audio figcaption { text-align: left; }

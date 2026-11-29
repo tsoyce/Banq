@@ -103,7 +103,7 @@
             @if ($posts->isEmpty())
                 <div class="card empty">
                     <span class="icon-tile">@include('partials.icon', ['i' => 'news'])</span>
-                    <p class="muted">Публикаций пока нет — первые материалы уже в работе.</p>
+                    <p class="muted">Публикаций пока нет.</p>
                 </div>
             @else
                 <div x-data="loadMore('{{ $posts->nextPageUrl() }}')">

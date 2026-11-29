@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="font-display font-bold text-3xl">Курсы валют</h1>
-        <p class="muted mt-1">Официальные курсы центробанков. Обновляются сами: каждый час по расписанию и при первом заходе за день, если курса на сегодня ещё нет.</p>
+        <p class="muted mt-1">Обновляются каждый час по расписанию и при первом заходе за день, если курса на сегодня ещё нет.</p>
     </div>
 </div>
 @error('sync')<p class="error mt-4">{{ $message }}</p>@enderror

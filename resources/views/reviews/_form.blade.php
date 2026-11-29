@@ -27,7 +27,7 @@
     @guest
         <div class="plate p-5 space-y-3 text-center">
             <span class="icon-tile mx-auto !bg-[var(--card)]">@include('partials.icon', ['i' => 'user'])</span>
-            <p class="text-sm">Чтобы оставить отзыв и голосовать «полезно», войдите — это защищает рейтинг от накруток.</p>
+            <p class="text-sm">Войдите, чтобы оставить отзыв и голосовать «полезно».</p>
             <div class="flex gap-2 justify-center">
                 <a href="{{ route('register') }}" class="btn btn-primary">Регистрация</a>
                 <a href="{{ route('login', ['to' => parse_url(ReviewTargets::url($target), PHP_URL_PATH).'#review-form']) }}" class="btn btn-ghost">Войти</a>

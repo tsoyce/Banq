@@ -16,7 +16,7 @@
 <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="font-display font-bold text-3xl">Отзывы</h1>
-        <p class="muted text-sm mt-1 max-w-2xl">Народный рейтинг: отзывы о банках, вкладах, картах, пакетах и платёжных системах. Метки — подсказки автоматики, решение за вами.</p>
+        <p class="muted text-sm mt-1 max-w-2xl">Метки — подсказки автоматики, решение за вами.</p>
     </div>
     <nav class="seg">
         @foreach (RC::TABS as $key => $label)

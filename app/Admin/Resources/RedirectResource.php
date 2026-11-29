@@ -37,7 +37,7 @@ class RedirectResource extends Resource
 
     public function description(): ?string
     {
-        return 'Старый адрес → новый (301 — навсегда). Срабатывает, только если по старому адресу на сайте ничего нет.';
+        return '301. Срабатывает, только если по старому адресу ничего нет.';
     }
 
     public function search(): array

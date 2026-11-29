@@ -13,7 +13,6 @@
     <header class="px-1 pt-1 space-y-3" data-reveal>
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><a href="{{ route('ratings') }}" class="hover:text-[var(--text)]">Рейтинги</a><span class="faint">/</span><span>Народный</span></nav>
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Народный рейтинг: <span class="text-grad">{{ mb_strtolower($meta['label']) }}</span></h1>
-        <p class="muted max-w-2xl">Оценки клиентов{{ country() ? ' '.country()->locative() : '' }} — после проверки модератором. Пока отзывов мало, оценка тянется к средней по рынку, поэтому один восторженный отзыв не делает лидера.</p>
     </header>
 
     <nav class="rv-filter px-1" aria-label="Что оценивают">
@@ -46,7 +45,6 @@
                 <div class="text-center py-14">
                     <span class="icon-tile mx-auto">@include('partials.icon', ['i' => 'star'])</span>
                     <p class="font-semibold mt-3">Оценок пока нет</p>
-                    <p class="text-sm muted mt-1 max-w-sm mx-auto">Откройте страницу продукта и расскажите о своём опыте — ваш отзыв может стать первым.</p>
                 </div>
             @endforelse
         </section>

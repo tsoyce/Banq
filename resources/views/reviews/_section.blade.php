@@ -40,7 +40,6 @@
             <div class="text-center py-10">
                 <span class="icon-tile mx-auto">@include('partials.icon', ['i' => 'star'])</span>
                 <p class="font-semibold mt-3">Отзывов пока нет</p>
-                <p class="text-sm muted mt-1">Расскажите о своём опыте — это поможет другим сделать выбор.</p>
                 <a href="#review-form" class="btn btn-ghost mt-4">Написать первый отзыв</a>
             </div>
         @endforelse
