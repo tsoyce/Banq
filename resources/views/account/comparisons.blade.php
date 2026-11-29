@@ -8,7 +8,7 @@
     @if ($comparisons->isEmpty())
         <section class="card empty" data-reveal>
             <span class="icon-tile">@include('partials.icon', ['i' => 'scale'])</span>
-            <div><p class="font-semibold">Сохранённых сравнений нет</p><p class="text-sm muted mt-1">Соберите до 4 вкладов, карт, пакетов, банков или платёжных систем и на странице сравнения нажмите «Сохранить» — подборка останется здесь.</p></div>
+            <div><p class="font-semibold">Сохранённых сравнений нет</p><p class="text-sm muted mt-1">На странице сравнения нажмите «Сохранить».</p></div>
             <a href="{{ route('compare.index') }}" class="btn btn-primary">К сравнению</a>
         </section>
     @else

@@ -12,7 +12,7 @@
             <span class="text-sm tabular text-right">{{ $fmt($cr->impressions) }}<span class="block text-xs faint">{{ $cr->clicks }} кликов</span></span>
         </a>
     @empty
-        <p class="text-sm muted">Пока пусто — без объявлений кампания ничего не показывает.</p>
+        <p class="text-sm muted">Объявлений нет, кампания ничего не показывает.</p>
     @endforelse
 </div>
 <div class="card p-6">

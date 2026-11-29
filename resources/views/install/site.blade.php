@@ -2,7 +2,7 @@
 
 @section('content')
 <h1 class="font-display font-bold text-3xl">Сайт и администратор</h1>
-<p class="muted mt-3">База подключена, таблицы созданы. Осталось назвать портал и завести главный аккаунт. Всё это потом меняется в админке.</p>
+<p class="muted mt-3">База подключена. Осталось назвать портал и создать администратора.</p>
 
 <form method="POST" action="{{ route('install.finish') }}" class="mt-8 grid sm:grid-cols-2 gap-4">
     @csrf

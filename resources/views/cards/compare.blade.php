@@ -35,7 +35,6 @@
     <section class="card p-7" data-reveal>
         <nav class="text-sm muted flex items-center gap-2 mb-5"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><a href="{{ route('compare.index') }}" class="hover:text-[var(--text)]">Сравнение</a><span class="faint">/</span><span>Карты</span></nav>{{-- A53 --}}
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Сравнение <span class="text-grad">карт</span></h1>
-        <p class="muted mt-2">До {{ $limit }} карт рядом — дебетовые и кредитные вместе. Лучшее значение в каждой строке выделено.</p>
         <div class="mt-6">@include('compare._tabs', ['active' => 'cards'])</div>{{-- A53 · вкладки видов сравнения --}}
     </section>
 
@@ -91,7 +90,7 @@
                 </tbody>
             </table>
         </section>
-        <p class="text-xs faint px-1">Условия — из опубликованных тарифов банков. «Оценка Banq» и рейтинги банков пересчитываются при обновлении данных.</p>
+        <p class="text-xs faint px-1">По опубликованным тарифам банков.</p>
     @endif
 </div>
 @endsection

@@ -8,7 +8,6 @@
     @include('partials.logo')
     <div>
         <h1 class="font-display font-bold text-2xl">Регистрация</h1>
-        <p class="text-sm muted mt-1">Чтобы оценивать банки и писать отзывы.</p>
     </div>
     <label class="field"><span>Имя</span><input name="name" class="input" value="{{ old('name') }}" required autofocus maxlength="60" autocomplete="nickname">
         <small class="text-xs faint">Его увидят рядом с отзывом</small></label>

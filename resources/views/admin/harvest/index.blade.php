@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="font-display font-bold text-3xl">Сбор данных</h1>
-        <p class="muted mt-1 max-w-3xl">Карты, пакеты, вклады и ставки, собранные с сайтов банков и из пакетов данных. В каталог попадает только то, что вы проверили и применили. Ставки не перезаписываются — новая закрывает старую.</p>
+        <p class="muted mt-1 max-w-3xl">В каталог попадает только проверенное и применённое. Ставки не перезаписываются — новая закрывает старую.</p>
     </div>
     <a href="{{ route('admin.resource.index', 'harvest-sources') }}" class="btn btn-ghost">@include('partials.icon', ['i' => 'download', 'c' => 'w-4 h-4']) Источники · {{ $sources->count() }}</a>
 </div>

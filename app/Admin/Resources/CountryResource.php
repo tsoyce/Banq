@@ -42,7 +42,7 @@ class CountryResource extends Resource
 
     public function description(): ?string
     {
-        return 'Всё национальное — здесь: валюта, регулятор, система гарантирования вкладов. Банки привязаны к стране.';
+        return 'Валюта, регулятор, гарантирование вкладов.';
     }
 
     public function exchangeEntity(): ?string

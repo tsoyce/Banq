@@ -44,7 +44,7 @@ class PageResource extends PostResource
 
     public function description(): ?string
     {
-        return '«О проекте», «Контакты», «Оферта» — постоянные страницы по адресу /адрес. В ленту журнала не попадают, если не включить.';
+        return 'Адрес — /адрес. В ленту журнала не попадают, если не включить.';
     }
 
     public function exchangeEntity(): ?string
