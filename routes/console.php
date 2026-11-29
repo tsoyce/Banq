@@ -73,6 +73,12 @@ Artisan::command('banq:news-fetch {--source= : id источника} {--force :
             : $this->info("{$name}: новых {$r['new']}, уже были {$r['seen']}, отфильтровано {$r['filtered']}, старых {$r['old']}, повторов {$r['duplicates']}".($r['status'] === 'not_modified' ? ' (не менялась)' : ''));
     }
 })->purpose('Собрать новости рынка из источников (RSS/Atom/JSON Feed/HTML)');
+// A230 · Пересмотреть собранное без решения модератора по правилам темы и спорности
+Artisan::command('banq:news-retriage', function (App\Services\News\NewsTriage $t) {
+    $r = $t->retriage();
+    $this->info("На сайт: {$r['published']}, на проверку: {$r['review']}, не по теме: {$r['rejected']}");
+})->purpose('Пересмотреть новости рынка по теме и спорности');
+
 Schedule::command('banq:news-fetch')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('banq:news-fetch --prune')->dailyAt('04:40');
 

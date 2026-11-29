@@ -48,7 +48,7 @@
             @foreach ($runs as $r)
                 <li class="py-2 flex flex-wrap gap-x-3"><b>{{ $r['name'] }}</b>
                     @if ($r['error'])<span class="error">{{ $r['status'] === 'blocked' ? 'сайт запретил обход' : 'ошибка' }}: {{ $r['error'] }}</span>
-                    @else<span class="muted">новых {{ $r['new'] }} · уже были {{ $r['seen'] }} · не прошли фильтр {{ $r['filtered'] }} · старые {{ $r['old'] }} · повторы {{ $r['duplicates'] }}</span>@endif
+                    @else<span class="muted">новых {{ $r['new'] }}@isset($r['published']) (на сайт {{ $r['published'] }}, на проверку {{ $r['review'] }})@endisset · не по теме {{ $r['off_topic'] ?? 0 }} · уже были {{ $r['seen'] }} · не прошли фильтр {{ $r['filtered'] }} · старые {{ $r['old'] }} · повторы {{ $r['duplicates'] }}</span>@endif
                 </li>
             @endforeach
         </ul>

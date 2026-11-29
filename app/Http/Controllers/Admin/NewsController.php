@@ -48,7 +48,8 @@ class NewsController extends Controller
         }
 
         return back()->with('status', 'Источник отвечает: найдено '.count($items).' новостей (показаны ниже)')->with('news_preview', array_map(
-            fn ($i) => ['title' => $i['title'], 'url' => $i['url'], 'date' => $i['published_at']?->toDateTimeString(), 'passes' => $i['passes'], 'summary' => $i['summary'], 'links' => $i['banks']], $items));
+            fn ($i) => ['title' => $i['title'], 'url' => $i['url'], 'date' => $i['published_at']?->toDateTimeString(), 'passes' => $i['passes'], 'summary' => $i['summary'], 'links' => $i['banks'],
+                'verdict' => $i['verdict'], 'topic' => $i['topic'], 'flags' => \App\Services\News\NewsTriage::flagLabels($i['flags'])], $items)); // A232
     }
 
     public function moderate(Request $request, NewsItem $item): RedirectResponse

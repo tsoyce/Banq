@@ -44,7 +44,7 @@ class NewsItemResource extends Resource
 
     public function description(): ?string
     {
-        return '«На сайт» — в «Новости рынка» и на страницы связанных банков. «В журнал» — черновик публикации.';
+        return 'Бесспорное по теме публикуется само, здесь ждёт только спорное — с причиной. «В журнал» — черновик публикации.'; // A232
     }
 
     public function canCreate(): bool
@@ -81,6 +81,9 @@ class NewsItemResource extends Resource
     {
         return [
             'status' => ['label' => 'Статус', 'options' => NewsItem::STATUSES, 'apply' => fn ($q, $v) => $q->where('status', $v)],
+            // A232 · почему на проверке
+            'flag' => ['label' => 'Спорность', 'options' => ['any' => 'Любая спорность'] + \App\Services\News\NewsTriage::FLAGS,
+                'apply' => fn ($q, $v) => $v === 'any' ? $q->whereNotNull('flags') : $q->where('flags', 'like', '%"'.$v.'"%')],
             'source' => ['label' => 'Источник', 'options' => fn () => NewsSource::query()->orderBy('name')->pluck('name', 'id')->all(), 'apply' => fn ($q, $v) => $q->where('news_source_id', (int) $v)],
             'bank' => ['label' => 'Банк', 'options' => fn () => Bank::query()->whereExists(fn ($e) => $e->from('news_item_links')->whereColumn('linkable_id', 'banks.id')->where('linkable_type', 'bank'))->orderBy('name')->get()->mapWithKeys(fn ($b) => [$b->id => $b->displayName()])->all(),
                 'apply' => fn ($q, $v) => $q->whereExists(fn ($e) => $e->from('news_item_links')->whereColumn('news_item_id', 'news_items.id')->where('linkable_type', 'bank')->where('linkable_id', (int) $v))],
@@ -95,7 +98,8 @@ class NewsItemResource extends Resource
             ['key' => 'title', 'label' => 'Новость', 'sort' => 'title', 'render' => fn (NewsItem $n) => self::html(
                 '<a href="'.e($n->url).'" target="_blank" rel="noopener nofollow" class="font-semibold hover:underline underline-offset-4 block max-w-[38rem]">'.($n->is_pinned ? '📌 ' : '').e($n->title).'</a>'
                 .($n->summary ? '<span class="block muted text-xs max-w-[38rem]">'.e(Str::limit($n->summary, 150)).'</span>' : '')
-                .'<span class="faint text-xs">'.e($n->sourceName()).($n->banks->isNotEmpty() ? ' · '.e($n->banks->map->displayName()->implode(', ')) : '').($n->post_id ? ' · в журнале' : '').'</span>')],
+                .'<span class="faint text-xs">'.e($n->sourceName()).($n->banks->isNotEmpty() ? ' · '.e($n->banks->map->displayName()->implode(', ')) : '').($n->post_id ? ' · в журнале' : '').'</span>'
+                .collect($n->flagLabels())->map(fn ($l) => ' <span class="chip !py-0 !text-[11px] status-pending">'.e($l).'</span>')->implode(''))], // A232
             ['key' => 'status', 'label' => 'Статус', 'sort' => 'status', 'render' => fn (NewsItem $n) => self::html('<span class="chip status-'.($st[$n->status] ?? 'pending').'"><span class="status-dot"></span>'.e(NewsItem::STATUSES[$n->status] ?? $n->status).'</span>')],
             ['key' => 'published_at', 'label' => 'Когда', 'sort' => 'published_at', 'render' => fn (NewsItem $n) => self::html('<span class="text-sm whitespace-nowrap">'.e($n->published_at?->diffForHumans() ?? '—').'</span>')],
             ['key' => 'clicks', 'label' => 'Переходов', 'sort' => 'clicks', 'class' => 'tabular'],

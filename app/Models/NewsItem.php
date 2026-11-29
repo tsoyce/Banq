@@ -18,7 +18,13 @@ class NewsItem extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['published_at' => 'datetime', 'moderated_at' => 'datetime', 'is_pinned' => 'boolean', 'clicks' => 'integer'];
+    protected $casts = ['flags' => 'array', 'topic_score' => 'integer', 'published_at' => 'datetime', 'moderated_at' => 'datetime', 'is_pinned' => 'boolean', 'clicks' => 'integer'];
+
+    /** A230 · Причины спорности подписями. */
+    public function flagLabels(): array
+    {
+        return \App\Services\News\NewsTriage::flagLabels($this->flags);
+    }
 
     public function source(): BelongsTo
     {
