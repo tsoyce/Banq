@@ -473,6 +473,57 @@ Alpine.data('bulkSelect', (total = 0) => ({
     },
 }));
 
+// A180 · «Заполнить из справочника» в формах админки: поиск по справочнику, выбор подставляет поля формы.
+// values — { имя поля ввода: значение } (строка, bool — переключатель, массив — набор флажков name[]).
+// replace = true (новая запись) — заменяет всё; иначе — только пустые поля.
+Alpine.data('presetFill', (items = [], replace = true) => ({
+    items, replace, q: '', open: false, active: 0, done: '', warn: false,
+    get list() {
+        const q = this.q.trim().toLowerCase();
+        const found = q ? this.items.filter((it) => q.split(/\s+/).every((w) => it.search.includes(w))) : this.items;
+        return [...found.filter((it) => !it.taken), ...found.filter((it) => it.taken)].slice(0, 60);
+    },
+    move(d) { this.open = true; const n = this.list.length; if (n) this.active = (this.active + d + n) % n; },
+    choose(it) {
+        const form = this.$root.closest('form');
+        let filled = 0;
+        for (const [name, v] of Object.entries(it.values)) {
+            if (Array.isArray(v)) {
+                const boxes = form.querySelectorAll(`input[type=checkbox][name="${CSS.escape(name + '[]')}"]`);
+                if (!boxes.length || (!this.replace && [...boxes].some((b) => b.checked))) continue;
+                boxes.forEach((b) => { b.checked = v.includes(b.value); });
+                filled++; this.flash(boxes[0].closest('.field') || boxes[0]);
+                continue;
+            }
+            const els = [...form.querySelectorAll(`[name="${CSS.escape(name)}"]`)].filter((e) => e.type !== 'hidden' && e.type !== 'file');
+            const el = els[0];
+            if (!el) continue;
+            if (el.type === 'checkbox') {
+                if (!this.replace) continue;
+                el.checked = !!v;
+            } else {
+                const val = v === null || v === undefined ? '' : String(v);
+                if (!this.replace && (el.value.trim() !== '' || val === '')) continue;
+                if (el.tagName === 'SELECT' && val !== '' && ![...el.options].some((o) => o.value === val)) continue;
+                if (el.value === val) continue;
+                el.value = val;
+            }
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            filled++; this.flash(el);
+        }
+        this.q = it.label; this.open = false; this.warn = it.taken;
+        const n = filled % 10 === 1 && filled % 100 !== 11 ? 'поле' : [2, 3, 4].includes(filled % 10) && ![12, 13, 14].includes(filled % 100) ? 'поля' : 'полей';
+        this.done = it.taken
+            ? `«${it.label}» уже есть в базе. Подставлено ${filled} ${n}, но сохранить вторую такую же запись не получится.`
+            : filled ? `Подставлено ${filled} ${n} из «${it.label}». Проверьте и сохраните.` : 'Все поля уже заполнены. Отметьте «заменить», чтобы перезаписать.';
+    },
+    flash(el) {
+        el.classList.remove('is-autofilled'); void el.offsetWidth; el.classList.add('is-autofilled');
+        setTimeout(() => el.classList.remove('is-autofilled'), 2400);
+    },
+}));
+
 // A40 · Конвертер в карточке курсов: rates — курс за 1 единицу в нацвалюте
 Alpine.data('fxConvert', (rates = {}, symbol = '₸') => ({
     rates, symbol, amount: 100, code: Object.keys(rates)[0] || 'USD', reverse: false,

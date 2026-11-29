@@ -166,6 +166,8 @@ public/uploads/branding/ ............ логотип и фавикон из ад
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
+app/Support/Reference/CountryCatalog.php ...... A180 справочник стран для автозаполнения (~50: падежи, валюта, пояс, тел. код, регулятор, ЦБ, гарантирование вкладов)
+app/Support/Reference/PaymentSystemCatalog.php  A181 справочник платёжных систем и уровней карт (сидер A30 + Discover, RuPay, Troy, Elo, ArCa, ПРОСТІР, Корти Миллӣ; World Legend, Infinite Privilege…)
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback
@@ -517,6 +519,8 @@ HTTP запрос
 4. Витрина: выборки через `Bank::inCountry()`, суммы — `currency_symbol()`, национальные названия — из `country()`.
 
 5. Народный рейтинг (A90): строка в `App\Services\Reviews\ReviewTargets::TYPES` (класс, подписи, критерии, маршрут) + `@include('reviews._block', ['target' => $model])` и `reviews._badge` на странице → отзывы, форма, лента, рейтинг вида и модерация подхватят новый вид сами.
+
+6. Автозаполнение (A180): `presets(?Model)` в ресурсе — справочник `['label', 'placeholder', 'help', 'clears', 'items' => [ключ => ['label', 'hint', 'search', 'taken', 'values' => атрибуты модели]]]` → над формой появится поиск «Заполнить из справочника» (`admin/resource/presets`, Alpine `presetFill`). Новая запись — заменяет все поля, правка — только пустые (или все — по флажку). Справочники — в `App\Support\Reference\*`.
 
 Пример раздела по этой схеме — «Карты» (A30–A33): `Card` + `CardEntity` + `CardResource` + `CardCatalog`; «Кредиты» (A80–A87): `Loan` + `LoanEntity` + `LoanResource` + `LoanCatalog` + `LoanCompare` — самый свежий и компактный образец. Международная сущность без страны — `PaymentSystem` (`home_country`, `countries`), карты страны выбираются через банк.
 

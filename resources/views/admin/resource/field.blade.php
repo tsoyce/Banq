@@ -2,7 +2,7 @@
 @php
     $type = $f['type'] ?? 'text';
     $dot = $f['name'];
-    $name = str_contains($dot, '.') ? preg_replace('/\.([^.]+)/', '[$1]', $dot) : $dot;
+    $name = \App\Admin\Resource::inputName($dot);
     $id = 'f-'.str_replace('.', '-', $dot);
     $val = old($dot, $value);
     $required = in_array('required', $f['rules'] ?? [], true);

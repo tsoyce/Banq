@@ -6,6 +6,7 @@ use App\Admin\Resource;
 use App\Models\Country;
 use App\Support\AdminScope;
 use App\Support\Flags;
+use App\Support\Reference\CountryCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -127,6 +128,27 @@ class CountryResource extends Resource
             ['name' => 'deposit_guarantee.name', 'label' => 'Полное название', 'group' => 'Гарантирование вкладов', 'span' => 2, 'rules' => ['nullable', 'string', 'max:255']],
             $limit('savings', 'Лимит: сберегательные'), $limit('term', 'Лимит: срочные'), $limit('demand', 'Лимит: несрочные'), $limit('foreign', 'Лимит: в иностранной валюте'),
             ['name' => 'meta', 'label' => 'Прочее (JSON)', 'type' => 'json', 'group' => 'Дополнительно', 'span' => 2, 'help' => 'любые данные страны, ключ → значение'],
+        ];
+    }
+
+    /** A180 · Выбрал страну из справочника — подставились коды, падежи, валюта, пояс, телефон, регулятор, ЦБ и гарантирование вкладов. */
+    public function presets(?Model $m = null): ?array
+    {
+        $taken = Country::query()->pluck('code')->flip();
+        $fx = config('banq.fx.providers', []);
+
+        return [
+            'label' => 'Выбрать страну из справочника',
+            'placeholder' => 'Казахстан, Uzbekistan, DE…',
+            'help' => 'Подставятся ISO-коды, флаг, падежи, валюта, часовой пояс, телефонный код, регулятор, центробанк и гарантирование вкладов. Лимиты гарантий проверьте на сайте фонда.',
+            'clears' => ['regulator', 'central_bank', 'deposit_guarantee'],
+            'items' => collect(CountryCatalog::all())->map(fn (array $v, string $code) => [
+                'label' => trim($v['flag'].' '.$v['name']),
+                'hint' => $code.' · '.$v['currency'].(isset($fx[$code]) ? ' · курсы '.($v['central_bank']['short'] ?? 'ЦБ') : ''),
+                'search' => $v['name_en'].' '.$v['name_native'].' '.$v['currency'],
+                'taken' => $m?->code !== $code && $taken->has($code),
+                'values' => $v,
+            ])->all(),
         ];
     }
 

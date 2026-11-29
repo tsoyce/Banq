@@ -22,6 +22,8 @@
             <div class="card p-4 text-sm error" role="alert"><p class="font-semibold mb-1">Проверь поля:</p><ul class="list-disc pl-5">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
         @endif
 
+        @if ($presets = $resource->presetPayload($model)) @include('admin.resource.presets') @endif {{-- A180 --}}
+
         @foreach ($resource->groups($model) as $group => $fields)
             <fieldset class="card p-6">
                 <legend class="sr-only">{{ $group }}</legend>
