@@ -34,7 +34,8 @@ class ShellTest extends TestCase
             ->assertSee('class="nav-link is-active"', false)            // «Банки» подсвечены
             ->assertSee('class="drawer"', false)
             ->assertSee('class="site-footer"', false)                   // A58
-            ->assertSee('Всё о банках, про банки и иже с ними');
+            ->assertSee('Всё о банках, про банки и иже с ними')
+            ->assertSee('<p class="footer-slogan">Всё о банках и про банки</p>', false); // A186
     }
 
     /** A65 · разделы с одинаковой шапкой (крошки + заголовок), без терминов одной страны. */
@@ -94,6 +95,22 @@ class ShellTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('admin.resource.store', 'posts'), ['title' => 'Плохая ширина', 'status' => 'draft', 'kind' => 'article', 'layout' => 'huge'])
             ->assertSessionHasErrors('layout');
+    }
+
+    /** A186 · слоган в подвале — своя настройка; пусто — общий слоган. */
+    public function test_admin_sets_footer_slogan(): void
+    {
+        $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+        $base = ['site_name' => 'TSOY.IN', 'founded_year' => 2020, 'theme_default' => 'light'];
+
+        $this->actingAs($admin)->get('/admin/settings')->assertOk()->assertSee('Слоган в подвале');
+        $this->actingAs($admin)->put('/admin/settings', $base + ['site_tagline' => 'Общий', 'footer_slogan' => 'Про банки'])->assertRedirect();
+        app()->forgetInstance(Settings::class);
+        $this->get('/banks')->assertSee('<p class="footer-slogan">Про банки</p>', false);
+
+        $this->actingAs($admin)->put('/admin/settings', $base + ['site_tagline' => 'Общий', 'footer_slogan' => ''])->assertRedirect();
+        app()->forgetInstance(Settings::class);
+        $this->get('/banks')->assertSee('<p class="footer-slogan">Общий</p>', false);
     }
 
     /** A185 · первые значения по умолчанию с «Казахстаном» меняются на общие, свой текст остаётся. */
