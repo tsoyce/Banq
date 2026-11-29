@@ -143,11 +143,13 @@ class WidgetData
             $best = $rates->first();
             $fx = $this->fx();
             $cards = app(CardCatalog::class)->all();
-            $usd = collect($fx['items'] ?? [])->firstWhere('code', 'USD') ?? collect($fx['items'] ?? [])->first();
+            // A150 · карточка курса листает все валюты табло (порядок — как в админке «Курсы валют»), USD — первым
+            $fxItems = collect($fx['items'] ?? [])->sortBy(fn ($i) => $i['code'] === 'USD' ? 0 : 1)->values()->all();
+            $usd = $fxItems[0] ?? null;
 
             return [
                 'best' => $best,
-                'fx' => $fx, 'fxItem' => $usd,
+                'fx' => $fx, 'fxItem' => $usd, 'fxItems' => $fxItems,
                 'banks' => Bank::query()->active()->inCountry()->count(),
                 'products' => $rates->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count()
                     + app(LoanCatalog::class)->all()->count(), // A84: + кредиты

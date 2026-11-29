@@ -25,18 +25,35 @@
         <span class="pulse-foot">@if ($best)<span class="bank-mark !w-7 !h-7 !text-[0.5rem]" style="--c: {{ $best->product->bank->brand_color ?? 'var(--brand-1)' }}">{{ \Illuminate\Support\Str::limit($best->product->bank->code, 4, '') }}</span> {{ $best->product->bank->displayName() }} · {{ mb_strtolower($best->product->type->label()) }}@endif</span>
     </a>
     @endif
-    {{-- курс валюты --}}
+    {{-- курс валюты · A150: живая карточка — листает валюты табло (флаг, курс, изменение), пауза при наведении,
+         клик/свайп/точки — следующая. Без JS видна первая (USD). --}}
     @if ($show['fx'])
-    <a href="{{ route('home') }}#fx" class="card lift pulse-card" data-reveal style="--d:.05s">
-        <span class="pulse-label">@if ($fxi){{ $fxi['code'] }} · {{ $fx['provider']->short() }}@else Курсы валют @endif</span>
-        @if ($fxi)
-            <span class="pulse-num">{{ $num($fxi['unit']) }}<small>{{ $fx['symbol'] }}</small></span>
-            <span class="pulse-foot">
-                @if ($fxi['delta'] !== null)<span class="pulse-delta {{ $fxi['delta'] > 0 ? 'is-up' : ($fxi['delta'] < 0 ? 'is-down' : '') }}">{{ $fxi['delta'] > 0 ? '▲' : ($fxi['delta'] < 0 ? '▼' : '•') }} {{ $num(abs($fxi['delta'])) }}</span>@endif
-                {{ $fxi['name'] }}@if ($fx['date']) · {{ $fx['date']->translatedFormat('j F') }}@endif
+    @php $fxs = $d['fxItems'] ?? [$fxi]; $n = count($fxs); @endphp
+    <div class="card lift pulse-card fx-pulse" data-reveal style="--d:.05s" role="group" aria-roledescription="карусель" aria-label="Курсы валют {{ $fx['provider']->short() }}"
+         x-data="fxPulse({{ $n }}, 4)" data-live="0" :data-live="1" @mouseenter="hold(true)" @mouseleave="hold(false)" @focusin="hold(true)" @focusout="hold(false)"
+         @touchstart.passive="touch($event)" @touchend="swipe($event)" @click="tap($event)">
+        <div class="fx-pulse-head">
+            <a href="{{ route('home') }}#fx" class="pulse-label fx-pulse-all" @click.stop title="Все курсы">Курсы · {{ $fx['provider']->short() }} @include('partials.icon', ['i' => 'arrow', 'c' => 'w-3 h-3'])</a>
+            @if ($n > 1)
+            <span class="fx-pulse-dots">
+                @foreach ($fxs as $k => $i)<button type="button" class="fx-pulse-dot" :class="cur === {{ $k }} && 'is-on'" @click.stop="go({{ $k }})" aria-label="{{ $i['code'] }}" @if ($k === 0) aria-current="true" @endif :aria-current="cur === {{ $k }}"></button>@endforeach
             </span>
-        @endif
-    </a>
+            @endif
+        </div>
+        <div class="fx-pulse-stage" aria-live="polite">
+            @foreach ($fxs as $k => $i)
+            @php $dl = $i['delta'] !== null ? $i['delta'] / max(1, $i['nominal']) : null; @endphp
+            <div class="fx-pulse-slide" :class="cur === {{ $k }} ? 'is-on' : (prev === {{ $k }} ? 'is-off' : '')" @if ($k > 0) aria-hidden="true" @endif :aria-hidden="cur !== {{ $k }}">
+                <span class="fx-pulse-code"><span class="fx-flag">@if ($i['flag'])@include('partials.flag', ['code' => $i['flag'], 'round' => true, 'c' => 'w-full h-full'])@else{{ $i['symbol'] }}@endif</span>{{ $i['code'] }}</span>
+                <span class="pulse-num">{{ $num($i['unit']) }}<small>{{ $fx['symbol'] }}</small></span>
+                <span class="pulse-foot">
+                    @if ($dl !== null)<span class="pulse-delta {{ $dl > 0 ? 'is-up' : ($dl < 0 ? 'is-down' : '') }}" @if ($i['pct'] !== null) title="{{ ($dl >= 0 ? '+' : '−').$num(abs($i['pct'])) }}%" @endif>{{ $dl > 0 ? '▲' : ($dl < 0 ? '▼' : '•') }} {{ $dl == 0 ? 'без изменений' : $num(abs($dl)) }}</span>@endif
+                    <span>{{ $i['name'] }}@if (! empty($i['since']) && $dl) · к {{ $i['since']->translatedFormat('j F') }}@elseif ($fx['date']) · {{ $fx['date']->translatedFormat('j F') }}@endif</span>
+                </span>
+            </div>
+            @endforeach
+        </div>
+    </div>
     @endif
     {{-- банки и продукты --}}
     @if ($show['banks'])
