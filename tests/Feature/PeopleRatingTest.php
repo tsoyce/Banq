@@ -34,6 +34,7 @@ class PeopleRatingTest extends TestCase
         app(DepositImporter::class)->import(base_path('tests/fixtures/deposits-matrix.xlsx'), 'deposits.xlsx', sheets: ['Лист2']);
         $ex = app(DataExchange::class);
         $ex->import($ex->parse(file_get_contents(base_path('tests/fixtures/cards-demo.json')), 'json'), ImportOptions::fromArray([]));
+        $ex->import($ex->parse(file_get_contents(base_path('tests/fixtures/loans-demo.json')), 'json'), ImportOptions::fromArray([])); // A94
     }
 
     private function body(): string
@@ -151,7 +152,7 @@ class PeopleRatingTest extends TestCase
         $this->assertSame(1, Review::count());
         $this->assertSame(2, Review::sole()->score);
         $this->actingAs($user)->post('/reviews/card/nope', ['score' => 2, 'title' => 'x', 'body' => $this->body()])->assertNotFound();
-        $this->actingAs($user)->post('/reviews/loan/x', [])->assertMethodNotAllowed(); // вида «loan» нет — маршрут не подходит
+        $this->actingAs($user)->post('/reviews/mortgage/x', [])->assertMethodNotAllowed(); // вида «mortgage» нет — маршрут не подходит
         $card->update(['is_active' => false]);
         $this->actingAs($user)->post('/reviews/card/'.$card->slug, ['score' => 2, 'title' => 'Передумал', 'body' => $this->body()])->assertNotFound();
 
@@ -251,7 +252,7 @@ class PeopleRatingTest extends TestCase
 
         $rows = $this->get('/ratings/people/card')->assertOk()->assertSee('Народный рейтинг')->viewData('rows');
         $this->assertSame([$cards[0]->id, $cards[1]->id], $rows->map(fn ($r) => $r['model']->id)->all());
-        $this->get('/ratings/people/loan')->assertNotFound();
+        $this->get('/ratings/people/mortgage')->assertNotFound();
         $this->get('/ratings')->assertOk()->assertSee('Что хвалят клиенты')->assertSee($cards[0]->name);
 
         // виджет главной «Свежие отзывы» — в наборе по умолчанию
@@ -261,5 +262,28 @@ class PeopleRatingTest extends TestCase
         Review::query()->update(['country_id' => $uz->id]);
         $this->fresh();
         $this->assertSame(0, $this->get('/reviews')->viewData('total'));
+    }
+
+    /** A94 · Кредит — такой же предмет отзыва: страница, форма с критериями кредита, рейтинг вида, банк и его рейтинг. */
+    public function test_loans_are_reviewable(): void
+    {
+        $loan = \App\Models\Loan::query()->where('is_active', true)->with('bank')->firstOrFail();
+        $this->get('/loans/'.$loan->slug)->assertOk()->assertSee('Оцените кредит')->assertSee('Оставить первый отзыв');
+
+        $user = User::factory()->create(['created_at' => now()->subYear()]);
+        $this->actingAs($user)->get('/loans/'.$loan->slug)->assertSee('Одобрение и выдача'); // критерии кредита в форме
+        $this->actingAs($user)->post('/reviews/loan/'.$loan->slug, [
+            'score' => 5, 'title' => 'Одобрили за час', 'body' => $this->body(), 'criteria' => ['approval' => 5, 'rate' => 3],
+        ])->assertRedirect('/loans/'.$loan->slug.'#review-form');
+        $r = Review::sole();
+        $this->assertSame([$loan->bank_id, $loan->bank->country_id], [$r->bank_id, $r->country_id]);
+        $r->update(['status' => 'approved', 'published_at' => now()]);
+        $this->fresh();
+
+        $this->get('/loans/'.$loan->slug)->assertOk()->assertSee('Отзывы о кредите')->assertSee('Одобрили за час');
+        $this->assertSame([$loan->id], $this->get('/ratings/people/loan')->assertOk()->viewData('rows')->map(fn ($x) => $x['model']->id)->all());
+        $this->assertSame(1, app(ReviewStats::class)->for($loan->bank)['count']);
+        $this->get('/banks/'.$loan->bank->slug)->assertOk()->assertSee(route('reviews.save', ['loan', $loan->slug]), false);
+        $this->get('/ratings')->assertOk()->assertSee($loan->name);
     }
 }

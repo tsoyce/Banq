@@ -26,6 +26,18 @@ class NewsController extends Controller
         return back()->with('status', "Собрано: новых {$r['new']}, уже были {$r['seen']}, отфильтровано {$r['filtered']}, старых {$r['old']}, повторов {$r['duplicates']}");
     }
 
+    /** A106 · Все включённые источники (страны сотрудника) — сейчас, без ожидания интервала. */
+    public function runAll(NewsCollector $news): RedirectResponse
+    {
+        @set_time_limit(600);
+        $sources = app(AdminScope::class)->apply(NewsSource::query()->active()->orderBy('sort'), 'country_id', true)->get();
+        $runs = $sources->map(fn (NewsSource $s) => ['name' => $s->name] + $news->run($s, true))->all();
+        $new = array_sum(array_column($runs, 'new'));
+        $failed = count(array_filter($runs, fn ($r) => $r['error']));
+
+        return back()->with('news_runs', $runs)->with('status', "Собрано из {$sources->count()} источников: новых {$new}".($failed ? ", с ошибкой {$failed}" : '').($new ? ' — они ждут проверки в «Новостях рынка»' : ''));
+    }
+
     public function preview(NewsSource $source, NewsCollector $news): RedirectResponse
     {
         $this->authorizeCountry($source->country_id);

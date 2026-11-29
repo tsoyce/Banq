@@ -187,4 +187,27 @@ class NewsFeedTest extends TestCase
         $this->actingAs($admin)->post(route('admin.news.preview', $s))->assertRedirect()->assertSessionHas('news_preview');
         $this->assertSame(0, NewsItem::count(), 'проверка ничего не пишет');
     }
+
+    /** A106 · «Собрать все сейчас»: итог по каждому источнику, ошибка сети видна; A107 · новые ленты РФ/КЗ. */
+    public function test_admin_runs_all_sources_now_and_sees_errors(): void
+    {
+        $this->assertTrue(NewsSource::where('url', 'https://www.cbr.ru/rss/RssPress')->where('auto_publish', true)->exists(), 'ЦБ РФ — официальный, сразу на сайт');
+        $this->assertTrue(NewsSource::where('url', 'https://inbusiness.kz/ru/rss')->exists());
+        NewsSource::query()->update(['is_active' => false]);
+        $this->source(['name' => 'Рабочая лента']);
+        $this->source(['name' => 'Сломанная лента', 'url' => 'https://down.example.kz/rss']);
+        Http::fake([
+            'news.example.kz/robots.txt' => Http::response('', 404), 'news.example.kz/rss*' => Http::response($this->rss([['Halyk ставки', 'x'], ['BCC карты', 'y']])),
+            'down.example.kz/*' => Http::response('', 503),
+        ]);
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('admin.resource.index', 'news-sources'))->assertOk()->assertSee('Собрать все сейчас');
+
+        $this->actingAs($admin)->from(route('admin.resource.index', 'news-sources'))->post(route('admin.news.run-all'))
+            ->assertRedirect(route('admin.resource.index', 'news-sources'))->assertSessionHas('news_runs');
+        $this->assertSame(2, NewsItem::pending()->count());
+        $this->actingAs($admin)->withSession(['news_runs' => session('news_runs')])->get(route('admin.resource.index', 'news-sources'))
+            ->assertSee('Сбор только что')->assertSee('Сломанная лента')->assertSee('ошибка');
+        $this->assertSame('error', NewsSource::where('name', 'Сломанная лента')->value('last_status'));
+    }
 }

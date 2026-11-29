@@ -81,6 +81,7 @@
                     <span class="chip">@include('partials.icon', ['i' => $loan->kind->icon(), 'c' => 'w-3.5 h-3.5']) {{ $loan->kind->label() }}</span>
                     <span class="chip">{{ \App\Models\Loan::COLLATERAL[$loan->collateral] ?? '' }}</span>
                     @if ($loan->program)<span class="chip">{{ $loan->program }}</span>@endif
+                    @include('reviews._badge', ['target' => $loan]){{-- A94 --}}
                 </div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $loan->name }}</h1>
                 <p class="muted mt-4 max-w-2xl">{{ $loan->description ?: $loan->kind->hint().'.' }}</p>
@@ -258,6 +259,8 @@
             @include('blog._about', ['about' => $loan, 'title' => 'О кредите в журнале']) {{-- A87 --}}
         </aside>
     </div>
+
+    @include('reviews._block', ['target' => $loan]){{-- A94 · народный рейтинг кредита --}}
 
     @if ($similar->isNotEmpty())
         <section class="space-y-3" data-reveal>

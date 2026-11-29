@@ -8,7 +8,7 @@
 
 ```
 app/
-├─ Admin/ Navigation (A70 карта админки: группы меню, крошки, ⌘K, быстрые действия), Resource (A24 описание ресурса: колонки, поля, фильтры, массовые действия; A70 applySearch), ResourceRegistry,
+├─ Admin/ Navigation (A70 карта админки: группы меню, крошки, ⌘K, быстрые действия), Resource (A24 описание ресурса: колонки, поля, фильтры, массовые действия; A70 applySearch; A106 headerActions — кнопки в шапке списка), ResourceRegistry,
 │         Resources/{Country,Bank,DepositProduct,DepositRate,User}Resource   A24
 │         Resources/{Card,ServicePackage,PaymentSystem,CardTier}Resource   A32 (раздел меню «Карты»)
 │         Resources/LoanResource   A83 (Каталог → Кредиты)
@@ -112,7 +112,7 @@ app/
 │  ├─ Banks/ BankDirectory (по банку: лучшая ставка ₸, число вкладов, типы)   A18
 │  ├─ Ratings/ ObjectiveRating (расчёт из данных), PeopleRating (байес. среднее отзывов; A90 — через ReviewStats::board('bank')),
 │  │           RatingBoard (три оценки, места, ▲▼, snapshot), BankScore (DTO)   A18
-│  └─ Reviews/ ReviewTargets (что можно оценить: bank, deposit, card, package, payment_system — класс, подписи, критерии, адрес, банк и страна предмета),
+│  └─ Reviews/ ReviewTargets (что можно оценить: bank, deposit, card, loan (A94), package, payment_system — класс, подписи, критерии, адрес, банк и страна предмета),
 │              ReviewStats (scoped: народная оценка предмета/вида — байес, распределение, критерии, % «рекомендую», лидеры),
 │              ReviewFeed (лента на странице предмета + свой отзыв), ReviewFlags (метки модератору)   A90–A93
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка, A21 — по стране)  A03 A05 A13
@@ -169,7 +169,8 @@ public/uploads/avatars/ ............. A28 фото пользователей (�
 public/uploads/blog/wp/ГГГГ/ММ/ ...... A43 файлы, перенесённые с WordPress (в git не попадают)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18), профиль и кабинет (A28), карты (A33: CardCatalogTest; fixtures/cards-demo.json — вымышленные условия; A54: CardAudienceTest), кредиты (A80–A87: LoanCatalogTest; fixtures/loans-demo.json)
 routes/console.php .................. A18 команда banq:ratings-snapshot + расписание 03:10
-deploy.sh ........................... A11 деплой на BrainyCP; A19: автопоиск PHP, кеши только очищаются (ARTISAN_CACHE=1 — строить); A29: путь SQLite из chroot; A35: DEPLOY_SKIP_PULL
+deploy.sh ........................... A11 деплой на BrainyCP; A19: автопоиск PHP, кеши только очищаются (ARTISAN_CACHE=1 — строить); A29: путь SQLite из chroot; A35: DEPLOY_SKIP_PULL; A108: сам ставит планировщик в crontab (BANQ_CRON=0 — нет)
+deploy/schedule.sh .................. A108 cron раз в минуту → artisan schedule:run (PHP и SQLite chroot как в deploy.sh), лог storage/logs/schedule.log
 deploy/banq-deploy .................. A35 принудительная команда ключа выкладки (копия в /usr/local/sbin): бэкап базы, deploy.sh от tsoy, проверка, откат
 .github/workflows/deploy.yml ........ A35 автодеплой после зелёных Tests на main (секреты DEPLOY_HOST, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS; docs/DEPLOY.md)
 docs/ .............................. PLAN, REGISTRY, JOURNAL, DESIGN (A17 дизайн-гайд), design/guide.html (A17 живые примеры), API.md (A23)
@@ -261,7 +262,7 @@ HTTP запрос
 | `imports` | filename, path, rows_*, log json | DepositImporter | админка |
 | `banks` (+A18) | assets_bn, capital_bn (млрд ₸), financials_at | админка → Рейтинги → «Оценить» | ObjectiveRating, страница банка |
 | `ratings` | bank_id, kind (author/objective/people), score 0–5, breakdown json, votes, verdict, pros/cons json, user_id, **period** (unique bank+kind+period) | Admin\RatingController (author), RatingBoard::snapshot (objective, people) | RatingBoard: текущая авторская, прошлые снимки → ▲▼ |
-| `reviews` | user_id, **reviewable_type/id** (A90: bank\|deposit\|card\|package\|payment_system, morph map), bank_id? (банк предмета — сам Review::saving), **country_id** (страна банка или витрины для МПС), score 1–5, **criteria** json {критерий: 1–5}, title, body, **pros, cons, recommend** (bool?), **usage** (lt6m\|1y\|3y\|3y+), status pending/approved/rejected, reject_reason, reply, reply_author, helpful, **reports, flags** json, **edited_by_moderator**, moderated_by/at, published_at, ip; unique user+reviewable (A90, было user+bank; deposit_product_id удалён — перенесён в предмет «вклад») | ReviewController, Admin\ReviewController | страницы банка и продуктов, /reviews, /ratings, /ratings/people, виджет, PeopleRating |
+| `reviews` | user_id, **reviewable_type/id** (A90: bank\|deposit\|card\|loan (A94)\|package\|payment_system, morph map), bank_id? (банк предмета — сам Review::saving), **country_id** (страна банка или витрины для МПС), score 1–5, **criteria** json {критерий: 1–5}, title, body, **pros, cons, recommend** (bool?), **usage** (lt6m\|1y\|3y\|3y+), status pending/approved/rejected, reject_reason, reply, reply_author, helpful, **reports, flags** json, **edited_by_moderator**, moderated_by/at, published_at, ip; unique user+reviewable (A90, было user+bank; deposit_product_id удалён — перенесён в предмет «вклад») | ReviewController, Admin\ReviewController | страницы банка и продуктов, /reviews, /ratings, /ratings/people, виджет, PeopleRating |
 | `review_reports` (A90) | review_id + user_id (PK), reason (spam\|offensive\|fake\|personal\|other), note, created_at | ReviewController::report | reviews.reports, админка «Жалобы»; `ratings.reports_to_hide` жалоб → снова на модерацию |
 | `review_votes` | review_id + user_id (PK) | ReviewController::vote | счётчик reviews.helpful |
 | `countries` (A21) | code ISO (unique), slug, name + name_genitive/locative/en/native, flag (эмодзи — только для текста), **flag_code** (A46: код SVG-флага, пусто — по ISO), currency, currency_symbol, currencies json, locale, timezone, phone_code, regulator json, central_bank json, deposit_guarantee json {short, name, url, limits{savings,term,demand,foreign}}, meta, is_active, sort | миграция (KZ), админка, обмен | CurrentCountry, все витрины, Country::guaranteeLimit |
@@ -317,7 +318,7 @@ HTTP запрос
 | `BANQ_YOUTUBE_API_KEY`, `BANQ_TELEGRAM_BOT_TOKEN`, `BANQ_VK_SERVICE_TOKEN` | .env (A55), необязательно | пусто; ключи из админки («Автор и соцсети») важнее |
 | `BANQ_CRAWL_UA`, `BANQ_CRAWL_DELAY` | .env (A100), необязательно | `BanqBot/1.0 (+APP_URL/bot)`, 1.5 с между запросами к одному сайту |
 | `BANQ_NEWS_AUTO_REFRESH` | .env (A100) | `true` — без cron «созревшие» источники новостей собираются после ответа посетителю (не чаще 15 мин, 4 за раз); в тестах не срабатывает |
-| `PHP_BIN`, `COMPOSER_BIN`, `ARTISAN_CACHE`, `DEPLOY_SKIP_PULL` | окружение при запуске `deploy.sh` (не .env) | автопоиск PHP; `ARTISAN_CACHE=0` (A19); `DEPLOY_SKIP_PULL=0` (A35: автодеплой сам ставит коммит) |
+| `PHP_BIN`, `COMPOSER_BIN`, `ARTISAN_CACHE`, `DEPLOY_SKIP_PULL`, `BANQ_CRON` | окружение при запуске `deploy.sh` (не .env) | автопоиск PHP; `ARTISAN_CACHE=0` (A19); `DEPLOY_SKIP_PULL=0` (A35: автодеплой сам ставит коммит); `BANQ_CRON=1` (A108: строка планировщика в crontab) |
 
 ## 5. Настройки сайта (таблица settings)
 
@@ -359,7 +360,7 @@ HTTP запрос
 | POST | `/banks/{slug}/reviews` | reviews.store | вошедшие; throttle 6/мин (A18) |
 | POST | `/reviews/{review}/vote` | reviews.vote | вошедшие; throttle 30/мин (A18) |
 | GET | `/reviews?type=&score=&sort=helpful` | reviews.index | все; лента отзывов страны (A90) |
-| GET | `/ratings/people/{type?}` (bank\|deposit\|card\|package\|payment_system) | ratings.people | все; народный рейтинг вида (A92) |
+| GET | `/ratings/people/{type?}` (bank\|deposit\|card\|loan\|package\|payment_system) | ratings.people | все; народный рейтинг вида (A92) |
 | POST | `/reviews/{type}/{slug}` | reviews.save | вошедшие; throttle 6/мин; отзыв о любом предмете (A90; `/banks/{slug}/reviews` — старый адрес, тот же обработчик) |
 | POST | `/reviews/{review}/report` (reason, note) | reviews.report | вошедшие; throttle 10/мин; одна жалоба от человека (A90) |
 | GET/POST | `/register` | register | гости; throttle 5/мин (A18) |
@@ -374,7 +375,7 @@ HTTP запрос
 | GET | `/news/go/{item}` | news.go | все; только опубликованные, счётчик переходов, редирект на оригинал; throttle 120/мин |
 | GET | `/bot` | bot | все (A100): страница о сборщике BanqBot (ссылка в User-Agent) |
 | CRUD | `/admin/news`, `/admin/news-sources`, `/admin/harvest-sources` | admin.resource.* | admin, editor (A101, A104) |
-| POST | `/admin/news-sources/{source}/run`, `/preview` · `/admin/news/{item}/moderate`, `/draft` | admin.news.* | admin, editor; страна сотрудника (A101) |
+| POST | `/admin/news-sources/run-all` (A106, все источники сразу, итог по каждому) · `/admin/news-sources/{source}/run`, `/preview` · `/admin/news/{item}/moderate`, `/draft` | admin.news.* | admin, editor; страна сотрудника (A101) |
 | GET/POST | `/admin/harvest`, `/admin/harvest/{id}`, `/{id}/apply`, `/{id}/reject`, `/sources/{source}/run`, `/upload` | admin.harvest.* | admin, editor; страна сотрудника (A104) |
 | GET | `/admin` | admin.dashboard | admin, editor |
 | GET/PUT | `/admin/settings` | admin.settings.* | admin, editor |
