@@ -23,6 +23,7 @@ class FavoriteController extends Controller
         $model = match ($data['type']) {
             'bank' => Bank::query()->active()->findOrFail($data['id']),
             'card' => Card::query()->active()->findOrFail($data['id']), // A30
+            'loan' => \App\Models\Loan::query()->active()->findOrFail($data['id']), // A85
             default => DepositProduct::query()->active()->findOrFail($data['id']),
         };
 

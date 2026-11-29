@@ -32,9 +32,10 @@ class Post extends Model
     public const LINK_TYPES = [
         'bank' => Bank::class, 'deposit' => DepositProduct::class, 'card' => Card::class,
         'package' => ServicePackage::class, 'payment_system' => PaymentSystem::class, 'card_tier' => CardTier::class,
+        'loan' => Loan::class, // A87 · кредиты
     ];
 
-    public const LINK_LABELS = ['bank' => 'Банк', 'deposit' => 'Вклад', 'card' => 'Карта', 'package' => 'Пакет услуг', 'payment_system' => 'Платёжная система', 'card_tier' => 'Уровень карты'];
+    public const LINK_LABELS = ['bank' => 'Банк', 'deposit' => 'Вклад', 'card' => 'Карта', 'package' => 'Пакет услуг', 'payment_system' => 'Платёжная система', 'card_tier' => 'Уровень карты', 'loan' => 'Кредит'];
 
     protected $guarded = ['id'];
 
@@ -113,6 +114,12 @@ class Post extends Model
         return $this->morphedByMany(Card::class, 'postable')->withPivot('is_primary');
     }
 
+    /** A87 */
+    public function loans(): MorphToMany
+    {
+        return $this->morphedByMany(Loan::class, 'postable')->withPivot('is_primary');
+    }
+
     public function packages(): MorphToMany
     {
         return $this->morphedByMany(ServicePackage::class, 'postable')->withPivot('is_primary');
@@ -134,6 +141,7 @@ class Post extends Model
         return match ($type) {
             'bank' => $this->banks(), 'deposit' => $this->deposits(), 'card' => $this->cards(),
             'package' => $this->packages(), 'payment_system' => $this->paymentSystems(), 'card_tier' => $this->cardTiers(),
+            'loan' => $this->loans(), // A87
         };
     }
 
@@ -294,7 +302,7 @@ class Post extends Model
         };
         match ($type) {
             'card' => [$add('bank', [$m->bank]), $add('package', $m->packages), $add('payment_system', $m->paymentSystems), $add('card_tier', $m->tiers)],
-            'deposit' => $add('bank', [$m->bank]),
+            'deposit', 'loan' => $add('bank', [$m->bank]), // A87 · кредит → банк
             'package' => [$add('bank', [$m->bank]), $add('card', $m->cards)],
             'card_tier' => $add('payment_system', [$m->paymentSystem]),
             default => null,

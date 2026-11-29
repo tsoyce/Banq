@@ -79,6 +79,7 @@ class PostRenderer
             'card' => $model->is_active && $model->bank?->status === 'active' ? ['card' => $model] : null,
             'package' => $model->is_active ? ['package' => $model] : null,
             'payment_system' => $model->is_active ? ['ps' => $model] : null,
+            'loan' => $model->is_active && $model->bank?->status === 'active' ? ['loan' => $model] : null, // A87
             default => null,
         };
 

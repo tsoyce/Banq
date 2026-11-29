@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Bank;
 use App\Models\Card;
 use App\Models\CardTier;
+use App\Models\Loan;
 use App\Models\DepositProduct;
 use App\Models\PaymentSystem;
 use App\Models\Post;
@@ -52,6 +53,7 @@ class BlogController extends Controller
             'package' => fn () => ServicePackage::query()->with('bank')->where(fn ($w) => $w->where('name', 'like', $like)->orWhereHas('bank', fn ($b) => $b->where('name', 'like', $like)->orWhere('code', 'like', $like))),
             'payment_system' => fn () => PaymentSystem::query()->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('short_name', 'like', $like)),
             'card_tier' => fn () => CardTier::query()->with('paymentSystem')->where('name', 'like', $like),
+            'loan' => fn () => Loan::query()->with('bank')->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('program', 'like', $like)->orWhereHas('bank', fn ($b) => $b->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('short_name', 'like', $like))), // A87
         ];
         foreach ($sources as $type => $query) {
             if ($only && $only !== $type) {
@@ -81,7 +83,7 @@ class BlogController extends Controller
         };
         $sub = match ($type) {
             'bank' => trim(($m->country?->flag ?? '').' '.$m->code),
-            'deposit', 'card', 'package' => $m->bank?->displayName(),
+            'deposit', 'card', 'package', 'loan' => $m->bank?->displayName(), // A87: + loan
             'card_tier' => $m->paymentSystem?->displayName(),
             default => null,
         };

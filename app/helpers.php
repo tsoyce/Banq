@@ -72,6 +72,28 @@ if (! function_exists('money_format')) {
     }
 }
 
+if (! function_exists('money_short')) {
+    /** A80 · Крупные суммы коротко: 5 000 000 → «5 млн ₸», 750 000 → «750 тыс ₸», 1,5 млрд; до 10 000 — полностью. */
+    function money_short(float|int|string|null $v, ?string $sign = null): string
+    {
+        if ($v === null) {
+            return '—';
+        }
+        $v = (float) $v;
+        $sign ??= app(CurrentCountry::class)->symbol();
+        foreach ([[1e9, 'млрд'], [1e6, 'млн'], [1e4, 'тыс']] as [$base, $word]) {
+            if (abs($v) >= $base) {
+                $n = $v / ($base === 1e4 ? 1e3 : $base);
+                $txt = $n >= 100 ? number_format($n, 0, ',', "\u{202F}") : preg_replace('/,0$/', '', number_format($n, 1, ',', "\u{202F}"));
+
+                return $txt."\u{00A0}".$word."\u{00A0}".$sign;
+            }
+        }
+
+        return money_format($v, $sign);
+    }
+}
+
 if (! function_exists('country')) {
     /** A21 · Текущая страна витрины (App\Models\Country) или null, пока стран нет. */
     function country(): ?Country

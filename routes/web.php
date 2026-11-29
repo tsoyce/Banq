@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DepositController;
@@ -55,6 +56,9 @@ Route::prefix('cards')->name('cards.')->controller(CardController::class)->group
     Route::get('/compare', 'compare')->name('compare');
     Route::get('/{card:slug}', 'show')->name('show');
 });
+// A84 · Кредиты: каталог с калькулятором и страница кредита; сравнение — общее /compare/loans
+Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
+Route::get('/loans/{loan:slug}', [LoanController::class, 'show'])->name('loans.show');
 // A53 · Универсальное сравнение: раздел со всеми видами продуктов и таблица одного вида (вклады и карты — на своих страницах)
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 Route::get('/compare/{type}', [CompareController::class, 'show'])->where('type', implode('|', array_map(fn ($k) => preg_quote($k, '/'), array_keys(CompareRegistry::TYPES))))->name('compare.show');
