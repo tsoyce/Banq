@@ -11,6 +11,17 @@ final class RobotsTxt
     /** @param list<array{0: bool, 1: string}> $rules [разрешено?, шаблон] */
     public function __construct(private array $rules = [], public readonly ?float $delay = null, public readonly bool $denyAll = false) {}
 
+    /** A109 · Для кеша — только массив: кеш с serializable_classes=false объекты не восстанавливает. */
+    public function toArray(): array
+    {
+        return ['rules' => $this->rules, 'delay' => $this->delay, 'deny_all' => $this->denyAll];
+    }
+
+    public static function fromArray(mixed $a): self
+    {
+        return is_array($a) ? new self((array) ($a['rules'] ?? []), isset($a['delay']) ? (float) $a['delay'] : null, (bool) ($a['deny_all'] ?? false)) : new self;
+    }
+
     public static function parse(string $text, string $agent): self
     {
         $agent = strtolower($agent);

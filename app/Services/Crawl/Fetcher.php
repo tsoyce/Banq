@@ -63,18 +63,19 @@ class Fetcher
     {
         $origin = $this->origin($url);
 
-        return Cache::remember('crawl.robots.'.sha1($origin), now()->addDay(), function () use ($origin) {
+        // A109 · В кеше — массив (кеш на сервере не восстанавливает объекты: serializable_classes=false); ключ v2 — мимо старых записей.
+        return RobotsTxt::fromArray(Cache::remember('crawl.robots.v2.'.sha1($origin), now()->addDay(), function () use ($origin) {
             try {
                 $r = Http::timeout(8)->withUserAgent($this->userAgent())->get($origin.'/robots.txt');
             } catch (\Throwable) {
-                return new RobotsTxt;
+                return (new RobotsTxt)->toArray();
             }
             if (in_array($r->status(), [401, 403], true)) {
-                return new RobotsTxt([], null, true);
+                return (new RobotsTxt([], null, true))->toArray();
             }
 
-            return $r->successful() ? RobotsTxt::parse($r->body(), $this->userAgent()) : new RobotsTxt;
-        });
+            return ($r->successful() ? RobotsTxt::parse($r->body(), $this->userAgent()) : new RobotsTxt)->toArray();
+        }));
     }
 
     /** Пауза между запросами к одному сайту: Crawl-delay из robots.txt или config('banq.crawl.delay'). */
