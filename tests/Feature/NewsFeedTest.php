@@ -89,6 +89,23 @@ class NewsFeedTest extends TestCase
         $this->assertTrue($star->allows('https://x.kz/private/rss'), 'Allow длиннее — важнее');
     }
 
+    /** A109 · На сервере кеш — файл, объекты из него не восстанавливаются (serializable_classes=false): robots.txt из кеша не должен ронять сбор. */
+    public function test_robots_from_file_cache_survive_second_run(): void
+    {
+        config(['cache.default' => 'file', 'cache.serializable_classes' => false]);
+        \Illuminate\Support\Facades\Cache::forgetDriver('file');
+        \Illuminate\Support\Facades\Cache::store('file')->flush();
+        Http::fake(['news.example.kz/robots.txt' => Http::response("User-agent: *\nCrawl-delay: 2\nDisallow: /private"), 'news.example.kz/rss*' => Http::response($this->rss([['Halyk ставки', 'x']]))]);
+        $s = $this->source();
+        $news = app(NewsCollector::class);
+        $this->assertNull($news->run($s, true)['error']);
+        $second = $news->run($s->fresh(), true);
+        $this->assertNull($second['error'], 'второй сбор берёт robots.txt из файлового кеша');
+        $this->assertSame(1, $second['seen']);
+        $this->assertFalse(app(\App\Services\Crawl\Fetcher::class)->robots('https://news.example.kz/rss')->allows('https://news.example.kz/private/a'));
+        \Illuminate\Support\Facades\Cache::store('file')->flush();
+    }
+
     public function test_collect_dedupes_filters_links_banks_and_respects_robots(): void
     {
         Http::fake([
