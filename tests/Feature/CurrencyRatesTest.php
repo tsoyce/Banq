@@ -94,7 +94,7 @@ class CurrencyRatesTest extends TestCase
         $this->assertSame([450.0, 455.5], $usd['trend']);
     }
 
-    /** A150 · выходные: источник отдаёт тот же курс с изменением 0 — показываем изменение к последнему другому курсу. */
+    /** A160 · выходные: источник отдаёт тот же курс с изменением 0 — показываем изменение к последнему другому курсу. */
     public function test_weekend_zero_change_falls_back_to_last_different_rate(): void
     {
         $kz = $this->kz();
@@ -107,7 +107,7 @@ class CurrencyRatesTest extends TestCase
         $this->assertSame('2026-11-25', $usd['since']->toDateString());
     }
 
-    /** A150 · карточка «Пульс рынка» листает все валюты табло, USD — первым. */
+    /** A160 · карточка «Пульс рынка» листает все валюты табло, USD — первым. */
     public function test_pulse_card_rotates_all_board_currencies(): void
     {
         $this->fakeNbrk();

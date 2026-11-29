@@ -100,7 +100,7 @@
     .pulse-delta.is-down { color: var(--bad); }
     @media (max-width: 520px) { .pulse { gap: 0.75rem; } .pulse-card { min-height: 170px; padding: 1.1rem; } .pulse-foot { font-size: 0.75rem; } }
 
-    /* A150 · Живая карточка курса: слайды валют наложены в одной ячейке, смена — сдвиг + проявление */
+    /* A160 · Живая карточка курса: слайды валют наложены в одной ячейке, смена — сдвиг + проявление */
     .fx-pulse { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
     .fx-pulse-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
     .fx-pulse-all { display: inline-flex; align-items: center; gap: 0.3rem; }

@@ -143,7 +143,7 @@ class WidgetData
             $best = $rates->first();
             $fx = $this->fx();
             $cards = app(CardCatalog::class)->all();
-            // A150 · карточка курса листает все валюты табло (порядок — как в админке «Курсы валют»), USD — первым
+            // A160 · карточка курса листает все валюты табло (порядок — как в админке «Курсы валют»), USD — первым
             $fxItems = collect($fx['items'] ?? [])->sortBy(fn ($i) => $i['code'] === 'USD' ? 0 : 1)->values()->all();
             $usd = $fxItems[0] ?? null;
 

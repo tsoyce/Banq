@@ -1,7 +1,7 @@
 {{-- A110 · Что нового: текущая версия сайта и все выпуски простыми словами (источник — changelog/*.md). --}}
 @extends('layouts.app', [
     'title' => 'Что нового — версии '.settings('site.name'),
-    'description' => 'Журнал изменений '.settings('site.name').': что появилось, что стало удобнее и что исправлено в каждой версии сайта.',
+    'description' => 'Версии '.settings('site.name').' и что в них нового.',
 ])
 
 @push('head')
@@ -13,7 +13,6 @@
     <header class="px-1 pt-1 space-y-3" data-reveal>
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Что нового</span></nav>
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Что <span class="text-grad">нового</span></h1>
-        <p class="muted max-w-2xl">Каждое обновление сайта получает номер версии. Если номер в подвале изменился — значит, вышло что-то новое, и здесь написано, что именно.</p>
     </header>
 
     @if ($current)

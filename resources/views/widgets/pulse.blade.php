@@ -25,7 +25,7 @@
         <span class="pulse-foot">@if ($best)<span class="bank-mark !w-7 !h-7 !text-[0.5rem]" style="--c: {{ $best->product->bank->brand_color ?? 'var(--brand-1)' }}">{{ \Illuminate\Support\Str::limit($best->product->bank->code, 4, '') }}</span> {{ $best->product->bank->displayName() }} · {{ mb_strtolower($best->product->type->label()) }}@endif</span>
     </a>
     @endif
-    {{-- курс валюты · A150: живая карточка — листает валюты табло (флаг, курс, изменение), пауза при наведении,
+    {{-- курс валюты · A160: живая карточка — листает валюты табло (флаг, курс, изменение), пауза при наведении,
          клик/свайп/точки — следующая. Без JS видна первая (USD). --}}
     @if ($show['fx'])
     @php $fxs = $d['fxItems'] ?? [$fxi]; $n = count($fxs); @endphp
