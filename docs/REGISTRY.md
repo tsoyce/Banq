@@ -45,7 +45,7 @@ app/
 │        Admin/SearchController ..... A24 поиск ⌘K (JSON); A70 — все ресурсы роли по Navigation, в пределах стран сотрудника
 │        Admin/{Rating,Review}Controller ... A18 авторская оценка + данные банка, снимок; модерация отзывов
 ├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Country (A21), ApiToken (A23)
-├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Favorite (A28), SavedComparison (A28)
+├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Favorite (A28), SavedComparison (A28), UserIdentity (A209)
 ├─ Models/ PaymentSystem, CardTier, Card, ServicePackage (A30) · Enums/CardKind (A30: debit/credit/prepaid) · Enums/CardAudience (A54: personal/business — физлицам/бизнесу)
 ├─ Http/Controllers/ CardController (каталог, карточка, сравнение), PaymentSystemController, ServicePackageController  A33
 ├─ Services/Database/DatabaseSwitcher  A34 переключение SQLite ⇄ MySQL: миграции, перенос таблиц, копии .env, откат; A38 только таблицы своей базы, explain() ошибок SQL; A41 пересоздание остатков прошлой попытки
@@ -125,7 +125,9 @@ app/
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка)  A03 A05 A13
-│          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28
+│          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
+│          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
+│          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural()
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
@@ -149,7 +151,7 @@ resources/
    ├─ home.blade.php, auth/login, auth/register (A18)
    ├─ banks/ index, show · ratings/ index · reviews/ _item, _form   A18 · A90: reviews/{index,_section,_block,_summary,_badge,_mark}, ratings/people, widgets/reviews, css/reviews.css
    ├─ partials/ gauge, stars, delta   A18
-   ├─ account/ _shell (шапка+вкладки), index, reviews, _review-row, favorites, comparisons, settings  A28
+   ├─ account/ _shell (шапка+вкладки), index, reviews, _review-row, favorites, comparisons, settings  A28 · _personal (личные данные + видимость, .vis в app.css)  A213
    ├─ profile/ show (публичный профиль)  A28 · partials/ avatar, fav (кнопка-сердце)  A28
    ├─ deposits/ index (каталог), _results (список, отдаётся и по fetch), _offer (строка), show (карточка), compare  A14
    ├─ install/ welcome, database, site
@@ -284,6 +286,8 @@ HTTP запрос
 | `api_tokens` (A23) | name, token_hash sha256 (unique), prefix, abilities json [read, write], last_used_at, last_ip, expires_at, user_id | админка, banq:token | AuthenticateApiToken |
 | `imports` (+A22) | api_token_id, format (json/ndjson/xml/yaml/csv/tsv/xlsx/grid/matrix/form; A39), rows_updated включает удалённые (A39), source (admin/cli/api), mode, rows_failed, stats json; kind = список сущностей | DataExchange, DepositImporter | админка (история, журнал), API |
 | `users` (+A28) | username (unique, /u/…), avatar (путь в public), city, country_code ISO-2, bio ≤280, is_public, notify json {review_status, review_reply, rate_changes}, last_seen_at | регистрация (username — хук creating), кабинет → настройки | шапка, кабинет, профиль, отзывы |
+| `users` (+A208) | **given_name, family_name, middle_name, birthdate, gender (female\|male), phone_number (E.164), phone_verified_at, website, locale, zoneinfo** — имена = claims OIDC; **privacy** json {full_name, birthdate (age\|birthday\|full\|private), gender, location, phone, website: public\|members\|private}; **claim_sources** json {колонка: провайдер} — поля от провайдера входа (только чтение в кабинете), claims_synced_at. В toArray скрыты phone_number, birthdate, claim_sources | кабинет → «Личные данные» (A213), админка → Пользователи (A215), OidcClaims::apply (A211, будущий TSOY ID) | /u/{username} (ProfileFields::facts, A214), кабинет |
+| `user_identities` (A209) | user_id (FK cascade), provider (`tsoy-id`), subject (claim sub), email, claims json (скрыт), last_login_at; unique(provider, subject), unique(user_id, provider) | OidcClaims::apply | User::identities(), админка (метка «TSOY ID») |
 | `users` (+A46) | **admin_countries** json — id стран сотрудника (null — все); ставит только админ без ограничений | админка → Пользователи | AdminScope: списки, правка, выгрузки, таблица, импорт по умолчанию |
 | `favorites` | user_id, favoritable_type (`deposit`\|`bank`\|`card` A30\|`loan` A85), favoritable_id; unique тройка | FavoriteController | кабинет, кнопки-сердца (User::hasFavorite) |
 | `payment_systems` (A30) | code (unique), slug, name, short_name, aliases json, scope international/regional/national, home_country, countries json, color, color_2, logo, logo_alt (A54: второй вариант знака), website, founded_year, headquarters, wallets json, description, meta, is_active, sort | миграция (сидер), админка, обмен | /payment-systems, карты |
@@ -382,6 +386,7 @@ HTTP запрос
 | POST | `/reviews/{review}/report` (reason, note) | reviews.report | вошедшие; throttle 10/мин; одна жалоба от человека (A90) |
 | GET/POST | `/register` | register | гости; throttle 5/мин (A18) |
 | GET | `/account`, `/account/{reviews,favorites,comparisons,settings}` | account.* | вошедшие (A28); `reviews?status=` |
+| PUT | `/account/settings/personal` | account.settings.personal | вошедшие; throttle 20/мин; поля от провайдера входа не меняются (A213) |
 | PUT | `/account/settings/{profile,email,password,notifications}`, DELETE `/account/settings/avatar`, DELETE `/account` | account.settings.*, account.destroy | вошедшие; почта/пароль — throttle 6/мин, удаление — 3/мин, админа удалить нельзя (A28) |
 | GET | `/u/{username}` | profile.show | все, если профиль открыт; владелец и сотрудники — всегда (A28) |
 | POST | `/favorites` (type, id) | favorites.toggle | вошедшие; JSON при Accept: application/json (A28) |

@@ -14,7 +14,7 @@
                 <h1 class="font-display font-bold text-[30px] sm:text-4xl leading-[1.1] mt-1 break-words">{{ $user->name }}</h1>
                 <p class="muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <span class="mono">{{ '@'.$user->username }}</span>
-                    @if ($user->location())<span class="inline-flex items-center gap-1">@include('partials.icon', ['i' => 'pin', 'c' => 'w-3.5 h-3.5']) {{ $user->location() }}</span>@endif
+                    @if ($user->location(true))<span class="inline-flex items-center gap-1">@include('partials.icon', ['i' => 'pin', 'c' => 'w-3.5 h-3.5']) {{ $user->location(true) }}</span>@endif
                     <span class="inline-flex items-center gap-1">@include('partials.icon', ['i' => 'calendar', 'c' => 'w-3.5 h-3.5']) с {{ $user->memberSince() }}</span>
                 </p>
             </div>
