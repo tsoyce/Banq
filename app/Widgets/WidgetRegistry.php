@@ -66,6 +66,11 @@ class WidgetRegistry
                 $count(8, 20),
                 ['name' => 'kind', 'label' => 'Формат', 'type' => 'select', 'options' => ['' => 'Все публикации'] + \App\Models\Post::KINDS, 'default' => ''],
             ]],
+            'market_news' => ['Новости рынка', 'trend', 'home', 'Заголовки из источников страны — регулятор, банки, СМИ (админка → Контент → Новости рынка). Ссылка — на первоисточник.', [ // A102
+                $count(8, 20),
+                ['name' => 'category', 'label' => 'Источники', 'type' => 'select', 'options' => ['' => 'Все'] + \App\Models\NewsSource::CATEGORIES, 'default' => ''],
+                ['name' => 'summary', 'label' => 'Анонсы', 'type' => 'bool', 'default' => true],
+            ]],
             'trending' => ['Актуальное', 'trend', 'home', 'Самое читаемое за последние дни — крупные номера.', [
                 $count(5, 10),
                 ['name' => 'days', 'label' => 'За сколько дней', 'type' => 'number', 'default' => 30, 'min' => 1, 'max' => 365],
@@ -118,7 +123,7 @@ class WidgetRegistry
                 ...array_map($sec, $g[1]),
             ])->all(),
             'home_top' => [['hero', null, []], ['pulse', null, []]],
-            'home_main' => [['news', 'Новости', []], ['deposits', 'Вклады: лучшие ставки', []], ['ad', null, ['slot' => 'home-wide']], ['ratings', null, []], ['products', 'Продукты и сервисы', []], ['journal', 'Обзоры и аналитика', []]],
+            'home_main' => [['news', 'Новости', []], ['market_news', 'Новости рынка', []], ['deposits', 'Вклады: лучшие ставки', []], ['ad', null, ['slot' => 'home-wide']], ['ratings', null, []], ['products', 'Продукты и сервисы', []], ['journal', 'Обзоры и аналитика', []]],
             'home_aside' => [['fx', null, []], ['trending', 'Актуальное', []], ['reviews', 'Свежие отзывы', ['count' => 3]], ['ad', null, ['slot' => 'sidebar']], ['actions', 'Что можно у нас', []], ['calc', null, []], ['tags', 'Темы', []]],
             default => [],
         };

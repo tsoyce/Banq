@@ -80,6 +80,7 @@
     @include('reviews._block', ['target' => $system]){{-- A90 · оценки в стране витрины --}}
 
     @include('blog._about', ['about' => $system, 'title' => $system->displayName().' в журнале', 'limit' => 3]) {{-- A37 --}}
+    @include('news._about', ['about' => $system, 'title' => 'Новости '.$system->displayName(), 'limit' => 4]) {{-- A102 --}}
 
     @if ($others->isNotEmpty())
         <section class="flex flex-wrap gap-2 px-1" data-reveal>
