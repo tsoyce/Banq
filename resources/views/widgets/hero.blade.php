@@ -9,7 +9,7 @@
          aria-roledescription="карусель" aria-label="{{ $w['title'] ?: 'Главное' }}" data-reveal>
     <div class="hero-stage" @touchstart.passive="touch($event)" @touchend.passive="swipe($event)" @keydown.left.prevent="prev()" @keydown.right.prevent="next()">
         @foreach ($slides as $i => $p)
-            <a href="{{ $p->url() }}" class="hero-slide {{ $i === 0 ? 'is-on' : '' }}" :class="cur === {{ $i }} && 'is-on'" :aria-hidden="cur !== {{ $i }}" :tabindex="cur === {{ $i }} ? 0 : -1"
+            <a href="{{ $p->url() }}" class="hero-slide {{ $i === 0 ? 'is-on' : '' }}" :class="{ 'is-on': cur === {{ $i }} }" :aria-hidden="cur !== {{ $i }}" :tabindex="cur === {{ $i }} ? 0 : -1"
                aria-roledescription="слайд" aria-label="{{ $i + 1 }} из {{ $n }}: {{ $p->title }}" @if ($i > 0) aria-hidden="true" tabindex="-1" @endif>
                 <span class="hero-media">@include('blog._cover', ['post' => $p, 'eager' => $i === 0, 'c' => 'hero-img'])</span>
                 <span class="hero-shade" aria-hidden="true"></span>
@@ -47,7 +47,7 @@
             <ol>
                 @foreach ($slides as $i => $p)
                     <li>
-                        <a href="{{ $p->url() }}" class="hero-item {{ $i === 0 ? 'is-on' : '' }}" :class="cur === {{ $i }} && 'is-on'" @mouseenter="go({{ $i }})" @focus="go({{ $i }})">
+                        <a href="{{ $p->url() }}" class="hero-item {{ $i === 0 ? 'is-on' : '' }}" :class="{ 'is-on': cur === {{ $i }} }" @mouseenter="go({{ $i }})" @focus="go({{ $i }})">
                             <span class="hero-thumb">@include('blog._cover', ['post' => $p, 'c' => ''])</span>
                             <span class="min-w-0">
                                 <span class="hero-item-title">{{ $p->title }}</span>
