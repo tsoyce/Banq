@@ -30,12 +30,22 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
+                {{-- A207 · тип организации --}}
+                <span class="chip {{ $bank->isRegular() ? '' : '!bg-[var(--ink)] !text-[var(--ink-text)]' }}" title="{{ $bank->kindEnum()->hint() }}">{{ $bank->kindEnum()->label() }}@if ($bank->is_state) · государственный@endif</span>
                 <span class="chip">@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 '.($bank->deposit_insured ? 'text-[var(--ok)]' : '')]) {{ $bank->deposit_insured ? 'участник '.($bank->country?->guaranteeName() ?? 'гарантирования вкладов') : 'вклады не застрахованы' }}</span>
                 @if ($bank->license)<span class="chip">лицензия {{ $bank->license }}</span>@endif
                 @if ($bank->founded_year)<span class="chip">с {{ $bank->founded_year }} года</span>@endif
                 <span class="chip mono">{{ $bank->code }}</span>
             </div>
             @if ($bank->description)<p class="text-[15px] leading-[1.55] max-w-2xl">{{ $bank->description }}</p>@endif
+            {{-- A207 · что можно сделать в банке: есть — ярко, нет — бледно и зачёркнуто --}}
+            @if ($bank->features !== null)
+                <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm" aria-label="Что можно сделать">
+                    @foreach (\App\Enums\BankFeature::cases() as $f)
+                        <li class="feat {{ $bank->hasFeature($f) ? 'on' : 'off' }}" title="{{ $bank->hasFeature($f) ? 'есть' : 'нет' }}">@include('partials.icon', ['i' => $bank->hasFeature($f) ? $f->icon() : 'x', 'c' => 'w-3.5 h-3.5']) {{ $f->label() }}</li>
+                    @endforeach
+                </ul>
+            @endif
             <div class="flex flex-wrap gap-2">
                 <a href="#deposits" class="btn btn-primary">Вклады банка @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
                 <a href="#review-form" class="btn btn-ghost">@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4']) Оставить отзыв</a>

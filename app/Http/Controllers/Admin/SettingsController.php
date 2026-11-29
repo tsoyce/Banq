@@ -26,6 +26,7 @@ class SettingsController extends Controller
             'site_description' => ['nullable', 'string', 'max:300'],
             'founded_year' => ['required', 'integer', 'min:1990', 'max:'.(date('Y') + 1)],
             'copyright' => ['nullable', 'string', 'max:120'],
+            'footer_slogan' => ['nullable', 'string', 'max:160'], // A186
             'footer_text' => ['nullable', 'string', 'max:1000'],
             'contact_email' => ['nullable', 'email', 'max:160'],
             'theme_default' => ['required', 'in:dark,light'],
@@ -46,6 +47,7 @@ class SettingsController extends Controller
             'site.description' => $data['site_description'] ?? null,
             'site.founded_year' => (int) $data['founded_year'],
             'site.copyright' => $data['copyright'] ?? null,
+            'site.footer_slogan' => $data['footer_slogan'] ?? null, // A186
             'site.footer_text' => $data['footer_text'] ?? null,
             'site.contact_email' => $data['contact_email'] ?? null,
             'theme.default' => $data['theme_default'],

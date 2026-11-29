@@ -30,7 +30,8 @@ class DepositController extends Controller
             'offers' => $offers,
             'banks' => $this->catalog->banks(),
             'currencies' => $this->catalog->currencies(),
-            'typeCounts' => $this->catalog->typeCounts(),
+            'typeCounts' => $this->catalog->typeCounts($filters->kind),
+            'kindCounts' => $this->catalog->kindCounts(), // A205 · вкладки видов вклада
             'terms' => config('banq.terms'),
         ];
 
@@ -58,7 +59,7 @@ class DepositController extends Controller
             'similar' => $this->catalog->similar($product),
             'siblings' => $product->bank->depositProducts()->active()->whereKeyNot($product->id)
                 ->whereHas('currentRates')->with('currentRates')->get(),
-            'kdifLimit' => $product->bank->deposit_insured ? $product->bank->country?->guaranteeLimit($product->type->value, $currency) : null,
+            'kdifLimit' => $product->bank->deposit_insured && $product->insured !== false ? $product->bank->country?->guaranteeLimit($product->type->value, $currency) : null,
         ]);
     }
 

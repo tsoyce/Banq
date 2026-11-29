@@ -168,6 +168,21 @@ body {
     .input::placeholder { color: var(--faint); }
     .input:focus { border-color: var(--text); box-shadow: 0 0 0 3px color-mix(in oklab, var(--text) 10%, transparent); }
     textarea.input { min-height: 110px; resize: vertical; }
+    /* A213 · видимость поля профиля: пилюля-список у подписи поля («Всем / Вошедшим / Только мне») */
+    .vis {
+        appearance: none; -webkit-appearance: none; flex: none; max-width: 100%; cursor: pointer; border: 0; outline: none;
+        font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.2; color: var(--muted);
+        padding: 0.28rem 1.45rem 0.28rem 0.6rem; border-radius: 999px; background-color: var(--card-2);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a1a1aa' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 4.5 6 7.5l3-3'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 0.45rem center; background-size: 10px;
+        transition: color 0.2s, box-shadow 0.2s;
+    }
+    .vis:hover { color: var(--text); }
+    .vis:focus-visible { box-shadow: 0 0 0 2px var(--brand-1); }
+    .vis[data-level='public'] { color: var(--text); background-color: color-mix(in oklab, var(--brand-2, var(--brand-1)) 14%, var(--card-2)); }
+    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 1.6rem; font-size: 0.85rem; font-weight: 600; }
+    .sso-lock { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; font-weight: 600; color: var(--muted); }
+    .input[readonly] { color: var(--muted); cursor: default; }
     /* A36 · поле файла: вместо системного «Choose File / No file chosen» — кнопка-пилюля в стиле портала */
     input[type='file'] { font-size: 0.85rem; color: var(--muted); max-width: 100%; }
     input[type='file']::file-selector-button {
@@ -607,6 +622,24 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
     /* Ступенчатая лестница уровней */
     .tier-step { position: relative; padding-left: 1.25rem; }
     .tier-step::before { content: ''; position: absolute; left: 0; top: 0.2rem; bottom: 0.2rem; width: 4px; border-radius: 4px; background: linear-gradient(180deg, var(--brand-1), var(--brand-2)); opacity: calc(0.25 + var(--lvl, 1) * 0.12); }
+    /* A220 · лестница уровней: однородные плитки в ленте и матрица привилегий */
+    .tier-ladder { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(12.5rem, 1fr); gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 0.35rem; counter-reset: none; }
+    .tier-tile { scroll-snap-align: start; display: flex; flex-direction: column; padding: 1rem; border-radius: var(--radius-sm); background: var(--card-2); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .2s var(--ease-out), transform .2s var(--ease-out); }
+    .tier-tile.is-hl, .tier-tile:target { box-shadow: inset 0 0 0 1.5px var(--brand-1); }
+    .tier-tile .tier-badge { max-width: 11rem; }
+    .tier-tile-foot { margin-top: auto; padding-top: 0.85rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .tier-tile-foot:hover { color: var(--text); }
+    .tier-matrix-wrap { overflow-x: auto; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--line); }
+    .tier-matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
+    .tier-matrix th, .tier-matrix td { padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); text-align: center; white-space: nowrap; transition: background .15s; }
+    .tier-matrix thead th { border-top: 0; font-weight: 700; font-size: 0.8rem; }
+    .tier-matrix thead th a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .tier-matrix th[scope="row"], .tier-matrix thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); text-align: left; font-weight: 500; white-space: normal; min-width: 11rem; max-width: 16rem; box-shadow: 1px 0 0 var(--line); }
+    .tier-matrix .is-hl { background: color-mix(in oklab, var(--brand-1) 9%, transparent); }
+    .tier-matrix .tm-yes { display: inline-flex; color: var(--ok); }
+    .tier-matrix .tm-no { color: var(--faint, var(--muted)); opacity: .5; }
+    @media (max-width: 639px) { .tier-matrix th[scope="row"], .tier-matrix thead th:first-child { min-width: 8.5rem; } .tier-ladder { grid-auto-columns: 78%; } }
+    .tier-matrix .tm-val { font-weight: 600; font-size: 0.78rem; white-space: normal; display: inline-block; min-width: 5.5rem; }
 }
 
 @keyframes grow { from { transform: scaleX(0); } }

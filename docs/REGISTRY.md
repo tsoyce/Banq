@@ -13,7 +13,11 @@ app/
 │         Resources/{Card,ServicePackage,PaymentSystem,CardTier}Resource   A32 (раздел меню «Карты»)
 │         Resources/LoanResource   A83 (Каталог → Кредиты)
 ├─ Console/Commands/ banq:import, banq:export, banq:schema, banq:token   A22 A23
-├─ Enums/DepositType.php ............ A07 типы вкладов КФГД + подписи из Excel
+├─ Enums/DepositType.php ............ A07 типы вкладов КФГД + подписи из Excel (режим операций)
+├─ Enums/DepositKind.php ............ A200 вид вклада: standard / education / housing / long_term (ПДС) / islamic / other; особые не смешиваются с обычными
+├─ Enums/BankKind.php ............... A200 тип организации: universal / housing (Отбасы) / development (ДОМ.РФ, БРК) / islamic / digital / specialized; typicalFeatures()
+├─ Enums/BankFeature.php ............ A200 возможности банка (banks.features): accounts, cards, salary, deposits, loans, mortgage, transfers, business
+├─ Support/DepositTerms.php ......... A201 справочники: PERIODS (daily…end), TO (deposit/account/choice), EARLY (keep_rate…forbidden), NO_PENALTY; подписи словами
 ├─ Enums/RatingKind.php ............. A18 вид рейтинга: author / objective / people (подпись, иконка, цвет серии)
 ├─ Http/
 │  ├─ Middleware/EnsureInstalled.php  A03 глобальный: .env/APP_KEY, редирект на /install
@@ -45,7 +49,7 @@ app/
 │        Admin/SearchController ..... A24 поиск ⌘K (JSON); A70 — все ресурсы роли по Navigation, в пределах стран сотрудника
 │        Admin/{Rating,Review}Controller ... A18 авторская оценка + данные банка, снимок; модерация отзывов
 ├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Country (A21), ApiToken (A23)
-├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Favorite (A28), SavedComparison (A28)
+├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Favorite (A28), SavedComparison (A28), UserIdentity (A209)
 ├─ Models/ PaymentSystem, CardTier, Card, ServicePackage (A30) · Enums/CardKind (A30: debit/credit/prepaid) · Enums/CardAudience (A54: personal/business — физлицам/бизнесу)
 ├─ Http/Controllers/ CardController (каталог, карточка, сравнение), PaymentSystemController, ServicePackageController  A33
 ├─ Services/Database/DatabaseSwitcher  A34 переключение SQLite ⇄ MySQL: миграции, перенос таблиц, копии .env, откат; A38 только таблицы своей базы, explain() ошибок SQL; A41 пересоздание остатков прошлой попытки
@@ -125,7 +129,9 @@ app/
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка)  A03 A05 A13
-│          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28
+│          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
+│          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
+│          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural()
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
@@ -149,7 +155,7 @@ resources/
    ├─ home.blade.php, auth/login, auth/register (A18)
    ├─ banks/ index, show · ratings/ index · reviews/ _item, _form   A18 · A90: reviews/{index,_section,_block,_summary,_badge,_mark}, ratings/people, widgets/reviews, css/reviews.css
    ├─ partials/ gauge, stars, delta   A18
-   ├─ account/ _shell (шапка+вкладки), index, reviews, _review-row, favorites, comparisons, settings  A28
+   ├─ account/ _shell (шапка+вкладки), index, reviews, _review-row, favorites, comparisons, settings  A28 · _personal (личные данные + видимость, .vis в app.css)  A213
    ├─ profile/ show (публичный профиль)  A28 · partials/ avatar, fav (кнопка-сердце)  A28
    ├─ deposits/ index (каталог), _results (список, отдаётся и по fetch), _offer (строка), show (карточка), compare  A14
    ├─ install/ welcome, database, site
@@ -167,7 +173,8 @@ public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
 app/Support/Reference/CountryCatalog.php ...... A180 справочник стран для автозаполнения (~50: падежи, валюта, пояс, тел. код, регулятор, ЦБ, гарантирование вкладов)
-app/Support/Reference/PaymentSystemCatalog.php  A181 справочник платёжных систем и уровней карт (сидер A30 + Discover, RuPay, Troy, Elo, ArCa, ПРОСТІР, Корти Миллӣ; World Legend, Infinite Privilege…)
+app/Support/Reference/PaymentSystemCatalog.php  A181 справочник платёжных систем для автозаполнения (сидер A30 + Discover, RuPay, Troy, Elo, ArCa, ПРОСТІР, Корти Миллӣ); уровни — из CardTierLadders
+app/Support/Reference/CardTierLadders.php  A220 полные линейки уровней всех систем (физлица и бизнес по порядку → level), словарь привилегий, значки и источники Visa/Mastercard; PaymentSystemSeeder::syncTiers() + миграция 2026_11_29_020000 доводят базу без дублей
 app/Services/Autofill/SiteProfile.php ......... A182 главная сайта → название, описание, язык, цвет, значок, телефоны, ленты RSS
 app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, из Wikidata (по названию), по БИН (KZ, stat.gov.kz); логотипы → public/uploads/banks
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
@@ -270,8 +277,8 @@ HTTP запрос
 |---|---|---|---|
 | `settings` | key (unique), value json, group | Settings::set (установка, админка) | Support\Settings → все шаблоны |
 | `users` | + role: admin/editor/user | установка, (этап 3: регистрация) | Auth, EnsureAdmin |
-| `banks` | code (unique), slug, aliases json, brand_color, status | BankSeeder, BankController, импорт | Home, админка, импорт |
-| `deposit_products` | bank_id, type, name, slug, can_replenish/withdraw, online_opening, min/max_amount, term_min/max | импорт (firstOrCreate) | Home, каталог (A14) |
+| `banks` | code (unique), slug, aliases json, brand_color, status, **kind** (BankKind), **is_state**, **features** json (BankFeature) — A200 | BankSeeder, BankController, импорт | Home, админка, импорт |
+| `deposit_products` | bank_id, type, **kind** (DepositKind), state_support, insured, name, slug, can_replenish/withdraw, online_opening, min/max_amount, term_min/max, **interest_period / interest_to** (вместо capitalization), **early_withdrawal, early_rate, penalty_days, penalty_fee, early_note** — A200 | импорт (firstOrCreate) | Home, каталог (A14) |
 | `deposit_rates` | product_id, currency, term_months, amount_from/to, rate, effective_rate, valid_from, **valid_to (null = текущая)**, source, import_id | импорт | Home, каталог: null в term_months/amount_from = «любой срок/сумма» |
 | `imports` | filename, path, rows_*, log json | DepositImporter | админка |
 | `banks` (+A18) | assets_bn, capital_bn (млрд ₸), financials_at | админка → Рейтинги → «Оценить» | ObjectiveRating, страница банка |
@@ -284,10 +291,12 @@ HTTP запрос
 | `api_tokens` (A23) | name, token_hash sha256 (unique), prefix, abilities json [read, write], last_used_at, last_ip, expires_at, user_id | админка, banq:token | AuthenticateApiToken |
 | `imports` (+A22) | api_token_id, format (json/ndjson/xml/yaml/csv/tsv/xlsx/grid/matrix/form; A39), rows_updated включает удалённые (A39), source (admin/cli/api), mode, rows_failed, stats json; kind = список сущностей | DataExchange, DepositImporter | админка (история, журнал), API |
 | `users` (+A28) | username (unique, /u/…), avatar (путь в public), city, country_code ISO-2, bio ≤280, is_public, notify json {review_status, review_reply, rate_changes}, last_seen_at | регистрация (username — хук creating), кабинет → настройки | шапка, кабинет, профиль, отзывы |
+| `users` (+A208) | **given_name, family_name, middle_name, birthdate, gender (female\|male), phone_number (E.164), phone_verified_at, website, locale, zoneinfo** — имена = claims OIDC; **privacy** json {full_name, birthdate (age\|birthday\|full\|private), gender, location, phone, website: public\|members\|private}; **claim_sources** json {колонка: провайдер} — поля от провайдера входа (только чтение в кабинете), claims_synced_at. В toArray скрыты phone_number, birthdate, claim_sources | кабинет → «Личные данные» (A213), админка → Пользователи (A215), OidcClaims::apply (A211, будущий TSOY ID) | /u/{username} (ProfileFields::facts, A214), кабинет |
+| `user_identities` (A209) | user_id (FK cascade), provider (`tsoy-id`), subject (claim sub), email, claims json (скрыт), last_login_at; unique(provider, subject), unique(user_id, provider) | OidcClaims::apply | User::identities(), админка (метка «TSOY ID») |
 | `users` (+A46) | **admin_countries** json — id стран сотрудника (null — все); ставит только админ без ограничений | админка → Пользователи | AdminScope: списки, правка, выгрузки, таблица, импорт по умолчанию |
 | `favorites` | user_id, favoritable_type (`deposit`\|`bank`\|`card` A30\|`loan` A85), favoritable_id; unique тройка | FavoriteController | кабинет, кнопки-сердца (User::hasFavorite) |
 | `payment_systems` (A30) | code (unique), slug, name, short_name, aliases json, scope international/regional/national, home_country, countries json, color, color_2, logo, logo_alt (A54: второй вариант знака), website, founded_year, headquarters, wallets json, description, meta, is_active, sort | миграция (сидер), админка, обмен | /payment-systems, карты |
-| `card_tiers` (A30) | payment_system_id, code, slug (unique), name, level 1–6, segment, description, privileges json, badge (A54: свой значок), badge_text (A54: подпись, «MIR Privilege»), meta (A54: tone — металл значка); unique(payment_system_id, code) | сидер, админка, обмен | карточка карты, страница системы |
+| `card_tiers` (A30) | payment_system_id, code, slug (unique), name, level (A220: место в линейке системы, у бизнеса своя; без потолка), segment, description, privileges json, badge (A54: свой значок), badge_text (A54: подпись, «MIR Privilege»), meta (A54: tone — металл значка; A220: source — страница уровня на сайте системы); unique(payment_system_id, code) | сидер, админка, обмен | карточка карты, страница системы |
 | `cards` (A30) | bank_id, kind (CardKind), audience (A54: CardAudience personal/business, индекс), name, slug, segment (без business — с A54 это audience), format, currencies, issue/annual/monthly fee, fee_note, cashback_max/base/note, balance_rate, credit_limit_max, grace_days, credit_rate(_effective), min_payment, cash_fee, free_cash_limit, transfer_fee, online_opening, delivery, validity_years, age_from, features json, color, color_2, image, description, conditions json, source_url, is_active, sort | админка, обмен | /cards, банк, главная, избранное |
 | `card_networks` (A30) | card_id, payment_system_id, card_tier_id nullable | CardEntity (networks), CardResource (флажки) | Card::networks() |
 | `loans` (A80) | bank_id, kind (LoanKind), audience (personal/business, индекс), name, slug (unique), currencies json, amount_min/max, term_min/max (мес.), rate_from/to, effective_rate_from/to (ГЭСВ), issue_fee (%), fee_note, down_payment (%), collateral (none/optional/required), collateral_note, guarantor, income_proof, age_from/to, repayment (annuity/differentiated/both), early_repayment, insurance, decision_time, online, program, features json, description, conditions json, color, source_url, is_active, sort | админка, обмен | /loans, банк, главная, избранное, сравнение, журнал |
@@ -341,6 +350,7 @@ HTTP запрос
 |---|---|---|
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
+| `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
 | `site.founded_year` | установка, админка | `project_years()` → «2026» или «2024–2026» |
 | `site.copyright`, `site.footer_text` | админка | подвал |
@@ -382,6 +392,7 @@ HTTP запрос
 | POST | `/reviews/{review}/report` (reason, note) | reviews.report | вошедшие; throttle 10/мин; одна жалоба от человека (A90) |
 | GET/POST | `/register` | register | гости; throttle 5/мин (A18) |
 | GET | `/account`, `/account/{reviews,favorites,comparisons,settings}` | account.* | вошедшие (A28); `reviews?status=` |
+| PUT | `/account/settings/personal` | account.settings.personal | вошедшие; throttle 20/мин; поля от провайдера входа не меняются (A213) |
 | PUT | `/account/settings/{profile,email,password,notifications}`, DELETE `/account/settings/avatar`, DELETE `/account` | account.settings.*, account.destroy | вошедшие; почта/пароль — throttle 6/мин, удаление — 3/мин, админа удалить нельзя (A28) |
 | GET | `/u/{username}` | profile.show | все, если профиль открыт; владелец и сотрудники — всегда (A28) |
 | POST | `/favorites` (type, id) | favorites.toggle | вошедшие; JSON при Accept: application/json (A28) |
@@ -573,3 +584,13 @@ HTTP запрос
 - Проверка: шаг «Запись в журнале изменений» в `.github/workflows/tests.yml` (только pull_request; пропуск — Dependabot и метка `no-changelog`) + `tests/Feature/ChangelogTest.php` (все файлы разбираются).
 - Где видно: `footer-ver` в подвале (точка — выпуск за 3 дня), низ меню админки, «Система» в обзоре админки, мастер установки; `/changelog`; админка → Сайт → «Версии».
 - Что на сервере: `deploy.sh` пишет `storage/app/release.json` (`sha`, `deployed_at`); если `.git/HEAD` другой (откат) — показывается HEAD.
+
+## 16. Типы организаций и виды вкладов — A200–A207
+
+- **Банк**: `kind` (BankKind), `is_state`, `features` (список BankFeature). Новый банк без `features` получает `BankKind::typicalFeatures()`. Витрина: `/banks?kind=housing&can[]=cards` (BankController), чип типа и «что можно сделать» на `/banks/{slug}`, группа «Организация» в сравнении банков (`BankCompare`). Справочник формы — `BankResource::presets()` (типы + `BankResource::SPECIAL`: Отбасы, БРК, Al Hilal, Заман, Банк ДОМ.РФ, ВЭБ.РФ).
+- **Вклад**: `kind` (DepositKind) — программа, `type` (DepositType) — режим операций. Каталог `/deposits` по умолчанию показывает `kind=standard`; вкладки видов (`DepositCatalog::kindCounts()`), `?kind=all` — все. Фильтры `interest=daily|monthly|end`, `cap=1` (на вклад), `nopenalty=1` (DepositTerms::NO_PENALTY).
+- `Market::rates()` — только обычные вклады (лучшая ставка, бегущая строка, объективный рейтинг); `Market::allRates()` — все виды (счётчики, справочник банков).
+- `Income::calc(..., capitalize, period)` — сложный процент по периоду начисления, `end` и выплата на счёт — простой.
+- Шаблоны условий вклада — `DepositProductResource::templates()` (образовательный, жилстройсбережения, ПДС, исламский, ежедневная капитализация, штраф за досрочное…).
+- Обмен данными: `banks.kind/is_state/features`, `deposit_products.kind/state_support/insured/interest_period/interest_to/early_*/penalty_*`; старое `capitalization` принимается при импорте и раскладывается на два поля, в экспорт не попадает.
+- Новый вид вклада/тип организации — case в enum (label, hint, fromLabel); если нужен шаблон — строка в `templates()` / `SPECIAL`.

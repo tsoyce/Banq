@@ -72,7 +72,7 @@ class CardTierResource extends Resource
         return [
             ['key' => 'name', 'label' => 'Уровень', 'sort' => 'name', 'render' => fn (CardTier $t) => self::html('<span class="flex items-center gap-3">'.view('partials.tier-badge', ['tier' => $t, 'c' => 'w-12'])->render().'<span><b>'.e($t->name).'</b><span class="faint text-xs block font-mono">'.e($t->slug).'</span></span></span>')], // A54: значок
             ['key' => 'system', 'label' => 'Система', 'render' => fn (CardTier $t) => $t->paymentSystem?->name],
-            ['key' => 'level', 'label' => 'Ступень', 'sort' => 'level', 'render' => fn (CardTier $t) => self::html('<span class="level-dots" aria-label="'.$t->level.' из 6">'.str_repeat('<i class="on"></i>', $t->level).str_repeat('<i></i>', max(0, 6 - $t->level)).'</span>')],
+            ['key' => 'level', 'label' => 'Ступень', 'sort' => 'level', 'render' => fn (CardTier $t) => self::html('<span class="tabular font-semibold">'.$t->level.'</span>')],
             ['key' => 'segment', 'label' => 'Сегмент', 'sort' => 'segment', 'render' => fn (CardTier $t) => $t->segmentLabel()],
             ['key' => 'privileges', 'label' => 'Привилегий', 'render' => fn (CardTier $t) => self::html('<span class="tabular">'.count($t->privileges ?? []).'</span>')],
             ['key' => 'cards', 'label' => 'Карт', 'sort' => 'cards_count', 'render' => fn (CardTier $t) => self::html('<span class="tabular">'.$t->cards_count.'</span>')],
@@ -93,9 +93,9 @@ class CardTierResource extends Resource
                 $key = $system->id.'/'.$tier['code'];
                 $items[$key] = [
                     'label' => $tier['name'], 'search' => $system->name.' '.$tier['code'],
-                    'hint' => $system->name.' · '.(CardTier::SEGMENTS[$tier['segment']] ?? $tier['segment']).' · ступень '.$tier['level'],
+                    'hint' => $system->name.' · '.(CardTier::SEGMENTS[$tier['segment']] ?? $tier['segment']).' · '.$tier['level'].'-е место в линейке',
                     'taken' => $m?->payment_system_id.'/'.$m?->code !== $key && $taken->has($key),
-                    'values' => $tier + ['payment_system_id' => $system->id],
+                    'values' => collect($tier)->except('source')->all() + ['payment_system_id' => $system->id],
                 ];
             }
         }
@@ -116,7 +116,7 @@ class CardTierResource extends Resource
             ['name' => 'name', 'label' => 'Название', 'rules' => ['required', 'string', 'max:160'], 'placeholder' => 'Visa Infinite'],
             ['name' => 'code', 'label' => 'Код', 'help' => 'латиницей: gold, world_elite; пусто — из названия', 'rules' => ['nullable', 'string', 'max:48'], 'class' => 'font-mono'],
             ['name' => 'slug', 'label' => 'Адрес', 'help' => 'пусто — система + код', 'rules' => ['nullable', 'alpha_dash', 'max:120', Rule::unique('card_tiers')->ignore($model)]],
-            ['name' => 'level', 'label' => 'Ступень 1–6', 'type' => 'number', 'help' => '1 — базовая (Classic), 3 — Platinum, 5 — Infinite / World Elite', 'rules' => ['required', 'integer', 'min:1', 'max:6'], 'default' => 1],
+            ['name' => 'level', 'label' => 'Место в линейке', 'type' => 'number', 'help' => '1 — младший уровень системы; у карт для бизнеса своя линейка', 'rules' => ['required', 'integer', 'min:1', 'max:99'], 'default' => 1],
             ['name' => 'segment', 'label' => 'Сегмент', 'type' => 'select', 'rules' => ['required'], 'options' => CardTier::SEGMENTS, 'default' => 'mass'],
             // A54 · значок уровня: свой файл или нейтральный рисунок по умолчанию (металл по ступени, подпись)
             ['name' => 'badge', 'label' => 'Значок уровня', 'type' => 'image', 'span' => 2, 'group' => 'Значок',
