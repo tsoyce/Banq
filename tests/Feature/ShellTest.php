@@ -50,6 +50,22 @@ class ShellTest extends TestCase
         $this->get('/banks')->assertDontSee('второго уровня');
     }
 
+    /** A66 A67 · айдентика вне страниц: favicon.ico, манифест, страницы ошибок; мало просмотров — не показываем. */
+    public function test_identity_assets_error_pages_and_quiet_view_counts(): void
+    {
+        $this->assertGreaterThan(1000, filesize(public_path('favicon.ico')));
+        $this->get('/')->assertSee('rel="manifest"', false)->assertSee('media="(prefers-color-scheme: dark)"', false);
+        $this->get('/site.webmanifest')->assertOk()->assertHeader('Content-Type', 'application/manifest+json')
+            ->assertJsonPath('icons.0.sizes', '192x192')->assertJsonPath('lang', 'ru');
+        $this->get('/no-such-page-at-all')->assertNotFound()
+            ->assertSee('Страница не найдена')->assertSee('/images/brand/ta.svg', false);
+
+        $few = new Post(['views' => 3]);
+        $many = new Post(['views' => 1234]);
+        $this->assertNull($few->publicViews());
+        $this->assertSame(1234, $many->publicViews());
+    }
+
     public function test_post_layout_auto_explicit_and_reader_switch(): void
     {
         $wideTable = '<table><tr><th>Пакет</th><th>Карты</th><th>Условия</th><th>Лимит</th></tr><tr><td>A</td><td>B</td><td>C</td><td>D</td></tr></table>';

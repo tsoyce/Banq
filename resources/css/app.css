@@ -595,11 +595,14 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
 
 /* ---------- A36 · Горизонтальные ленты и скроллбары ---------- */
 /* Тонкий скроллбар в цвет линий там, где прокрутка нужна (таблицы, код) — вместо системного серого бруска */
-* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--text) 18%, transparent) transparent; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--text) 18%, transparent); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--text) 30%, transparent); }
+/* A66 · в слое base: иначе этот общий `*` перебивал `scrollbar-width: none` у лент (.hscroll-track, .tabs) — под чипами вылезала полоса прокрутки */
+@layer base {
+    * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--text) 18%, transparent) transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--text) 18%, transparent); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+    ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--text) 30%, transparent); }
+}
 
 @layer components {
     .hscroll { position: relative; min-width: 0; max-width: 100%; }

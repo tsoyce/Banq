@@ -119,7 +119,7 @@
                             <span class="popular-n tabular">{{ str_pad((string) ($n + 1), 2, '0', STR_PAD_LEFT) }}</span>
                             <div class="min-w-0">
                                 <a href="{{ $p->url() }}" class="font-semibold leading-snug hover:underline underline-offset-4 line-clamp-2">{{ $p->title }}</a>
-                                <p class="text-xs muted mt-1 flex items-center gap-1">@if ($p->views)@include('partials.icon', ['i' => 'eye', 'c' => 'w-3.5 h-3.5']){{ number_format($p->views, 0, ',', ' ') }} · @endif{{ $p->category?->name ?? $p->kindLabel() }} · {{ $p->reading_minutes }} мин</p>
+                                <p class="text-xs muted mt-1 flex items-center gap-1">@if ($p->publicViews())@include('partials.icon', ['i' => 'eye', 'c' => 'w-3.5 h-3.5']){{ number_format($p->publicViews(), 0, ',', ' ') }} · @endif{{ $p->category?->name ?? $p->kindLabel() }} · {{ $p->reading_minutes }} мин</p>
                             </div>
                         </li>
                     @endforeach
