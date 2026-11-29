@@ -201,7 +201,7 @@
                     <h2 class="font-display font-bold text-xl mb-2">Ещё в {{ $bank->displayName() }}</h2>
                     @foreach ($siblings as $s)
                         <a href="{{ route('deposits.show', $s) }}" class="list-row group">
-                            <span class="flex-1 min-w-0"><span class="block font-medium group-hover:underline truncate">{{ $s->name }}</span><span class="text-xs muted">{{ $s->type->label() }}</span></span>
+                            <span class="flex-1 min-w-0"><span class="block font-medium group-hover:underline truncate">{{ $s->name }}</span><span class="text-xs muted">{{ $s->kindEnum()->isSpecial() ? $s->kindEnum()->label() : $s->type->label() }}</span></span>
                             <b class="tabular">{{ rate_format($s->currentRates->max('rate')) }}</b>
                         </a>
                     @endforeach

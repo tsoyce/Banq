@@ -33,7 +33,7 @@
         @elseif ($p->capitalized())<span class="feat on">@include('partials.icon', ['i' => 'refill', 'c' => 'w-3.5 h-3.5']) капитализация</span>
         @elseif ($p->interest_to === 'account')<span class="feat">@include('partials.icon', ['i' => 'wallet', 'c' => 'w-3.5 h-3.5']) выплата на счёт</span>@endif
         @if ($p->state_support)<span class="feat on" title="{{ $p->state_support }}">@include('partials.icon', ['i' => 'gift', 'c' => 'w-3.5 h-3.5']) господдержка</span>@endif
-        @if ($p->hasPenalty())<span class="feat off" title="{{ $p->earlyLabel() }}">@include('partials.icon', ['i' => 'info', 'c' => 'w-3.5 h-3.5']) штраф за досрочное</span>@endif
+        @if ($p->hasPenalty())<span class="feat !text-[var(--warn)]" title="{{ $p->earlyLabel() }}">@include('partials.icon', ['i' => 'info', 'c' => 'w-3.5 h-3.5']) штраф за досрочное</span>@endif
         @if ($p->online_opening)<span class="feat on">@include('partials.icon', ['i' => 'phone', 'c' => 'w-3.5 h-3.5']) онлайн</span>@endif
         @if ($o->rate->term_months)<span class="feat">@include('partials.icon', ['i' => 'clock', 'c' => 'w-3.5 h-3.5']) {{ $o->rate->term_months }}&nbsp;мес</span>@endif
         @if ($p->min_amount)<span class="feat whitespace-nowrap">от {{ money_format($p->min_amount) }}</span>@endif

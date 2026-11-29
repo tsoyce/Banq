@@ -31,7 +31,7 @@
     {{-- A205 · Виды вкладов — вкладками: образовательные, жилстройсбережения, ПДС не смешиваются с обычными вкладами --}}
     @if (count($kindCounts) > 1)
         @php $kindNow = $filters->kind; @endphp
-        <x-hscroll label="Вид вклада" class="hscroll-end" data-reveal>
+        <x-hscroll label="Вид вклада" data-reveal>
             @foreach ($kindCounts as $k => $c)
                 @php $kk = \App\Enums\DepositKind::from($k); @endphp
                 <a href="{{ route('deposits.index', $filters->query(['kind' => $kk === \App\Enums\DepositKind::Standard ? null : $k, 'type' => null])) }}" title="{{ $kk->hint() }}"
