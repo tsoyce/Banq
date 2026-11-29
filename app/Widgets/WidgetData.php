@@ -4,14 +4,19 @@ namespace App\Widgets;
 
 use App\Enums\RatingKind;
 use App\Models\Bank;
+use App\Models\NewsItem;
 use App\Models\PaymentSystem;
 use App\Models\Post;
+use App\Models\PostSection;
 use App\Models\Review;
 use App\Models\ServicePackage;
 use App\Models\Tag;
 use App\Services\Cards\CardCatalog;
 use App\Services\Currency\CurrencyRates;
+use App\Services\Loans\LoanCatalog;
+use App\Services\News\NewsCollector;
 use App\Services\Ratings\RatingBoard;
+use App\Services\Reviews\ReviewTargets;
 use App\Support\Blog\HtmlSanitizer;
 use App\Support\Market;
 use Illuminate\Support\Collection;
@@ -68,17 +73,19 @@ class WidgetData
     private function typeNews(array $s): array
     {
         $kind = $s['kind'] ?? '';
+        $section = PostSection::findCached($s['section'] ?? null); // A135
 
-        return ['posts' => $this->posts(max(1, min(20, (int) ($s['count'] ?? 8))), fn ($q) => $q->when($kind, fn ($x) => $x->where('kind', $kind)))];
+        return ['section' => $section, 'posts' => $this->posts(max(1, min(20, (int) ($s['count'] ?? 8))), fn ($q) => $q->when($kind, fn ($x) => $x->where('kind', $kind))
+            ->when($section, fn ($x) => $x->where('section_id', $section->id)))];
     }
 
     /** A102 · Новости рынка из внешних источников (пустой список — виджет не показывается). */
     private function typeMarketNews(array $s): array
     {
-        app(\App\Services\News\NewsCollector::class)->ensureFresh();
+        app(NewsCollector::class)->ensureFresh();
         $cat = $s['category'] ?? '';
 
-        return ['items' => \App\Models\NewsItem::query()->feed()->with('banks')
+        return ['items' => NewsItem::query()->feed()->with('banks')
             ->when($cat, fn ($q) => $q->whereHas('source', fn ($x) => $x->where('category', $cat)))
             ->limit(max(1, min(20, (int) ($s['count'] ?? 8))))->get()];
     }
@@ -99,8 +106,27 @@ class WidgetData
     private function typeJournal(array $s): array
     {
         $cat = $s['category'] ?? '';
+        $section = PostSection::findCached($s['section'] ?? null); // A135
 
-        return ['posts' => $this->posts(max(1, min(12, (int) ($s['count'] ?? 6))), fn ($q) => $q->when($cat, fn ($x) => $x->where('category_id', (int) $cat)))];
+        return ['section' => $section, 'posts' => $this->posts(max(1, min(12, (int) ($s['count'] ?? 6))), fn ($q) => $q->when($cat, fn ($x) => $x->where('category_id', (int) $cat))
+            ->when($section, fn ($x) => $x->where('section_id', $section->id)))];
+    }
+
+    /** A135 · Разделы журнала: число публикаций и свежие заголовки (уже показанные выше не исключаются — это навигация). */
+    private function typeJournalSections(array $s): array
+    {
+        $n = max(0, min(4, (int) ($s['headlines'] ?? 2)));
+        $sections = PostSection::cached();
+        if ($sections->isEmpty()) {
+            return ['sections' => collect()];
+        }
+        $counts = Post::query()->published()->forCountry()->whereNotNull('section_id')
+            ->selectRaw('section_id, count(*) as n')->groupBy('section_id')->pluck('n', 'section_id');
+
+        return ['sections' => $sections->filter(fn ($sec) => ($counts[$sec->id] ?? 0) > 0)->map(fn ($sec) => [
+            'section' => $sec, 'count' => (int) $counts[$sec->id],
+            'posts' => $n ? Post::query()->feed()->where('section_id', $sec->id)->limit($n)->get(['id', 'slug', 'title', 'published_at', 'type']) : collect(),
+        ])->values()];
     }
 
     private function typeTags(array $s): array
@@ -124,7 +150,7 @@ class WidgetData
                 'fx' => $fx, 'fxItem' => $usd,
                 'banks' => Bank::query()->active()->inCountry()->count(),
                 'products' => $rates->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count()
-                    + app(\App\Services\Loans\LoanCatalog::class)->all()->count(), // A84: + кредиты
+                    + app(LoanCatalog::class)->all()->count(), // A84: + кредиты
                 'cards' => $cards->count(),
                 'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
                 'reviews' => Review::query()->approved()->inCountry()->count(),
@@ -149,8 +175,8 @@ class WidgetData
             'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
             'systems' => PaymentSystem::query()->active()->count(),
             'packages' => ServicePackage::query()->active()->inCountry()->count(),
-            'loans' => app(\App\Services\Loans\LoanCatalog::class)->all()->count(), // A84
-            'loanRate' => app(\App\Services\Loans\LoanCatalog::class)->stats()['best']?->baseRate(),
+            'loans' => app(LoanCatalog::class)->all()->count(), // A84
+            'loanRate' => app(LoanCatalog::class)->stats()['best']?->baseRate(),
             'deposits' => $this->market->rates()->pluck('deposit_product_id')->unique()->count(),
             'banks' => Bank::query()->active()->inCountry()->count(),
         ];
@@ -170,7 +196,7 @@ class WidgetData
     /** A90 · Свежие отзывы страны: все или об одном виде предметов. */
     private function typeReviews(array $s): array
     {
-        $about = \App\Services\Reviews\ReviewTargets::has($s['about'] ?? null) ? $s['about'] : null;
+        $about = ReviewTargets::has($s['about'] ?? null) ? $s['about'] : null;
 
         return ['reviews' => Review::query()->approved()->inCountry()->with(['user', 'bank', 'reviewable'])
             ->when($about, fn ($q) => $q->where('reviewable_type', $about))

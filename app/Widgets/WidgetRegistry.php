@@ -3,10 +3,15 @@
 namespace App\Widgets;
 
 use App\Models\AdSlot;
+use App\Models\NewsSource;
+use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\PostSection;
 use App\Models\Widget;
+use App\Services\Reviews\ReviewTargets;
 use App\Support\Installation;
 use App\Support\Navigation;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -64,20 +69,26 @@ class WidgetRegistry
             'pulse' => ['Большие цифры', 'chart', 'home', 'Пульс рынка: лучшая ставка по вкладу, курс валюты, банки и продукты, кэшбэк.', []],
             'news' => ['Лента новостей', 'news', 'home', 'Свежие публикации строками со временем — как новостная лента.', [
                 $count(8, 20),
-                ['name' => 'kind', 'label' => 'Формат', 'type' => 'select', 'options' => ['' => 'Все публикации'] + \App\Models\Post::KINDS, 'default' => ''],
+                ['name' => 'kind', 'label' => 'Формат', 'type' => 'select', 'options' => ['' => 'Все публикации'] + Post::KINDS, 'default' => ''],
+                ['name' => 'section', 'label' => 'Раздел журнала', 'type' => 'select', 'options' => fn () => ['' => 'Все разделы'] + PostSection::cached()->pluck('name', 'slug')->all(), 'default' => ''], // A135
             ]],
             'market_news' => ['Новости рынка', 'trend', 'home', 'Заголовки из источников страны — регулятор, банки, СМИ (админка → Контент → Новости рынка). Ссылка — на первоисточник.', [ // A102
                 $count(8, 20),
-                ['name' => 'category', 'label' => 'Источники', 'type' => 'select', 'options' => ['' => 'Все'] + \App\Models\NewsSource::CATEGORIES, 'default' => ''],
+                ['name' => 'category', 'label' => 'Источники', 'type' => 'select', 'options' => ['' => 'Все'] + NewsSource::CATEGORIES, 'default' => ''],
                 ['name' => 'summary', 'label' => 'Анонсы', 'type' => 'bool', 'default' => true],
             ]],
             'trending' => ['Актуальное', 'trend', 'home', 'Самое читаемое за последние дни — крупные номера.', [
                 $count(5, 10),
                 ['name' => 'days', 'label' => 'За сколько дней', 'type' => 'number', 'default' => 30, 'min' => 1, 'max' => 365],
             ]],
-            'journal' => ['Журнал: сетка', 'grid', 'home', 'Карточки публикаций с обложками; можно взять одну рубрику.', [
+            'journal' => ['Журнал: сетка', 'grid', 'home', 'Карточки публикаций с обложками; можно взять один раздел или рубрику.', [
                 $count(6, 12),
+                ['name' => 'section', 'label' => 'Раздел журнала', 'type' => 'select', 'options' => fn () => ['' => 'Все разделы'] + PostSection::cached()->pluck('name', 'slug')->all(), 'default' => ''], // A135,
                 ['name' => 'category', 'label' => 'Рубрика', 'type' => 'select', 'options' => fn () => ['' => 'Все рубрики'] + PostCategory::query()->ordered()->pluck('name', 'id')->all(), 'default' => ''],
+            ]],
+            // A135 · разделы журнала плитками: иконка, число публикаций, свежие заголовки
+            'journal_sections' => ['Журнал: разделы', 'layers', 'home', 'Плитки разделов журнала (Новости, Обзоры, Аналитика…) со свежими заголовками.', [
+                ['name' => 'headlines', 'label' => 'Заголовков в плитке', 'type' => 'number', 'default' => 2, 'min' => 0, 'max' => 4],
             ]],
             'banner' => ['Большой баннер', 'spark', 'home', 'Свой крупный блок: заголовок, текст, кнопка, фон — градиент, «чернила» или картинка.', [
                 ['name' => 'text', 'label' => 'Текст', 'type' => 'textarea', 'default' => ''],
@@ -95,7 +106,7 @@ class WidgetRegistry
             // A90 · свежие отзывы народного рейтинга (любой предмет или один вид)
             'reviews' => ['Свежие отзывы', 'quote', 'home', 'Последние опубликованные отзывы о банках и продуктах страны.', [
                 $count(4, 12),
-                ['name' => 'about', 'label' => 'О чём', 'type' => 'select', 'options' => fn () => ['' => 'Обо всём'] + collect(\App\Services\Reviews\ReviewTargets::TYPES)->map(fn ($t) => $t['label'])->all(), 'default' => ''],
+                ['name' => 'about', 'label' => 'О чём', 'type' => 'select', 'options' => fn () => ['' => 'Обо всём'] + collect(ReviewTargets::TYPES)->map(fn ($t) => $t['label'])->all(), 'default' => ''],
             ]],
             'fx' => ['Курсы валют', 'coins', 'home', 'Официальный курс центробанка страны с конвертером.', []],
             'actions' => ['Что можно у нас', 'bulb', 'home', 'Список возможностей сайта со ссылками.', []],
@@ -123,7 +134,7 @@ class WidgetRegistry
                 ...array_map($sec, $g[1]),
             ])->all(),
             'home_top' => [['hero', null, []], ['pulse', null, []]],
-            'home_main' => [['news', 'Новости', []], ['market_news', 'Новости рынка', []], ['deposits', 'Вклады: лучшие ставки', []], ['ad', null, ['slot' => 'home-wide']], ['ratings', null, []], ['products', 'Продукты и сервисы', []], ['journal', 'Обзоры и аналитика', []]],
+            'home_main' => [['news', 'Новости', []], ['market_news', 'Новости рынка', []], ['deposits', 'Вклады: лучшие ставки', []], ['ad', null, ['slot' => 'home-wide']], ['ratings', null, []], ['products', 'Продукты и сервисы', []], ['journal_sections', 'Разделы журнала', []], ['journal', 'Обзоры', ['section' => 'reviews']]], // A135
             'home_aside' => [['fx', null, []], ['trending', 'Актуальное', []], ['reviews', 'Свежие отзывы', ['count' => 3]], ['ad', null, ['slot' => 'sidebar']], ['actions', 'Что можно у нас', []], ['calc', null, []], ['tags', 'Темы', []]],
             default => [],
         };
@@ -183,7 +194,7 @@ class WidgetRegistry
     }
 
     /** Строки зоны из базы или null, если зона ещё не настраивалась. */
-    public function stored(string $area): ?\Illuminate\Support\Collection
+    public function stored(string $area): ?Collection
     {
         if (! Installation::isInstalled()) {
             return null;

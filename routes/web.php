@@ -7,27 +7,28 @@ use App\Http\Controllers\Account;
 use App\Http\Controllers\AdController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CardController;
-use App\Http\Controllers\LoanController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Install\InstallController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentSystemController;
-use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServicePackageController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Services\Compare\CompareRegistry;
+use App\Services\Reviews\ReviewTargets;
 use Illuminate\Support\Facades\Route;
 
 // Мастер установки (доступен только до установки — см. EnsureInstalled)
@@ -77,7 +78,7 @@ Route::get('/banks', [BankController::class, 'index'])->name('banks.index');
 Route::get('/banks/{bank:slug}', [BankController::class, 'show'])->name('banks.show');
 Route::get('/ratings', RatingController::class)->name('ratings');
 // A90 · Народный рейтинг любых предметов: лента отзывов, рейтинг по виду, отзыв о банке/вкладе/карте/пакете/МПС, жалоба
-$reviewTypes = implode('|', array_keys(\App\Services\Reviews\ReviewTargets::TYPES));
+$reviewTypes = implode('|', array_keys(ReviewTargets::TYPES));
 Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
 Route::get('/ratings/people/{type?}', [ReviewController::class, 'board'])->where('type', $reviewTypes)->name('ratings.people');
 Route::middleware('auth')->group(function () use ($reviewTypes) {
@@ -93,7 +94,7 @@ Route::prefix('blog')->name('blog.')->controller(BlogController::class)->group(f
     Route::get('/rss.xml', 'rss')->name('rss');
     Route::get('/c/{category:slug}', 'category')->name('category');
     Route::get('/tag/{tag:slug}', 'tag')->name('tag');
-    Route::get('/{post:slug}', 'show')->name('show');
+    Route::get('/{post}', 'entry')->name('show'); // A132 · раздел журнала (/blog/reviews) или публикация
     Route::middleware('auth')->group(function () {
         Route::post('/{post:slug}/react', 'react')->middleware('throttle:blog-reactions')->name('react');
         Route::post('/{post:slug}/comments', 'comment')->middleware('throttle:blog-comments')->name('comments.store');

@@ -3,7 +3,8 @@
 @if ($posts->isNotEmpty())
 <section class="space-y-4" data-reveal>
     @php($cat = ($s['category'] ?? '') ? \App\Models\PostCategory::find($s['category']) : null)
-    @include('widgets._head', ['title' => $w['title'] ?: ($cat?->name ?? 'Журнал'), 'icon' => 'layers', 'href' => $cat ? route('blog.category', $cat) : route('blog.index'), 'more' => 'Все'])
+    @php($sec = $d['section'] ?? null){{-- A135 · раздел журнала --}}
+    @include('widgets._head', ['title' => $w['title'] ?: ($sec?->name ?? $cat?->name ?? 'Журнал'), 'icon' => $sec?->icon ?: 'layers', 'href' => $sec ? $sec->url().($cat ? '?c='.$cat->slug : '') : ($cat ? route('blog.category', $cat) : route('blog.index')), 'more' => 'Все'])
     @if ($narrow)
         <div class="card w-card space-y-1">
             @foreach ($posts as $p)

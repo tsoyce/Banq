@@ -60,6 +60,13 @@ class Post extends Model
                 ? $q->where($q->qualifyColumn('type'), 'page')
                 : $q->where(fn ($w) => $w->where($q->qualifyColumn('type'), 'post')->orWhere($q->qualifyColumn('in_feed'), true));
         });
+
+        // A130 · раздел не выбран — берём раздел рубрики (так же попадают в разделы перенесённые и импортированные публикации)
+        static::saving(function (Post $p) {
+            if (($p->type ?? 'post') === 'post' && ! $p->section_id && $p->category_id) {
+                $p->section_id = PostCategory::query()->whereKey($p->category_id)->value('section_id');
+            }
+        });
     }
 
     public function isPage(): bool
@@ -72,6 +79,12 @@ class Post extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(PostCategory::class, 'category_id');
+    }
+
+    /** A130 · раздел журнала (первый уровень над рубрикой) */
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(PostSection::class, 'section_id');
     }
 
     public function author(): BelongsTo
@@ -164,7 +177,7 @@ class Post extends Model
     /** Лента: опубликованное по стране, свежее сверху. */
     public function scopeFeed(Builder $q): Builder
     {
-        return $q->published()->forCountry()->with(['category', 'author'])->orderByDesc('published_at')->orderByDesc('id');
+        return $q->published()->forCountry()->with(['category', 'section', 'author'])->orderByDesc('published_at')->orderByDesc('id');
     }
 
     /** Публикации, где упомянута сущность. */
