@@ -3,6 +3,8 @@
 namespace App\Admin;
 
 use App\Models\Comment;
+use App\Models\Harvest;
+use App\Models\NewsItem;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -87,7 +89,7 @@ class Navigation
         $role = ($user ?? auth()->user())?->role;
         $out = [];
         foreach (['posts' => 'Новая публикация', 'pages' => 'Новая страница', 'banks' => 'Новый банк', 'deposits' => 'Новый вклад',
-            'cards' => 'Новая карта', 'packages' => 'Новый пакет услуг', 'ad-campaigns' => 'Новая рекламная кампания', 'redirects' => 'Новый редирект'] as $key => $label) {
+            'cards' => 'Новая карта', 'packages' => 'Новый пакет услуг', 'loans' => 'Новый кредит', 'ad-campaigns' => 'Новая рекламная кампания', 'redirects' => 'Новый редирект'] as $key => $label) {
             $r = $this->registry->all()[$key] ?? null;
             if ($r && $r->canCreate() && in_array($role, $r->roles(), true)) {
                 $out[] = ['label' => $label, 'icon' => $r->icon(), 'url' => route('admin.resource.create', $key), 'resource' => $key];
@@ -109,10 +111,13 @@ class Navigation
             ['key' => 'content', 'label' => 'Контент', 'icon' => 'news', 'items' => [
                 ['resource' => 'posts', 'keywords' => 'блог журнал статьи новости записи'],
                 ['resource' => 'pages', 'keywords' => 'о проекте контакты'],
-                ['resource' => 'post-categories', 'keywords' => 'категории разделы блога'],
+                ['resource' => 'post-sections', 'keywords' => 'разделы журнала новости обзоры аналитика гайды мнения'], // A136
+                ['resource' => 'post-categories', 'keywords' => 'категории рубрики блога'],
                 ['resource' => 'comments', 'badge' => fn () => Comment::where('status', 'pending')->count(), 'keywords' => 'модерация'],
                 ['route' => 'admin.reviews.index', 'match' => 'admin.reviews.*', 'label' => 'Отзывы', 'icon' => 'quote', 'roles' => $both,
                     'badge' => fn () => Review::pending()->count(), 'keywords' => 'модерация народный рейтинг'],
+                ['resource' => 'news', 'badge' => fn () => NewsItem::pending()->count(), 'keywords' => 'новости рынка rss агрегатор модерация'], // A101
+                ['resource' => 'news-sources', 'keywords' => 'rss atom лента сми пресс-релизы нацбанк'],
                 ['route' => 'admin.widgets.index', 'match' => 'admin.widgets.*', 'label' => 'Виджеты', 'icon' => 'grid', 'roles' => $both,
                     'keywords' => 'меню главная сайдбар блоки порядок'],
             ]],
@@ -123,6 +128,7 @@ class Navigation
                 ['resource' => 'rates', 'keywords' => 'проценты гэсв'],
                 ['resource' => 'cards', 'keywords' => 'дебетовые кредитные'],
                 ['resource' => 'packages', 'keywords' => 'тарифы'],
+                ['resource' => 'loans', 'keywords' => 'займы ипотека автокредит рефинансирование овердрафт'], // A83
                 ['resource' => 'payment-systems', 'keywords' => 'мпс visa mastercard мир'],
                 ['resource' => 'card-tiers', 'keywords' => 'classic gold platinum значки'],
                 ['route' => 'admin.ratings.index', 'match' => 'admin.ratings.*', 'label' => 'Рейтинги', 'icon' => 'star', 'roles' => $both, 'keywords' => 'оценки места'],
@@ -133,6 +139,9 @@ class Navigation
                 ['route' => 'admin.exchange.grid.index', 'match' => ['admin.exchange.grid', 'admin.exchange.grid.*'], 'label' => 'Таблица', 'icon' => 'grid', 'roles' => $both, 'keywords' => 'excel сетка'],
                 ['route' => 'admin.import.index', 'match' => 'admin.import.*', 'label' => 'Матрица ставок', 'icon' => 'upload', 'roles' => $both, 'keywords' => 'excel xlsx депозиты'],
                 ['route' => 'admin.exchange.tokens', 'label' => 'Токены API', 'icon' => 'key', 'roles' => $both, 'keywords' => 'агент api ключи'],
+                ['route' => 'admin.harvest.index', 'match' => 'admin.harvest.*', 'label' => 'Сбор данных', 'icon' => 'download', 'roles' => $both, // A104
+                    'badge' => fn () => Harvest::pending()->count(), 'keywords' => 'парсер сборщик карты пакеты тарифы проверка'],
+                ['resource' => 'harvest-sources', 'keywords' => 'парсер сайты банков таблица'],
                 ['route' => 'admin.currency.index', 'match' => 'admin.currency.*', 'label' => 'Курсы валют', 'icon' => 'coins', 'roles' => $both, 'keywords' => 'нацбанк usd eur'],
                 ['route' => 'admin.flags.index', 'match' => 'admin.flags.*', 'label' => 'Флаги', 'icon' => 'globe', 'roles' => $both, 'keywords' => 'страны значки'],
                 ['route' => 'admin.wordpress.index', 'match' => 'admin.wordpress.*', 'label' => 'Перенос с WordPress', 'icon' => 'download', 'roles' => $admin, 'keywords' => 'wp tsoy.in миграция картинки'],

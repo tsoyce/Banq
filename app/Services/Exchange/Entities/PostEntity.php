@@ -4,6 +4,7 @@ namespace App\Services\Exchange\Entities;
 
 use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\PostSection;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Exchange\Concerns\ResolvesBank;
@@ -37,7 +38,7 @@ class PostEntity extends Entity
 
     public function description(): string
     {
-        return 'Статьи и новости блога. Ключ — slug. body — HTML (h2–h4, p, ul/ol, blockquote, table, img, aside data-tone, div data-embed="bank|deposit|card|package|payment_system" data-slug) '
+        return 'Статьи и новости блога. Ключ — slug. body — HTML (h2–h4, p, ul/ol, blockquote, table, img, aside data-tone, div data-embed="bank|deposit|card|package|payment_system|loan" data-slug) '
             .'или body_markdown — Markdown. status: draft | published; published_at в будущем — отложенная публикация. links: ["bank:halyk", "deposit:…"]. country: код страны или пусто — для всех.';
     }
 
@@ -59,6 +60,7 @@ class PostEntity extends Entity
             'lead' => ['string', 'desc' => 'подзаголовок / анонс', 'rules' => 'max:400', 'aliases' => ['лид', 'анонс']],
             'body' => ['text', 'desc' => 'HTML тела', 'aliases' => ['текст', 'html']],
             'body_markdown' => ['text', 'desc' => 'тело в Markdown (вместо body)', 'aliases' => ['markdown', 'md']],
+            'section' => ['ref', 'desc' => 'slug или название раздела журнала (news, reviews, analytics, guides, opinion, tech, life); пусто — раздел рубрики', 'example' => 'guides', 'aliases' => ['раздел']], // A136
             'category' => ['ref', 'desc' => 'slug или название рубрики', 'example' => 'guides', 'aliases' => ['рубрика']],
             'kind' => ['enum', 'values' => array_keys(Post::KINDS), 'example' => 'guide', 'aliases' => ['формат']],
             'status' => ['enum', 'values' => array_keys(Post::STATUSES), 'example' => 'published', 'aliases' => ['статус']],
@@ -96,6 +98,10 @@ class PostEntity extends Entity
         if (array_key_exists('country', $row)) {
             $row['country_id'] = $row['country'] ? $ctx->country($row['country'])->id : null;
         }
+        if (array_key_exists('section', $row)) { // A136
+            $row['section_id'] = $row['section'] ? (PostSection::query()->where('slug', $row['section'])->orWhere('name', $row['section'])->value('id')
+                ?? throw new RowError("раздел журнала «{$row['section']}» не найден")) : null;
+        }
         if (array_key_exists('category', $row)) {
             $row['category_id'] = $row['category'] ? (PostCategory::query()->where('slug', $row['category'])->orWhere('name', $row['category'])->value('id')
                 ?? throw new RowError("рубрика «{$row['category']}» не найдена")) : null;
@@ -118,7 +124,7 @@ class PostEntity extends Entity
                 throw new RowError('published_at: не понял дату');
             }
         }
-        unset($row['country'], $row['category'], $row['author'], $row['body_markdown']);
+        unset($row['country'], $row['section'], $row['category'], $row['author'], $row['body_markdown']);
 
         if (! $existing) {
             $row['title'] ?? throw new RowError('для новой публикации нужен title');
@@ -173,7 +179,7 @@ class PostEntity extends Entity
 
     public function exportQuery(array $filters): Builder
     {
-        return Post::query()->with(['category', 'author', 'country', 'tags'])->orderByDesc('published_at')->orderByDesc('id')
+        return Post::query()->with(['section', 'category', 'author', 'country', 'tags'])->orderByDesc('published_at')->orderByDesc('id')
             ->when($filters['country'] ?? null, fn ($q, $c) => $q->where(fn ($w) => $w->whereNull('country_id')->orWhereHas('country', fn ($x) => $x->where('code', strtoupper($c)))));
     }
 
@@ -182,7 +188,7 @@ class PostEntity extends Entity
         /** @var Post $m */
         $row = $this->exportFields($m, ['body_markdown', 'tags', 'links', 'published_at']);
 
-        return ['category' => $m->category?->slug, 'country' => $m->country?->code, 'author' => $m->author?->email]
+        return ['section' => $m->section?->slug, 'category' => $m->category?->slug, 'country' => $m->country?->code, 'author' => $m->author?->email]
             + $row + ['published_at' => $m->published_at?->format('Y-m-d H:i:s'), 'tags' => $m->tags->sortBy('name')->pluck('name')->values()->all(), 'links' => $m->linkKeys()];
     }
 }

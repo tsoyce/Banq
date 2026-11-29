@@ -3,9 +3,9 @@
 namespace App\Admin\Resources;
 
 use App\Admin\Resource;
-use App\Models\Country;
 use App\Models\Post;
 use App\Models\PostCategory;
+use App\Models\PostSection;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\AdminScope;
@@ -13,6 +13,7 @@ use App\Support\Blog\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -77,7 +78,7 @@ class PostResource extends Resource
 
     public function query(): Builder
     {
-        return Post::query()->where('type', 'post')->with(['category', 'author'])->withCount(['comments', 'reactions']); // A42 · страницы — в PageResource
+        return Post::query()->where('type', 'post')->with(['category', 'section', 'author'])->withCount(['comments', 'reactions']); // A42 · страницы — в PageResource
     }
 
     public function search(): array
@@ -98,6 +99,8 @@ class PostResource extends Resource
                 'scheduled' => $q->where('status', 'published')->where('published_at', '>', now()),
                 'published' => $q->published(),
             }],
+            'section' => ['label' => 'Раздел', 'options' => fn () => ['none' => 'Без раздела'] + PostSection::query()->ordered()->pluck('name', 'id')->all(), // A136
+                'apply' => fn ($q, $v) => $v === 'none' ? $q->whereNull('section_id') : $q->where('section_id', $v)],
             'category' => ['label' => 'Рубрика', 'options' => fn () => PostCategory::query()->ordered()->pluck('name', 'id')->all(), 'apply' => fn ($q, $v) => $q->where('category_id', $v)],
             'kind' => ['label' => 'Формат', 'options' => Post::KINDS, 'apply' => fn ($q, $v) => $q->where('kind', $v)],
             'country' => ['label' => 'Страна', 'options' => fn () => ['all' => 'Для всех стран'] + app(AdminScope::class)->countryQuery()->pluck('name', 'id')->all(),
@@ -111,7 +114,7 @@ class PostResource extends Resource
             ['key' => 'title', 'label' => 'Публикация', 'sort' => 'title', 'render' => fn (Post $p) => self::html(
                 '<span class="flex items-center gap-3 min-w-0">'
                 .($p->coverUrl() ? '<img src="'.e($p->coverUrl()).'" alt="" class="w-14 h-10 rounded-lg object-cover shrink-0" loading="lazy">' : '<span class="w-14 h-10 rounded-lg shrink-0 grid place-items-center text-white text-xs font-bold" style="background: linear-gradient(135deg, '.e($p->category?->colorOrDefault() ?? '#7b5cff').', #22d3ee)">'.e(mb_substr($p->title, 0, 1)).'</span>')
-                .'<span class="min-w-0"><b class="block truncate max-w-[28rem]">'.($p->is_featured ? '★ ' : '').e($p->title).'</b><span class="faint text-xs block truncate">'.e(trim(($p->category?->name ?? 'Без рубрики').' · '.$p->kindLabel())).'</span></span></span>')],
+                .'<span class="min-w-0"><b class="block truncate max-w-[28rem]">'.($p->is_featured ? '★ ' : '').e($p->title).'</b><span class="faint text-xs block truncate">'.e(trim(($p->section ? $p->section->name.' · ' : '').($p->category?->name ?? 'Без рубрики').' · '.$p->kindLabel())).'</span></span></span>')],
             ['key' => 'state', 'label' => 'Состояние', 'sort' => 'status', 'render' => fn (Post $p) => self::html('<span class="chip status-'.['draft' => 'pending', 'scheduled' => 'pending', 'published' => 'approved'][$p->state()].'"><span class="status-dot"></span>'.e($p->stateLabel()).'</span>')],
             ['key' => 'published_at', 'label' => 'Дата', 'sort' => 'published_at', 'render' => fn (Post $p) => self::html('<span class="tabular text-sm whitespace-nowrap">'.($p->published_at ? e($p->published_at->translatedFormat('j M Y, H:i')) : '<span class="faint">—</span>').'</span>')],
             ['key' => 'author', 'label' => 'Автор', 'render' => fn (Post $p) => self::html('<span class="whitespace-nowrap text-sm">'.e($p->author?->name ?? '—').'</span>')],
@@ -126,9 +129,11 @@ class PostResource extends Resource
             ['name' => 'title', 'label' => 'Заголовок', 'rules' => ['required', 'string', 'max:200']],
             ['name' => 'lead', 'label' => 'Лид', 'type' => 'textarea', 'rules' => ['nullable', 'string', 'max:400']],
             ['name' => 'body', 'label' => 'Текст', 'type' => 'html', 'rules' => ['nullable', 'string', 'max:600000']],
-            ['name' => 'slug', 'label' => 'Адрес', 'rules' => ['nullable', 'alpha_dash', 'max:191', Rule::unique('posts')->ignore($model)]],
+            ['name' => 'slug', 'label' => 'Адрес', 'rules' => ['nullable', 'alpha_dash', 'max:191', Rule::unique('posts')->ignore($model),
+                Rule::notIn(PostSection::query()->pluck('slug')->all())]], // A136 · адрес раздела журнала занят
             ['name' => 'status', 'label' => 'Статус', 'type' => 'select', 'options' => Post::STATUSES, 'rules' => ['required'], 'default' => 'draft'],
             ['name' => 'published_at', 'label' => 'Дата публикации', 'type' => 'datetime', 'rules' => ['nullable', 'date']],
+            ['name' => 'section_id', 'label' => 'Раздел', 'type' => 'select', 'options' => fn () => PostSection::query()->ordered()->pluck('name', 'id')->all(), 'rules' => ['nullable', 'integer', 'exists:post_sections,id']], // A136
             ['name' => 'category_id', 'label' => 'Рубрика', 'type' => 'select', 'options' => fn () => PostCategory::query()->ordered()->pluck('name', 'id')->all(), 'rules' => ['nullable', 'integer']],
             ['name' => 'kind', 'label' => 'Формат', 'type' => 'select', 'options' => Post::KINDS, 'rules' => ['required'], 'default' => 'article'],
             ['name' => 'country_id', 'label' => 'Страна', 'type' => 'select', 'options' => fn () => app(AdminScope::class)->countryQuery()->get()->mapWithKeys(fn ($c) => [$c->id => trim($c->flag.' '.$c->name)])->all(), 'rules' => ['nullable', 'integer'], 'help' => 'пусто — для всех стран'],
@@ -179,7 +184,8 @@ class PostResource extends Resource
 
         if (! $m->slug) {
             $base = Str::limit(Str::slug($m->title, '-', 'ru'), 120, '') ?: 'post';
-            for ($i = 1, $s = $base; Post::withoutGlobalScopes()->where('slug', $s)->whereKeyNot($m->id)->exists(); $s = $base.'-'.++$i);
+            $taken = PostSection::query()->pluck('slug')->all(); // A136 · не занимать адрес раздела
+            for ($i = 1, $s = $base; in_array($s, $taken, true) || Post::withoutGlobalScopes()->where('slug', $s)->whereKeyNot($m->id)->exists(); $s = $base.'-'.++$i);
             $m->slug = $s;
         }
 
@@ -205,7 +211,7 @@ class PostResource extends Resource
     }
 
     /** Сохранить картинку в public/uploads/blog/{dir}/ГГГГ/ММ и вернуть путь от корня сайта. */
-    public static function storeImage(\Illuminate\Http\UploadedFile $file, string $dir): string
+    public static function storeImage(UploadedFile $file, string $dir): string
     {
         $folder = 'uploads/blog/'.$dir.'/'.now()->format('Y/m');
         $name = Str::random(20).'.'.strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');

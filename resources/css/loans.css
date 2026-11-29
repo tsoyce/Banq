@@ -1,0 +1,39 @@
+/* A84 · Кредиты: строка каталога, полоса калькулятора, доля процентов. Токены — app.css. */
+@layer components {
+    /* Полоса калькулятора над списком: сумма · срок · пояснение */
+    .loan-calc-bar { display: grid; gap: 0.6rem; padding: 0.6rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--card-2); }
+    .loan-calc-bar .loan-calc-note { grid-column: 1 / -1; }
+    @media (min-width: 720px) { .loan-calc-bar { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.6fr); align-items: center; } .loan-calc-bar .loan-calc-note { grid-column: auto; } }
+    .loan-calc-bar .qs-field { padding-right: 1rem; cursor: text; }
+    .loan-calc-bar .qs-field .input { border: 0; background: transparent; box-shadow: none; padding: 0; margin-top: 1px; height: auto; min-height: 0; font-size: 1.05rem; border-radius: 0; }
+    .loan-calc-bar .qs-field .input:focus { outline: none; box-shadow: none; }
+    .loan-calc-note { padding: 0.25rem 0.75rem; }
+
+    /* Строка каталога: знак банка · суть · платёж · действия */
+    .loan-offer { display: grid; gap: 0.9rem 1.1rem; align-items: start; grid-template-columns: 56px minmax(0, 1fr); padding: 1.1rem 1.2rem; }
+    .loan-offer .loan-pay { grid-column: 1 / -1; }
+    .loan-offer .loan-actions { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    @media (min-width: 900px) {
+        .loan-offer { align-items: center; grid-template-columns: 56px minmax(0, 1fr) minmax(9.5rem, 15rem) auto; padding: 1.2rem 1.4rem; gap: 1rem 1.5rem; }
+        .loan-offer .loan-pay, .loan-offer .loan-actions { grid-column: auto; }
+        .loan-offer .loan-pay { text-align: right; justify-items: end; }
+        .loan-offer .loan-actions { flex-direction: column; align-items: flex-end; }
+    }
+    .loan-offer.is-first { box-shadow: 0 0 0 2px var(--ok), var(--shadow); }
+    .loan-offer.is-off { opacity: 0.62; }
+    .loan-offer.is-off:hover { opacity: 1; }
+    .loan-mark { position: relative; display: block; width: 56px; height: 56px; align-self: start; margin-top: 0.15rem; }
+    .loan-mark .bank-mark { width: 56px !important; height: 56px !important; border-radius: 18px; }
+    .loan-kind-ico { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+        background: var(--card); color: var(--ok); box-shadow: 0 0 0 3px var(--card), 0 2px 8px rgb(0 0 0 / 0.12); }
+    .loan-pay { display: grid; gap: 0.15rem; padding: 0.75rem 0.9rem; border-radius: 16px; background: var(--card-2); }
+    @media (min-width: 900px) { .loan-pay { background: transparent; padding: 0; } }
+    .loan-pay b { font-size: 1.45rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+    .loan-pay-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: lowercase; }
+
+    /* Доля процентов в выплатах */
+    .loan-split { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--card-2); }
+    .loan-split i { background: var(--ink); transition: width 0.4s var(--ease-out); }
+    .loan-split b { background: var(--grad); transition: width 0.4s var(--ease-out); }
+    @media (prefers-reduced-motion: reduce) { .loan-split i, .loan-split b { transition: none; } }
+}

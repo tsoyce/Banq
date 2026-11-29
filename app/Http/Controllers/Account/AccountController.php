@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Models\Bank;
 use App\Models\Card;
+use App\Models\Loan;
 use App\Models\DepositProduct;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Banks\BankDirectory;
 use App\Services\Cards\CardCatalog;
+use App\Services\Loans\LoanCatalog;
 use App\Services\Deposits\DepositCatalog;
 use App\Services\Deposits\DepositFilters;
 use App\Services\Deposits\DepositOffer;
@@ -32,7 +34,7 @@ class AccountController extends Controller
         $user = $request->user();
 
         return view('account.index', $this->shell($user) + [
-            'recentReviews' => $user->reviews()->with('bank')->latest('updated_at')->take(3)->get(),
+            'recentReviews' => $user->reviews()->with(['bank', 'reviewable'])->latest('updated_at')->take(3)->get(),
             'deposits' => $this->favoriteDeposits($user)->take(3),
             'comparisons' => $user->comparisons()->latest()->take(3)->get(),
         ]);
@@ -45,15 +47,15 @@ class AccountController extends Controller
 
         return view('account.reviews', $this->shell($user) + [
             'status' => $status,
-            'reviews' => $user->reviews()->with(['bank', 'product'])->when($status, fn ($q) => $q->where('status', $status))
+            'reviews' => $user->reviews()->with(['bank', 'reviewable'])->when($status, fn ($q) => $q->where('status', $status))
                 ->latest('updated_at')->paginate(10)->withQueryString(),
-            // Банки с вкладами, о которых пользователь ещё не писал
-            'suggest' => Bank::query()->active()->whereNotIn('id', $user->reviews()->select('bank_id'))
+            // Банки с вкладами, о которых пользователь ещё не писал (A90: отзыв о самом банке, не о продукте)
+            'suggest' => Bank::query()->active()->whereNotIn('id', $user->reviews()->where('reviewable_type', 'bank')->select('reviewable_id'))
                 ->whereHas('depositProducts')->orderBy('sort')->take(6)->get(),
         ]);
     }
 
-    public function favorites(Request $request, RatingBoard $board, BankDirectory $directory, CardCatalog $cards): View
+    public function favorites(Request $request, RatingBoard $board, BankDirectory $directory, CardCatalog $cards, LoanCatalog $loans): View
     {
         $user = $request->user();
         $banks = Bank::query()->active()
@@ -66,6 +68,9 @@ class AccountController extends Controller
             // A33 · избранные карты (строками каталога с оценкой Banq)
             'cards' => Card::query()->active()->whereIn('id', $user->favorites()->where('favoritable_type', 'card')->select('favoritable_id'))
                 ->with(['bank.country', 'paymentSystems', 'tiers'])->get()->map(fn (Card $c) => $cards->offer($c))->sortByDesc('score')->values(),
+            // A85 · избранные кредиты
+            'loans' => Loan::query()->active()->whereIn('id', $user->favorites()->where('favoritable_type', 'loan')->select('favoritable_id'))
+                ->with('bank.country')->get()->map(fn (Loan $l) => $loans->offer($l))->sortByDesc('score')->values(),
         ]);
     }
 

@@ -29,7 +29,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ObjectiveRating::class);
         $this->app->scoped(PeopleRating::class);
         $this->app->scoped(RatingBoard::class);
+        $this->app->scoped(\App\Services\Reviews\ReviewStats::class); // A90 · народные оценки любых предметов — раз за запрос
         $this->app->scoped(\App\Services\Cards\CardCatalog::class); // A33 · одна выборка карт на запрос
+        $this->app->scoped(\App\Services\Loans\LoanCatalog::class); // A81 · одна выборка кредитов на запрос
         $this->app->scoped(\App\Services\Currency\CurrencyRates::class); // A40
         $this->app->scoped(\App\Services\Ticker\Ticker::class);
         $this->app->scoped(\App\Services\Ads\AdServer::class); // A51 · счёт мест на странице

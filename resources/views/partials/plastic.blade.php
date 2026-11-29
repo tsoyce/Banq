@@ -1,7 +1,7 @@
 {{-- A33 · Пластиковая карта. $card — App\Models\Card; $tilt — объёмный наклон за курсором; $c — доп. классы. --}}
 @php
     $net = $card->networks()->first();
-    $tierName = $net['tier'] ? trim(\Illuminate\Support\Str::after($net['tier']->name, $net['system']->name)) : null;
+    $tierName = ($net['tier'] ?? null) ? trim(\Illuminate\Support\Str::after($net['tier']->name, $net['system']->name)) : null; // A120: карта без платёжной системы (Kaspi Gold) — без строки уровня
 @endphp
 <div class="plastic {{ $card->format === 'virtual' ? 'is-virtual' : '' }} {{ $c ?? '' }}" style="--face: {{ $card->face() }}" @if ($tilt ?? false) x-data x-tilt data-tilt="14" @endif role="img"
      aria-label="{{ $card->name }} — {{ $card->bank?->displayName() }}{{ $net ? ', '.($net['tier']?->name ?? $net['system']->name) : '' }}">

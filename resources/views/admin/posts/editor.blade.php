@@ -230,7 +230,11 @@
             @unless ($isPage)
             {{-- Рубрика, страна, автор, теги --}}
             <section class="card p-5 space-y-3">
-                <p class="font-display font-bold text-lg">Рубрика и теги</p>
+                <p class="font-display font-bold text-lg">Раздел, рубрика и теги</p>
+                {{-- A136 · раздел журнала — первый уровень; пусто — раздел рубрики --}}
+                <label class="field"><span>Раздел журнала</span>
+                    <select name="section_id" class="input !py-2.5"><option value="">— как у рубрики —</option>@foreach ($opts('section_id') as $k => $l)<option value="{{ $k }}" @selected((string) $v('section_id') === (string) $k)>{{ $l }}</option>@endforeach</select>
+                </label>
                 <label class="field"><span>Рубрика</span>
                     <select name="category_id" class="input !py-2.5"><option value="">— без рубрики —</option>@foreach ($opts('category_id') as $k => $l)<option value="{{ $k }}" @selected((string) $v('category_id') === (string) $k)>{{ $l }}</option>@endforeach</select>
                 </label>

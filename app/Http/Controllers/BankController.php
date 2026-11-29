@@ -6,6 +6,7 @@ use App\Enums\RatingKind;
 use App\Models\Bank;
 use App\Services\Banks\BankDirectory;
 use App\Services\Cards\CardCatalog;
+use App\Services\Loans\LoanCatalog;
 use App\Services\Deposits\DepositCatalog;
 use App\Services\Deposits\DepositFilters;
 use App\Services\Ratings\BankScore;
@@ -62,26 +63,35 @@ class BankController extends Controller
         $score = $this->board->for($bank);
         $offers = $catalog->search(new DepositFilters(banks: [$bank->slug]));
 
-        $reviews = $bank->reviews()->approved()->with(['user', 'product'])
-            ->withExists(['voters as voted' => fn ($q) => $q->whereKey($request->user()?->id ?? 0)])
-            ->orderByDesc($request->query('reviews') === 'helpful' ? 'helpful' : 'published_at')->orderByDesc('id')
-            ->paginate(10, pageName: 'p')->withQueryString()->fragment('reviews');
-
         return view('banks.show', [
             'bank' => $bank,
             'score' => $score,
             'stats' => $this->directory->for($bank),
             'offers' => $offers,
             'filters' => new DepositFilters,
-            'reviews' => $reviews,
-            'mine' => $request->user() ? $bank->reviews()->where('user_id', $request->user()->id)->first() : null,
-            'products' => $bank->depositProducts()->active()->orderBy('name')->get(['id', 'name']),
+            // A90 · отзывы о банке и его продуктах, свой отзыв, народная оценка; в форме — выбор предмета из продуктов банка
+            ...app(\App\Services\Reviews\ReviewFeed::class)->page($bank, $request),
+            'reviewOptions' => $this->reviewOptions($bank),
             'criteria' => ObjectiveRating::CRITERIA,
             'weights' => config('banq.ratings.objective_weights'),
             'totalRanked' => collect(RatingKind::cases())->mapWithKeys(fn ($k) => [$k->value => $this->board->top($k)->count()]),
             // A33 · карты и пакеты банка
             'cardOffers' => $cards->sort($cards->all()->where('bank_id', $bank->id)->map(fn ($c) => $cards->offer($c)), 'score')->values(),
             'packages' => $bank->servicePackages()->where('is_active', true)->with(['bank.country', 'cards'])->orderBy('sort')->orderBy('monthly_fee')->get(),
+            // A85 · кредиты банка: сначала физлицам, внутри — по оценке
+            'loanOffers' => ($loans = app(LoanCatalog::class))->sort($loans->all()->where('bank_id', $bank->id)->map(fn ($l) => $loans->offer($l)), 'score')
+                ->sortBy(fn ($o) => $o->loan->isBusiness() ? 1 : 0)->values(),
+        ]);
+    }
+
+    /** A90 · О чём можно написать на странице банка: сам банк и его открытые продукты (вид → [slug => название]). */
+    private function reviewOptions(Bank $bank): array
+    {
+        return array_filter([
+            'deposit' => $bank->depositProducts()->active()->orderBy('name')->pluck('name', 'slug')->all(),
+            'card' => $bank->cards()->where('is_active', true)->orderBy('name')->pluck('name', 'slug')->all(),
+            'package' => $bank->servicePackages()->where('is_active', true)->orderBy('name')->pluck('name', 'slug')->all(),
+            'loan' => \App\Models\Loan::query()->where('bank_id', $bank->id)->where('is_active', true)->orderBy('name')->pluck('name', 'slug')->all(), // A94
         ]);
     }
 }

@@ -1,0 +1,51 @@
+/* A90 · Народный рейтинг: сводка оценок, отзыв (плюсы/минусы, критерии, «рекомендую»), лента /reviews,
+   рейтинг вида /ratings/people, модерация в админке. Цвет народного — var(--s-people) (DESIGN §2.4). */
+@layer components {
+    /* Сводка: средняя + распределение + критерии */
+    .rv-summary { display: grid; gap: 1.25rem; align-items: center; }
+    @media (min-width: 640px) { .rv-summary { grid-template-columns: auto minmax(0, 1fr); } .rv-summary-main { padding-right: 1.5rem; border-right: 1px solid var(--line); } }
+    .rv-summary-main { text-align: center; }
+    .rv-criteria { grid-column: 1 / -1; display: grid; gap: 0.8rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding-top: 1rem; border-top: 1px solid var(--line); }
+    .rv-criteria .meter > i { background: linear-gradient(90deg, var(--brand-1), var(--brand-2, #06b6d4)); }
+    .rv-rec { display: inline-flex; align-items: baseline; gap: 0.35rem; font-size: 0.8rem; color: var(--muted); padding: 0.25rem 0.7rem; border-radius: 999px; background: color-mix(in oklab, var(--ok) 12%, transparent); }
+    .rv-rec b { color: var(--ok); font-size: 0.95rem; }
+
+    /* Отзыв */
+    .rv-badge { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
+    .rv-badge.is-yes { color: var(--ok); background: color-mix(in oklab, var(--ok) 12%, transparent); }
+    .rv-badge.is-no { color: var(--bad); background: color-mix(in oklab, var(--bad) 12%, transparent); }
+    .rv-pc { display: grid; gap: 0.75rem; font-size: 0.9rem; }
+    @media (min-width: 640px) { .rv-pc { grid-template-columns: 1fr 1fr; } }
+    .rv-pc > div { padding: 0.75rem 0.9rem; border-radius: 14px; background: var(--card-2); }
+    .rv-pc-h { display: flex; align-items: center; gap: 0.35rem; font-weight: 700; font-size: 0.78rem; margin-bottom: 0.25rem; }
+    .rv-pc-h.is-pro { color: var(--ok); }
+    .rv-pc-h.is-con { color: var(--bad); }
+    .rv-crit { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; }
+    .rv-crit > li { padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); }
+    .rv-kinds { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .rv-kinds .chip.is-active, .rv-filter .chip.is-active { background: var(--ink); color: var(--ink-text); }
+    .rv-crit-pick { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+    /* Оценка в шапке страницы предмета */
+    .rv-pill { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.28rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: color-mix(in oklab, var(--s-people) 12%, var(--card-2)); color: var(--text); transition: transform 0.2s var(--ease-out), background 0.2s; }
+    .rv-pill:hover { transform: translateY(-1px); background: color-mix(in oklab, var(--s-people) 20%, var(--card-2)); }
+    .rv-pill > svg { color: var(--s-people); }
+    .rv-pill.is-light { background: rgb(255 255 255 / 0.15); color: #fff; }
+    .rv-pill.is-light .stars { color: rgb(255 255 255 / 0.25); }
+
+    /* Лента и рейтинг вида */
+    .rv-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .rv-rank { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; padding: 0.9rem 0; border-top: 1px solid var(--line); }
+    .rv-rank:first-child { border-top: 0; }
+    .rv-rank-n { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.05rem; text-align: center; }
+    .rv-rank:nth-child(-n + 3) .rv-rank-n { background: linear-gradient(135deg, var(--brand-1), var(--brand-2, #06b6d4)); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.3rem; }
+    .rv-rank-score { text-align: right; }
+    .rv-rank-score b { font-family: var(--font-display, inherit); font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+    .rv-mini-dist { display: flex; gap: 2px; height: 6px; width: 90px; border-radius: 99px; overflow: hidden; background: var(--card-2); margin-top: 0.35rem; margin-left: auto; }
+    .rv-mini-dist > i { display: block; height: 100%; }
+
+    /* Модерация */
+    .rv-flag { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; color: var(--warn, #d97706); background: color-mix(in oklab, var(--warn, #d97706) 14%, transparent); }
+    .rv-flag.is-bad { color: var(--bad); background: color-mix(in oklab, var(--bad) 12%, transparent); }
+    .rv-mod.is-selected { outline: 2px solid var(--brand-1); outline-offset: -2px; }
+}

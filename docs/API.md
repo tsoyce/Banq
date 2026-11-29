@@ -18,8 +18,9 @@
 }
 ```
 
-- Сущности: `countries` → `banks` → `deposit_products` → `deposit_rates` → `payment_systems` → `card_tiers` → `cards` → `service_packages` (импортируются в этом порядке; A31 — раздел «Карты»).
-- A31 · Карты и пакеты можно вложить в банк (`cards`, `service_packages`), уровни — в платёжную систему (`tiers`). У карты `networks` — список «СИСТЕМА:уровень»: `["VISA:gold", "Mastercard World Elite", "UnionPay"]`; у пакета `cards` — slug или названия карт того же банка. Пример — `tests/fixtures/cards-demo.json` (условия вымышленные). Полный список полей, типов и примеров — `GET /api/v1/schema`, `php artisan banq:schema` или админка → «Обмен данными» → «Формат и API».
+- Сущности: `countries` → `banks` → `deposit_products` → `deposit_rates` → `payment_systems` → `card_tiers` → `cards` → `service_packages` → `loans` (импортируются в этом порядке; A31 — раздел «Карты», A82 — «Кредиты»).
+- A31 · Карты и пакеты можно вложить в банк (`cards`, `service_packages`), уровни — в платёжную систему (`tiers`). У карты `networks` — список «СИСТЕМА:уровень»: `["VISA:gold", "Mastercard World Elite", "UnionPay"]`; у пакета `cards` — slug или названия карт того же банка. Пример — `tests/fixtures/cards-demo.json` (условия вымышленные).
+- A82 · Кредиты вкладываются в банк (`loans`) или идут отдельным списком с `bank` (+`country`). Суммы — в валюте страны банка, срок — в месяцах, ставки и ГЭСВ — «от/до» (`rate_from`, `rate_to`, `effective_rate_from`, `effective_rate_to`). `kind` и `collateral` понимают русские подписи («ипотека», «оборотный», «без залога»). Пример — `tests/fixtures/loans-demo.json`. Полный список полей, типов и примеров — `GET /api/v1/schema`, `php artisan banq:schema` или админка → «Обмен данными» → «Формат и API».
 - **Естественные ключи** вместо id: страна — ISO-код; банк — страна + `code` (или имя/алиас); вклад — `slug` или банк + название (+ `type`); ставка — вклад + валюта + срок + порог суммы. Повторная заливка того же пакета ничего не меняет.
 - **Вложенность:** банк внутри страны (`banks`), вклад внутри банка (`deposit_products` / `products` / `deposits`), ставки внутри вклада (`rates`). Ссылки на родителя подставляются сами.
 - **Ставки не перезаписываются:** строка без `valid_to` — текущая ставка; если отличается от действующей, старая закрывается (`valid_to` = `valid_from` новой). Строка с `valid_to` — историческая запись.

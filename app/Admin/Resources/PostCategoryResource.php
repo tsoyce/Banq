@@ -4,13 +4,14 @@ namespace App\Admin\Resources;
 
 use App\Admin\Resource;
 use App\Models\PostCategory;
+use App\Models\PostSection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** A37 · Рубрики блога: название, адрес /blog/c/{slug}, цвет метки, иконка, порядок. */
+/** A37 · Рубрики блога: название, адрес /blog/c/{slug}, цвет метки, иконка, порядок. A136 · рубрика — второй уровень под разделом журнала. */
 class PostCategoryResource extends Resource
 {
     public function key(): string
@@ -45,7 +46,7 @@ class PostCategoryResource extends Resource
 
     public function query(): Builder
     {
-        return PostCategory::query()->withCount('posts');
+        return PostCategory::query()->with('section')->withCount('posts');
     }
 
     public function defaultSort(): array
@@ -57,6 +58,7 @@ class PostCategoryResource extends Resource
     {
         return [
             ['key' => 'name', 'label' => 'Рубрика', 'sort' => 'name', 'render' => fn (PostCategory $c) => self::html('<span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background:'.e($c->colorOrDefault()).'"></span><b>'.e($c->name).'</b></span><span class="faint text-xs">'.e($c->description).'</span>')],
+            ['key' => 'section', 'label' => 'Раздел', 'render' => fn (PostCategory $c) => self::html($c->section ? '<span class="text-sm">'.e($c->section->name).'</span>' : '<span class="faint">—</span>')], // A136
             ['key' => 'slug', 'label' => 'Адрес', 'sort' => 'slug', 'render' => fn (PostCategory $c) => self::html('<span class="mono text-xs">/blog/c/'.e($c->slug).'</span>')],
             ['key' => 'posts', 'label' => 'Публикаций', 'sort' => 'posts_count', 'render' => fn (PostCategory $c) => self::html('<span class="tabular">'.$c->posts_count.'</span>')],
             ['key' => 'sort', 'label' => 'Порядок', 'sort' => 'sort'],
@@ -69,6 +71,7 @@ class PostCategoryResource extends Resource
         return [
             ['name' => 'name', 'label' => 'Название', 'rules' => ['required', 'string', 'max:80']],
             ['name' => 'slug', 'label' => 'Адрес', 'help' => 'пусто — из названия', 'rules' => ['nullable', 'alpha_dash', 'max:80', Rule::unique('post_categories')->ignore($model)]],
+            ['name' => 'section_id', 'label' => 'Раздел по умолчанию', 'type' => 'select', 'options' => fn () => PostSection::query()->ordered()->pluck('name', 'id')->all(), 'rules' => ['nullable', 'integer', 'exists:post_sections,id'], 'help' => 'новая публикация рубрики без раздела попадёт в него'], // A136
             ['name' => 'description', 'label' => 'Описание', 'span' => 2, 'rules' => ['nullable', 'string', 'max:255']],
             ['name' => 'color', 'label' => 'Цвет метки', 'type' => 'color', 'rules' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']],
             ['name' => 'icon', 'label' => 'Иконка', 'type' => 'select', 'options' => array_combine($i = ['news', 'chart', 'star', 'info', 'quote', 'piggy', 'card', 'bank', 'globe', 'loan', 'shield', 'spark', 'award', 'gift', 'coins', 'trend'], $i)],

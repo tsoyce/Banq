@@ -37,6 +37,7 @@ return [
         'people_prior_weight' => 5,
         'people_prior_mean' => 3.5,
         'review_min_length' => 80,
+        'reports_to_hide' => 3, // A90 · столько жалоб читателей возвращают отзыв на модерацию
     ],
     // A30 · Карты: подписи особенностей (cards.features), кошельков (payment_systems.wallets)
     'cards' => [
@@ -67,6 +68,31 @@ return [
             'credit' => ['grace' => 0.35, 'rate' => 0.25, 'fee' => 0.25, 'cashback' => 0.15],
         ],
     ],
+    // A80 · Кредиты: подписи особенностей (loans.features), калькулятор каталога, «Оценка Banq» (App\Services\Loans\LoanScore)
+    'loans' => [
+        'features' => [
+            'early_free' => 'Досрочно без штрафа',
+            'no_fees' => 'Без комиссий за выдачу',
+            'insurance_optional' => 'Страховка по желанию',
+            'payment_holidays' => 'Кредитные каникулы',
+            'grace' => 'Отсрочка первого платежа',
+            'salary_discount' => 'Скидка зарплатным клиентам',
+            'gov_program' => 'Госпрограмма',
+            'islamic' => 'Исламское финансирование',
+            'to_card' => 'Деньги на карту',
+            'cash' => 'Наличными',
+            'new_building' => 'Новостройка',
+            'secondary' => 'Вторичное жильё',
+            'new_car' => 'Новое авто',
+            'used_car' => 'Авто с пробегом',
+            'green' => 'Зелёный кредит',
+        ],
+        'compare_limit' => 4,
+        // сумма по умолчанию в калькуляторе каталога — по валюте страны (× LoanKind::amountFactor при выбранном виде)
+        'default_amount' => ['KZT' => 2_000_000, 'RUB' => 500_000, 'UZS' => 50_000_000, 'KGS' => 300_000, 'BYN' => 15_000, 'USD' => 5_000, 'EUR' => 5_000, '*' => 1_000_000],
+        // 1 + 4 × Σ(вес × доля от лучшего среди кредитов того же вида)
+        'score' => ['rate' => 0.40, 'effective' => 0.15, 'amount' => 0.15, 'term' => 0.10, 'ease' => 0.20],
+    ],
     // A40 · Официальные курсы валют: источник — центробанк страны (код страны → класс RateProvider)
     'fx' => [
         'providers' => [
@@ -88,5 +114,24 @@ return [
             'deposit_rates' => App\Services\Ticker\Sources\DepositRatesSource::class,
             'text' => App\Services\Ticker\Sources\TextSource::class,
         ],
+    ],
+    // A100 · Вежливый сборщик (новости и данные): User-Agent со ссылкой на страницу о боте, паузы, лимиты
+    'crawl' => [
+        'user_agent' => env('BANQ_CRAWL_UA', 'BanqBot/1.0 (+'.rtrim((string) env('APP_URL', 'https://bank.tsoy.in'), '/').'/bot)'),
+        'delay' => (float) env('BANQ_CRAWL_DELAY', 1.5), // секунд между запросами к одному сайту (больше — если просит Crawl-delay)
+        'timeout' => 15,
+        'max_bytes' => 5_000_000,
+    ],
+    // A100 · Новости рынка из внешних источников
+    'news' => [
+        'auto_refresh' => env('BANQ_NEWS_AUTO_REFRESH', true), // без cron: собрать «созревшие» источники после ответа посетителю
+        'refresh_minutes' => 15,   // не чаще раза в N минут
+        'per_run' => 4,            // источников за один такой проход
+        'summary_chars' => 360,    // анонс — не больше; полный текст не храним
+        'keep_days' => 120,        // отклонённые и непроверенные старше — удаляются (banq:news-fetch --prune)
+    ],
+    // A103 · Сбор данных продуктов: пакеты в репозитории (вид источника «file»)
+    'harvest' => [
+        'data_path' => database_path('data'),
     ],
 ];

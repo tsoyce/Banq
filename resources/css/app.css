@@ -10,6 +10,8 @@
 @import './shell.css'; /* A57 · шапка, меню в трёх режимах, подвал */
 @import './home.css'; /* A62 · главная-портал: Hero, большие цифры, лента, баннеры */
 @import './changelog.css'; /* A110 · журнал изменений, версия в подвале */
+@import './loans.css'; /* A84 · кредиты: строка каталога, калькулятор */
+@import './reviews.css'; /* A90 · народный рейтинг: отзывы, сводка, модерация */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';

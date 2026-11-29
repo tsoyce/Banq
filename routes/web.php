@@ -7,8 +7,8 @@ use App\Http\Controllers\Account;
 use App\Http\Controllers\AdController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CardController;
@@ -18,15 +18,18 @@ use App\Http\Controllers\DepositController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ChangelogController;
+use App\Http\Controllers\Install\InstallController;
+use App\Http\Controllers\LoanController;
+use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentSystemController;
-use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServicePackageController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Services\Compare\CompareRegistry;
+use App\Services\Reviews\ReviewTargets;
 use Illuminate\Support\Facades\Route;
 
 // Мастер установки (доступен только до установки — см. EnsureInstalled)
@@ -55,6 +58,9 @@ Route::prefix('cards')->name('cards.')->controller(CardController::class)->group
     Route::get('/compare', 'compare')->name('compare');
     Route::get('/{card:slug}', 'show')->name('show');
 });
+// A84 · Кредиты: каталог с калькулятором и страница кредита; сравнение — общее /compare/loans
+Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
+Route::get('/loans/{loan:slug}', [LoanController::class, 'show'])->name('loans.show');
 // A53 · Универсальное сравнение: раздел со всеми видами продуктов и таблица одного вида (вклады и карты — на своих страницах)
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 Route::get('/compare/{type}', [CompareController::class, 'show'])->where('type', implode('|', array_map(fn ($k) => preg_quote($k, '/'), array_keys(CompareRegistry::TYPES))))->name('compare.show');
@@ -63,13 +69,24 @@ Route::get('/payment-systems/{system:slug}', [PaymentSystemController::class, 's
 Route::get('/packages', [ServicePackageController::class, 'index'])->name('packages.index');
 Route::get('/packages/{package:slug}', [ServicePackageController::class, 'show'])->name('packages.show');
 
+// A102 · Новости рынка: лента из источников и переход на оригинал (со счётчиком)
+Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+Route::view('/bot', 'news.bot')->name('bot'); // A100 · страница о сборщике BanqBot (ссылка в User-Agent)
+Route::get('/news/go/{item}', [NewsController::class, 'go'])->whereNumber('item')->middleware('throttle:120,1')->name('news.go');
+
 // A18 · Банки, рейтинги, отзывы
 Route::get('/banks', [BankController::class, 'index'])->name('banks.index');
 Route::get('/banks/{bank:slug}', [BankController::class, 'show'])->name('banks.show');
 Route::get('/ratings', RatingController::class)->name('ratings');
-Route::middleware('auth')->group(function () {
-    Route::post('/banks/{bank:slug}/reviews', [ReviewController::class, 'store'])->middleware('throttle:6,1')->name('reviews.store');
-    Route::post('/reviews/{review}/vote', [ReviewController::class, 'vote'])->middleware('throttle:30,1')->name('reviews.vote');
+// A90 · Народный рейтинг любых предметов: лента отзывов, рейтинг по виду, отзыв о банке/вкладе/карте/пакете/МПС, жалоба
+$reviewTypes = implode('|', array_keys(ReviewTargets::TYPES));
+Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+Route::get('/ratings/people/{type?}', [ReviewController::class, 'board'])->where('type', $reviewTypes)->name('ratings.people');
+Route::middleware('auth')->group(function () use ($reviewTypes) {
+    Route::post('/banks/{bank:slug}/reviews', [ReviewController::class, 'storeBank'])->middleware('throttle:6,1')->name('reviews.store');
+    Route::post('/reviews/{review}/vote', [ReviewController::class, 'vote'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.vote');
+    Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
+    Route::post('/reviews/{type}/{slug}', [ReviewController::class, 'store'])->where('type', $reviewTypes)->middleware('throttle:6,1')->name('reviews.save');
 });
 
 // A37 · Блог: лента, рубрики, теги, RSS, публикация; реакции и комментарии — для вошедших
@@ -78,7 +95,7 @@ Route::prefix('blog')->name('blog.')->controller(BlogController::class)->group(f
     Route::get('/rss.xml', 'rss')->name('rss');
     Route::get('/c/{category:slug}', 'category')->name('category');
     Route::get('/tag/{tag:slug}', 'tag')->name('tag');
-    Route::get('/{post:slug}', 'show')->name('show');
+    Route::get('/{post}', 'entry')->name('show'); // A132 · раздел журнала (/blog/reviews) или публикация
     Route::middleware('auth')->group(function () {
         Route::post('/{post:slug}/react', 'react')->middleware('throttle:blog-reactions')->name('react');
         Route::post('/{post:slug}/comments', 'comment')->middleware('throttle:blog-comments')->name('comments.store');
@@ -135,6 +152,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::get('/ratings/{bank}/edit', [Admin\RatingController::class, 'edit'])->name('ratings.edit');
     Route::put('/ratings/{bank}', [Admin\RatingController::class, 'update'])->name('ratings.update');
     Route::get('/reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews/bulk', [Admin\ReviewController::class, 'bulk'])->name('reviews.bulk'); // A90
     Route::put('/reviews/{review}', [Admin\ReviewController::class, 'update'])->name('reviews.update');
     Route::delete('/reviews/{review}', [Admin\ReviewController::class, 'destroy'])->name('reviews.destroy');
 
@@ -208,6 +226,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
 
     // A110 · Версии и журнал изменений
     Route::get('/changelog', Admin\ChangelogController::class)->name('changelog');
+    // A101 · Новости рынка: собрать источник сейчас, проверить без записи, модерация, «в журнал»
+    Route::post('/news-sources/run-all', [Admin\NewsController::class, 'runAll'])->middleware('throttle:6,1')->name('news.run-all'); // A106
+    Route::post('/news-sources/{source}/run', [Admin\NewsController::class, 'run'])->middleware('throttle:20,1')->name('news.run');
+    Route::post('/news-sources/{source}/preview', [Admin\NewsController::class, 'preview'])->middleware('throttle:20,1')->name('news.preview');
+    Route::post('/news/{item}/moderate', [Admin\NewsController::class, 'moderate'])->name('news.moderate');
+    Route::post('/news/{item}/draft', [Admin\NewsController::class, 'draft'])->name('news.draft');
+    // A104 · Сбор данных продуктов: очередь проверки, «было → стало», применить / отклонить
+    Route::prefix('harvest')->name('harvest.')->controller(Admin\HarvestController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/upload', 'upload')->middleware('throttle:20,1')->name('upload');
+        Route::post('/sources/{source}/run', 'run')->middleware('throttle:10,1')->name('run');
+        Route::get('/{harvest}', 'show')->whereNumber('harvest')->name('show');
+        Route::post('/{harvest}/apply', 'apply')->whereNumber('harvest')->name('apply');
+        Route::post('/{harvest}/reject', 'reject')->whereNumber('harvest')->name('reject');
+    });
 
     // A24 · Глобальный поиск по админке
     Route::get('/search', Admin\SearchController::class)->name('search');

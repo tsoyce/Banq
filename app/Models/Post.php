@@ -32,9 +32,10 @@ class Post extends Model
     public const LINK_TYPES = [
         'bank' => Bank::class, 'deposit' => DepositProduct::class, 'card' => Card::class,
         'package' => ServicePackage::class, 'payment_system' => PaymentSystem::class, 'card_tier' => CardTier::class,
+        'loan' => Loan::class, // A87 · кредиты
     ];
 
-    public const LINK_LABELS = ['bank' => 'Банк', 'deposit' => 'Вклад', 'card' => 'Карта', 'package' => 'Пакет услуг', 'payment_system' => 'Платёжная система', 'card_tier' => 'Уровень карты'];
+    public const LINK_LABELS = ['bank' => 'Банк', 'deposit' => 'Вклад', 'card' => 'Карта', 'package' => 'Пакет услуг', 'payment_system' => 'Платёжная система', 'card_tier' => 'Уровень карты', 'loan' => 'Кредит'];
 
     protected $guarded = ['id'];
 
@@ -59,6 +60,13 @@ class Post extends Model
                 ? $q->where($q->qualifyColumn('type'), 'page')
                 : $q->where(fn ($w) => $w->where($q->qualifyColumn('type'), 'post')->orWhere($q->qualifyColumn('in_feed'), true));
         });
+
+        // A130 · раздел не выбран — берём раздел рубрики (так же попадают в разделы перенесённые и импортированные публикации)
+        static::saving(function (Post $p) {
+            if (($p->type ?? 'post') === 'post' && ! $p->section_id && $p->category_id) {
+                $p->section_id = PostCategory::query()->whereKey($p->category_id)->value('section_id');
+            }
+        });
     }
 
     public function isPage(): bool
@@ -71,6 +79,12 @@ class Post extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(PostCategory::class, 'category_id');
+    }
+
+    /** A130 · раздел журнала (первый уровень над рубрикой) */
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(PostSection::class, 'section_id');
     }
 
     public function author(): BelongsTo
@@ -113,6 +127,12 @@ class Post extends Model
         return $this->morphedByMany(Card::class, 'postable')->withPivot('is_primary');
     }
 
+    /** A87 */
+    public function loans(): MorphToMany
+    {
+        return $this->morphedByMany(Loan::class, 'postable')->withPivot('is_primary');
+    }
+
     public function packages(): MorphToMany
     {
         return $this->morphedByMany(ServicePackage::class, 'postable')->withPivot('is_primary');
@@ -134,6 +154,7 @@ class Post extends Model
         return match ($type) {
             'bank' => $this->banks(), 'deposit' => $this->deposits(), 'card' => $this->cards(),
             'package' => $this->packages(), 'payment_system' => $this->paymentSystems(), 'card_tier' => $this->cardTiers(),
+            'loan' => $this->loans(), // A87
         };
     }
 
@@ -156,7 +177,7 @@ class Post extends Model
     /** Лента: опубликованное по стране, свежее сверху. */
     public function scopeFeed(Builder $q): Builder
     {
-        return $q->published()->forCountry()->with(['category', 'author'])->orderByDesc('published_at')->orderByDesc('id');
+        return $q->published()->forCountry()->with(['category', 'section', 'author'])->orderByDesc('published_at')->orderByDesc('id');
     }
 
     /** Публикации, где упомянута сущность. */
@@ -294,7 +315,7 @@ class Post extends Model
         };
         match ($type) {
             'card' => [$add('bank', [$m->bank]), $add('package', $m->packages), $add('payment_system', $m->paymentSystems), $add('card_tier', $m->tiers)],
-            'deposit' => $add('bank', [$m->bank]),
+            'deposit', 'loan' => $add('bank', [$m->bank]), // A87 · кредит → банк
             'package' => [$add('bank', [$m->bank]), $add('card', $m->cards)],
             'card_tier' => $add('payment_system', [$m->paymentSystem]),
             default => null,

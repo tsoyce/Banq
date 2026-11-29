@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A37 · Рубрика блога: «Новости», «Аналитика», «Обзоры»… Цвет и иконка — для меток в ленте. */
@@ -16,6 +17,12 @@ class PostCategory extends Model
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    /** A130 · раздел журнала, в который рубрика входит по умолчанию */
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(PostSection::class, 'section_id');
     }
 
     public function posts(): HasMany

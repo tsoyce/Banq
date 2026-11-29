@@ -67,4 +67,18 @@ if [ -n "$sha" ]; then
     echo "→ версия: коммит ${sha:0:7}"
 fi
 
+# A108 · Планировщик (новости рынка, курсы, сбор данных): строка в crontab владельца сайта — один раз, без повторов.
+#   BANQ_CRON=0 — не трогать crontab.
+if [ "${BANQ_CRON:-1}" = "1" ] && command -v crontab >/dev/null 2>&1; then
+    line="* * * * * bash $(pwd)/deploy/schedule.sh # banq-schedule"
+    current="$(crontab -l 2>/dev/null || true)"
+    if ! printf '%s\n' "$current" | grep -q 'banq-schedule'; then
+        if { printf '%s\n' "$current" | grep -v '^$' || true; echo "$line"; } | crontab -; then
+            echo "→ cron: планировщик добавлен (каждую минуту)"
+        else
+            echo "→ cron: не удалось добавить — добавь вручную: $line"
+        fi
+    fi
+fi
+
 echo "✓ готово"

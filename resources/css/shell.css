@@ -55,9 +55,28 @@
     .nav-soon { margin-left: auto; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
     .nav-label { transition: opacity 0.25s; }
 
+    /* A134 · Подменю «Журнала»: разделы тонкой веткой, раскрываются стрелкой (в журнале — раскрыты) */
+    .nav-tree-row { display: flex; align-items: center; gap: 2px; }
+    .nav-tree-btn { width: 30px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; color: var(--faint); transition: color 0.2s, background 0.2s; }
+    .nav-tree-btn:hover { color: var(--text); background: var(--card); }
+    .nav-tree-btn svg { transition: transform 0.3s var(--ease-out); }
+    .nav-tree.is-open .nav-tree-btn svg { transform: rotate(180deg); }
+    .nav-sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s var(--ease-out); }
+    .nav-sub > * { min-height: 0; }
+    .nav-tree.is-open .nav-sub { grid-template-rows: 1fr; }
+    .nav-sub { overflow: hidden; margin-left: 1.55rem; padding-left: 0.6rem; border-left: 1px solid var(--line); }
+    .nav-tree.is-open .nav-sub { padding-block: 0.15rem 0.35rem; }
+    .nav-sub-link { display: flex; align-items: center; gap: 0.6rem; min-height: 32px; padding: 0.3rem 0.6rem; border-radius: 10px; font-size: 14px; color: var(--muted); white-space: nowrap; transition: background 0.2s, color 0.2s; }
+    .nav-sub-link i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); opacity: 0.55; flex: none; transition: opacity 0.2s, box-shadow 0.2s; }
+    .nav-sub-link:hover { color: var(--text); background: var(--card); }
+    .nav-sub-link:hover i, .nav-sub-link.is-active i { opacity: 1; box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 22%, transparent); }
+    .nav-sub-link.is-active { color: var(--text); font-weight: 600; background: var(--card); }
+    .drawer .nav-sub-link { min-height: 40px; font-size: 15px; }
+
     /* Режим «только иконки» — подписи прячутся, подсказка справа при наведении */
     @media (min-width: 1024px) {
-        :root[data-nav='icons'] .side .nav-label, :root[data-nav='icons'] .side .nav-soon, :root[data-nav='icons'] .side .side-pages { display: none; }
+        :root[data-nav='icons'] .side .nav-label, :root[data-nav='icons'] .side .nav-soon, :root[data-nav='icons'] .side .side-pages,
+        :root[data-nav='icons'] .side .nav-tree-btn, :root[data-nav='icons'] .side .nav-sub { display: none; } /* A134 · подменю — только в полном виде */
         :root[data-nav='icons'] .side .nav-head { height: 1px; padding: 0; margin: 0.4rem 0.6rem 0.6rem; width: 32px; overflow: hidden; color: transparent; background: color-mix(in oklab, var(--text) 14%, transparent); }
         :root[data-nav='icons'] .side .nav-link { width: 44px; padding-inline: 12.5px; }
         :root[data-nav='icons'] .side .nav-link::after {
