@@ -32,6 +32,10 @@ class Settings
             'site.contact_email' => null,
             'site.social' => [],
             'theme.default' => 'light',
+            // A140 · Плашка «beta» у логотипа
+            'beta.enabled' => true,
+            'beta.label' => 'beta',
+            'beta.text' => 'Данные собираются автоматически и могут не соответствовать действительности. Точные условия уточняйте в банке.',
             // A40 · Бегущая строка и курсы валют
             'ticker.enabled' => true,
             'ticker.sources' => ['currency', 'deposit_rates'],

@@ -35,6 +35,9 @@ class SettingsController extends Controller
             'remove_logo' => ['nullable', 'boolean'],
             'remove_favicon' => ['nullable', 'boolean'],
             'blog_premoderation' => ['nullable', 'boolean'], // A37
+            'beta_enabled' => ['nullable', 'boolean'], // A140
+            'beta_label' => ['nullable', 'string', 'max:16'],
+            'beta_text' => ['nullable', 'string', 'max:400'],
         ]);
 
         $values = [
@@ -47,6 +50,9 @@ class SettingsController extends Controller
             'site.contact_email' => $data['contact_email'] ?? null,
             'theme.default' => $data['theme_default'],
             'blog.premoderation' => (bool) ($data['blog_premoderation'] ?? false), // A37
+            'beta.enabled' => (bool) ($data['beta_enabled'] ?? false), // A140
+            'beta.label' => trim((string) ($data['beta_label'] ?? '')) ?: 'beta',
+            'beta.text' => trim((string) ($data['beta_text'] ?? '')) ?: Settings::defaults()['beta.text'],
         ];
         if (! empty($data['default_country'])) {
             $values['country.default'] = $data['default_country'];
