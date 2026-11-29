@@ -19,11 +19,11 @@
     @if ($current)
         <section class="grid grid-cols-6 gap-4 lg:gap-6">
             <a href="#{{ $current['anchor'] }}" class="card card-ink col-span-6 md:col-span-4 p-6 lg:p-8 min-h-[220px] flex flex-col justify-between gap-6 cl-hero" data-reveal>
-                <span class="chip !bg-white/10 !text-white w-fit">@include('partials.icon', ['i' => 'clock', 'c' => 'w-3.5 h-3.5']) текущая версия</span>
+                <span class="chip w-fit cl-ink-chip">@include('partials.icon', ['i' => 'clock', 'c' => 'w-3.5 h-3.5']) текущая версия</span>
                 <div class="flex flex-wrap items-end justify-between gap-6">
                     <p class="font-display font-bold text-[64px] sm:text-[88px] leading-none tracking-[-.05em] tabular">v{{ $current['version'] }}</p>
                     <div class="max-w-sm">
-                        <p class="text-white/60 text-sm">{{ $current['date']->translatedFormat('j F Y') }}</p>
+                        <p class="opacity-60 text-sm">{{ $current['date']->translatedFormat('j F Y') }}</p>
                         <p class="font-semibold text-lg mt-1">{{ $current['title'] }}</p>
                     </div>
                 </div>

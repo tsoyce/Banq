@@ -43,9 +43,21 @@ class ChangelogTest extends TestCase
         $this->assertSame($current['version'], banq_version());
 
         $this->get('/')->assertOk()
-            ->assertSee('class="footer-ver"', false)
+            ->assertSee('class="footer-ver', false)
             ->assertSee('href="'.route('changelog').'"', false)
             ->assertSee('v'.banq_version());
+    }
+
+    /** Кэш на сервере — файлы, объекты из него не восстанавливаются (serializable_classes = false). */
+    public function test_releases_survive_file_cache(): void
+    {
+        config(['cache.default' => 'file']);
+        \Illuminate\Support\Facades\Cache::flush();
+        Changelog::releases();                                  // кладёт в кэш
+        $again = Changelog::releases();                         // читает из кэша
+        $this->assertSame(now()->year, $again[0]['date']->year);
+        $this->assertSame(Changelog::current()['date']->toDateString(), $again[0]['date']->toDateString());
+        \Illuminate\Support\Facades\Cache::flush();
     }
 
     public function test_public_page_lists_releases_with_kinds(): void
@@ -57,6 +69,13 @@ class ChangelogTest extends TestCase
             ->assertSee('class="cl-kind is-new"', false)
             ->assertSee('class="cl-kind is-fixed"', false)
             ->assertSeeInOrder(['v'.banq_version(), 'v0-31', 'v0-30', 'v0-2'], false);
+    }
+
+    public function test_counts_sum_all_releases(): void
+    {
+        $this->assertSame(['new' => 3, 'fixed' => 1], \App\Http\Controllers\ChangelogController::counts([
+            ['kinds' => ['new' => 2]], ['kinds' => ['new' => 1, 'fixed' => 1]],
+        ]));
     }
 
     public function test_parser_rejects_bad_files_and_renders_markdown_safely(): void

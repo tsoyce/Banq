@@ -11,11 +11,23 @@ class ChangelogController extends Controller
     public function __invoke(): View
     {
         $releases = Changelog::releases();
-        // техническое по умолчанию свёрнуто у посетителя: ?all=1 — показать всё
         return view('changelog.index', [
             'releases' => $releases,
             'current' => $releases[0] ?? null,
-            'counts' => collect($releases)->flatMap(fn ($r) => $r['kinds'])->all(),
+            'counts' => self::counts($releases),
         ]);
+    }
+
+    /** Сумма пунктов по видам изменений во всех выпусках. */
+    public static function counts(array $releases): array
+    {
+        $sum = [];
+        foreach ($releases as $r) {
+            foreach ($r['kinds'] as $k => $n) {
+                $sum[$k] = ($sum[$k] ?? 0) + $n;
+            }
+        }
+
+        return $sum;
     }
 }

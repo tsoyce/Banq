@@ -168,8 +168,7 @@
             </div>
         </div>
         <div class="footer-bottom">
-            <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif</p>
-            <a href="{{ route('changelog') }}" class="footer-ver" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}
+            <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif <a href="{{ route('changelog') }}" class="footer-ver ml-1.5" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}</p>
             @if (settings('site.footer_text'))<p class="max-w-xl lg:text-center">{{ settings('site.footer_text') }}</p>@endif
             <span class="footer-sign" title="My Unlimited Story"><img src="{{ asset('images/brand/unlimited-story.png') }}" alt="TA · Unlimited Story" width="68" height="26" loading="lazy"></span>
         </div>

@@ -46,3 +46,6 @@
     .cl-item[data-only='fixed'] .cl-body > h3:not(.is-fixed), .cl-item[data-only='fixed'] .cl-body > h3:not(.is-fixed) + ul,
     .cl-item[data-only='tech'] .cl-body > h3:not(.is-tech), .cl-item[data-only='tech'] .cl-body > h3:not(.is-tech) + ul { display: none; }
 }
+@layer components {
+    .cl-ink-chip { background: color-mix(in oklab, var(--ink-text) 12%, transparent) !important; color: var(--ink-text) !important; }
+}

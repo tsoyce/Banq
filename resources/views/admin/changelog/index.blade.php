@@ -12,9 +12,9 @@
 
 <section class="grid md:grid-cols-3 gap-4 mt-6">
     <div class="card card-ink p-6 flex flex-col justify-between gap-4">
-        <p class="text-white/60 text-sm">Текущая версия</p>
+        <p class="opacity-60 text-sm">Текущая версия</p>
         <p class="font-display font-bold text-6xl tabular leading-none">v{{ banq_version() }}</p>
-        <p class="text-white/70 text-sm">{{ $current ? $current['date']->translatedFormat('j F Y').' · '.$current['title'] : 'журнал пуст' }}</p>
+        <p class="opacity-70 text-sm">{{ $current ? $current['date']->translatedFormat('j F Y').' · '.$current['title'] : 'журнал пуст' }}</p>
     </div>
     <div class="card p-6 space-y-2 text-sm">
         <h2 class="font-display font-bold text-lg mb-1">На сервере</h2>

@@ -41,17 +41,20 @@ class Changelog
         $files = glob(self::dir().'/*.md') ?: [];
         $sig = md5(implode('|', array_map(fn ($f) => basename($f).':'.filemtime($f).':'.filesize($f), $files)));
 
-        return Cache::remember('changelog.'.$sig, now()->addDay(), function () use ($files) {
+        // в кэше — только скаляры: кэш Laravel не восстанавливает объекты (serializable_classes), дата — строкой
+        $rows = Cache::remember('changelog.'.$sig, now()->addDay(), function () use ($files) {
             $out = [];
             foreach ($files as $file) {
                 if ($r = self::parse($file)) {
-                    $out[] = $r;
+                    $out[] = ['date' => $r['date']->toDateString()] + $r;
                 }
             }
             usort($out, fn ($a, $b) => $b['number'] <=> $a['number']);
 
             return $out;
         });
+
+        return array_map(fn ($r) => ['date' => Carbon::parse($r['date'])] + $r, $rows);
     }
 
     /** Последний выпуск (текущая версия сайта) или null, если журнал пуст. */
