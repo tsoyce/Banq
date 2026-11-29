@@ -17,6 +17,7 @@ use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NewsController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentSystemController;
 use App\Http\Controllers\Install\InstallController;
@@ -61,6 +62,11 @@ Route::get('/payment-systems', [PaymentSystemController::class, 'index'])->name(
 Route::get('/payment-systems/{system:slug}', [PaymentSystemController::class, 'show'])->name('payment-systems.show');
 Route::get('/packages', [ServicePackageController::class, 'index'])->name('packages.index');
 Route::get('/packages/{package:slug}', [ServicePackageController::class, 'show'])->name('packages.show');
+
+// A102 · Новости рынка: лента из источников и переход на оригинал (со счётчиком)
+Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+Route::view('/bot', 'news.bot')->name('bot'); // A100 · страница о сборщике BanqBot (ссылка в User-Agent)
+Route::get('/news/go/{item}', [NewsController::class, 'go'])->whereNumber('item')->middleware('throttle:120,1')->name('news.go');
 
 // A18 · Банки, рейтинги, отзывы
 Route::get('/banks', [BankController::class, 'index'])->name('banks.index');
@@ -204,6 +210,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::get('/flags', [Admin\FlagController::class, 'index'])->name('flags.index');
     Route::post('/flags', [Admin\FlagController::class, 'store'])->middleware('throttle:30,1')->name('flags.store');
     Route::delete('/flags/{code}', [Admin\FlagController::class, 'destroy'])->where('code', '[a-z0-9-]+')->name('flags.destroy');
+
+    // A101 · Новости рынка: собрать источник сейчас, проверить без записи, модерация, «в журнал»
+    Route::post('/news-sources/{source}/run', [Admin\NewsController::class, 'run'])->middleware('throttle:20,1')->name('news.run');
+    Route::post('/news-sources/{source}/preview', [Admin\NewsController::class, 'preview'])->middleware('throttle:20,1')->name('news.preview');
+    Route::post('/news/{item}/moderate', [Admin\NewsController::class, 'moderate'])->name('news.moderate');
+    Route::post('/news/{item}/draft', [Admin\NewsController::class, 'draft'])->name('news.draft');
+    // A104 · Сбор данных продуктов: очередь проверки, «было → стало», применить / отклонить
+    Route::prefix('harvest')->name('harvest.')->controller(Admin\HarvestController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/upload', 'upload')->middleware('throttle:20,1')->name('upload');
+        Route::post('/sources/{source}/run', 'run')->middleware('throttle:10,1')->name('run');
+        Route::get('/{harvest}', 'show')->whereNumber('harvest')->name('show');
+        Route::post('/{harvest}/apply', 'apply')->whereNumber('harvest')->name('apply');
+        Route::post('/{harvest}/reject', 'reject')->whereNumber('harvest')->name('reject');
+    });
 
     // A24 · Глобальный поиск по админке
     Route::get('/search', Admin\SearchController::class)->name('search');

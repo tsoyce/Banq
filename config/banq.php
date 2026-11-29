@@ -83,4 +83,23 @@ return [
             'text' => App\Services\Ticker\Sources\TextSource::class,
         ],
     ],
+    // A100 · Вежливый сборщик (новости и данные): User-Agent со ссылкой на страницу о боте, паузы, лимиты
+    'crawl' => [
+        'user_agent' => env('BANQ_CRAWL_UA', 'BanqBot/1.0 (+'.rtrim((string) env('APP_URL', 'https://bank.tsoy.in'), '/').'/bot)'),
+        'delay' => (float) env('BANQ_CRAWL_DELAY', 1.5), // секунд между запросами к одному сайту (больше — если просит Crawl-delay)
+        'timeout' => 15,
+        'max_bytes' => 5_000_000,
+    ],
+    // A100 · Новости рынка из внешних источников
+    'news' => [
+        'auto_refresh' => env('BANQ_NEWS_AUTO_REFRESH', true), // без cron: собрать «созревшие» источники после ответа посетителю
+        'refresh_minutes' => 15,   // не чаще раза в N минут
+        'per_run' => 4,            // источников за один такой проход
+        'summary_chars' => 360,    // анонс — не больше; полный текст не храним
+        'keep_days' => 120,        // отклонённые и непроверенные старше — удаляются (banq:news-fetch --prune)
+    ],
+    // A103 · Сбор данных продуктов: пакеты в репозитории (вид источника «file»)
+    'harvest' => [
+        'data_path' => database_path('data'),
+    ],
 ];

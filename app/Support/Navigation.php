@@ -18,6 +18,7 @@ class Navigation
         return [
             'home' => ['Главная', 'home', 'home', ['home'], null],
             'news' => ['Журнал', 'news', 'blog.index', ['blog.*'], 'var(--brand-1)'],
+            'market' => ['Новости рынка', 'trend', 'news.index', ['news.*'], 'var(--brand-2)'], // A102
             'deposits' => ['Вклады', 'piggy', 'deposits.index', ['deposits.index', 'deposits.show'], 'var(--brand-1)'],
             'cards' => ['Карты', 'card', 'cards.index', ['cards.index', 'cards.show'], 'var(--brand-2)'],
             'packages' => ['Пакеты услуг', 'gift', 'packages.index', ['packages.*'], 'var(--brand-3)'],
@@ -41,7 +42,7 @@ class Navigation
     public static function sideGroups(): array
     {
         return [
-            [null, ['home', 'news']],
+            [null, ['home', 'news', 'market']],
             ['Продукты', ['deposits', 'cards', 'packages', 'loans']],
             ['Банки и системы', ['banks', 'payment-systems', 'ratings']],
             ['Инструменты', ['compare', 'calc']],

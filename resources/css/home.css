@@ -120,6 +120,25 @@
         .news-list:not(.is-narrow) > li + li + li + li { border-top: 1px solid var(--line); }
     }
 
+    /* ---------- A102 · Новости рынка (из источников) ---------- */
+    .mnews-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.85rem; align-items: start; padding: 0.85rem 0; }
+    .mnews-row.is-lead:has(.mnews-thumb) { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 0.2rem; }
+    @media (min-width: 640px) { .mnews-row.is-lead:has(.mnews-thumb) { grid-template-columns: 220px minmax(0, 1fr); align-items: center; } }
+    .mnews-thumb { display: block; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: var(--card-2); }
+    .mnews-thumb > img { width: 100%; height: 100%; object-fit: cover; }
+    .mnews-row.is-lead .news-title { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.02em; line-height: 1.2; display: block; }
+    .mnews-row:hover .news-title { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in oklab, var(--brand-1) 60%, transparent); }
+    .mnews-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 12px; font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+        color: oklch(0.42 0.14 var(--h)); background: oklch(0.94 0.045 var(--h)); }
+    [data-theme='dark'] .mnews-mark { color: oklch(0.86 0.1 var(--h)); background: oklch(0.32 0.06 var(--h)); }
+    .mnews-ext { display: inline-flex; margin-left: 0.3rem; vertical-align: 0.05em; opacity: 0; transition: opacity 0.2s; color: var(--muted); }
+    .mnews-row:hover .mnews-ext, .mnews-row:focus-visible .mnews-ext { opacity: 1; }
+    .mnews-pin { display: inline-block; margin-right: 0.15rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; vertical-align: 0.15em;
+        background: var(--grad); color: #fff; letter-spacing: 0.01em; }
+    .mnews-list.is-narrow .mnews-row { grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.7rem; padding: 0.7rem 0; }
+    .mnews-list.is-narrow .mnews-mark { width: 1.9rem; height: 1.9rem; border-radius: 10px; font-size: 0.82rem; }
+    .mnews-list.is-narrow .news-title { font-size: 0.95rem; }
+
     /* ---------- Актуальное ---------- */
     .trend-list { display: grid; gap: 0.2rem; counter-reset: t; }
     .trend-row { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0.7rem; align-items: start; padding: 0.6rem 0; }
