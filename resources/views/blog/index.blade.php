@@ -38,7 +38,7 @@
             {{-- Поиск по журналу --}}
             <form action="{{ $category ? route('blog.category', $category) : ($tag ? route('blog.tag', $tag) : route('blog.index')) }}" method="get" class="relative mt-7 blog-search" role="search">
                 @include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px] faint'])
-                <input type="search" name="q" value="{{ $q }}" placeholder="Найти в журнале: ставки, Kaspi, кэшбэк…" aria-label="Поиск по журналу" class="flex-1 min-w-0 bg-transparent outline-none py-3">
+                <input type="search" name="q" value="{{ $q }}" placeholder="Найти в журнале: ставки, банки, кэшбэк…" aria-label="Поиск по журналу" class="flex-1 min-w-0 bg-transparent outline-none py-3">
                 @if ($kind)<input type="hidden" name="kind" value="{{ $kind }}">@endif
                 <button class="btn btn-primary !py-2">Найти</button>
             </form>

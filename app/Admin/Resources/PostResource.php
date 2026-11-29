@@ -134,6 +134,7 @@ class PostResource extends Resource
             ['name' => 'country_id', 'label' => 'Страна', 'type' => 'select', 'options' => fn () => app(AdminScope::class)->countryQuery()->get()->mapWithKeys(fn ($c) => [$c->id => trim($c->flag.' '.$c->name)])->all(), 'rules' => ['nullable', 'integer'], 'help' => 'пусто — для всех стран'],
             ['name' => 'author_id', 'label' => 'Автор', 'type' => 'select', 'options' => fn () => User::query()->whereIn('role', ['admin', 'editor'])->orderBy('name')->pluck('name', 'id')->all(), 'rules' => ['nullable', 'integer']],
             ['name' => 'is_featured', 'label' => 'Главный материал', 'type' => 'bool'],
+            ['name' => 'layout', 'label' => 'Ширина текста', 'type' => 'select', 'options' => Post::LAYOUTS, 'rules' => ['nullable', Rule::in(array_keys(Post::LAYOUTS))]], // A59
             ['name' => 'allow_comments', 'label' => 'Комментарии открыты', 'type' => 'bool', 'default' => true],
             ['name' => 'cover', 'label' => 'Обложка', 'rules' => ['nullable', 'string', 'max:255']],
             ['name' => 'cover_file', 'label' => 'Файл обложки', 'virtual' => true, 'rules' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:8192']],
@@ -188,10 +189,7 @@ class PostResource extends Resource
         if ($request->boolean('cover_remove')) {
             $m->cover = null;
         }
-        // Один «главный материал» на ленту: новый снимает отметку с прежнего
-        if ($m->is_featured && $m->isDirty('is_featured')) {
-            Post::query()->where('is_featured', true)->whereKeyNot($m->id)->update(['is_featured' => false]);
-        }
+        // A62 · главных материалов может быть несколько — они идут в Hero-слайдер главной (свежие первыми); в ленте журнала сверху — самый свежий из них
     }
 
     public function saved(Model $m, array $data, Request $request): void

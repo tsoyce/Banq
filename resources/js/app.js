@@ -1,5 +1,6 @@
 // A04/A13 · Клиентский слой: Alpine-острова + микроанимации.
 import Alpine from 'alpinejs';
+import focus from '@alpinejs/focus'; // A57 · x-trap для выезжающего меню
 import { sheet } from './sheet'; // A39 · табличный редактор админки
 import registerBlog from './blog'; // A37
 import registerAds from './ads'; // A51 · рекламные места
@@ -15,6 +16,100 @@ Alpine.store('theme', {
         try { localStorage.setItem('banq.theme', this.value); } catch {}
     },
 });
+
+// A57 · Вид меню: full — полное, icons — только иконки, hidden — без меню (на ПК; хранится в localStorage banq.nav).
+// На телефоне и в режиме «без меню» кнопка открывает выезжающее меню.
+Alpine.plugin(focus);
+const NAV_MODES = ['full', 'icons', 'hidden'];
+const NAV_LABELS = { full: 'Полное меню', icons: 'Только иконки', hidden: 'Без меню' };
+const desktop = window.matchMedia('(min-width: 1024px)');
+Alpine.store('nav', {
+    mode: NAV_MODES.includes(document.documentElement.dataset.nav) ? document.documentElement.dataset.nav : 'full',
+    drawer: false,
+    set(m) {
+        this.mode = m;
+        this.drawer = false;
+        document.documentElement.dataset.nav = m;
+        try { localStorage.setItem('banq.nav', m); } catch {}
+    },
+    // кнопка в шапке: на ПК — следующий вид по кругу, на телефоне — выезжающее меню
+    toggle() {
+        if (!desktop.matches) { this.drawer = !this.drawer; return; }
+        this.set(NAV_MODES[(NAV_MODES.indexOf(this.mode) + 1) % NAV_MODES.length]);
+    },
+    label() {
+        if (!desktop.matches) return this.drawer ? 'Закрыть меню' : 'Открыть меню';
+        const next = NAV_MODES[(NAV_MODES.indexOf(this.mode) + 1) % NAV_MODES.length];
+        return 'Меню: ' + NAV_LABELS[this.mode].toLowerCase() + ' → ' + NAV_LABELS[next].toLowerCase();
+    },
+});
+desktop.addEventListener('change', (e) => { if (e.matches) Alpine.store('nav').drawer = false; });
+
+// A62 · Hero-слайдер главной: автосмена (interval сек, 0 — вручную), пауза при наведении/фокусе и в фоновой вкладке,
+// свайп, стрелки. Прогресс — CSS-переменная --p на корне (без перерисовки Alpine каждый кадр).
+Alpine.data('heroSlider', (n = 1, interval = 7) => ({
+    cur: 0,
+    p: 0,
+    held: false,
+    x0: null,
+    init() {
+        if (n < 2 || reduced || !interval) return;
+        let last = performance.now();
+        const tick = (t) => {
+            const dt = t - last;
+            last = t;
+            if (!this.held && !document.hidden) {
+                this.p += dt / (interval * 1000);
+                if (this.p >= 1) this.next();
+                this.$el.style.setProperty('--p', this.p.toFixed(4));
+            }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    },
+    go(i) { this.cur = (i + n) % n; this.p = 0; this.$el.style.setProperty('--p', 0); },
+    next() { this.go(this.cur + 1); },
+    prev() { this.go(this.cur - 1); },
+    hold(v) { this.held = v; },
+    touch(e) { this.x0 = e.touches[0].clientX; },
+    swipe(e) {
+        if (this.x0 === null) return;
+        const dx = e.changedTouches[0].clientX - this.x0;
+        this.x0 = null;
+        if (Math.abs(dx) > 45) dx < 0 ? this.next() : this.prev();
+    },
+}));
+
+// A63 · Админка → Виджеты: список зоны (перетаскивание, ↑↓, добавление из каталога). Сохраняется формой (JSON в rows).
+Alpine.data('widgetEditor', (rows = [], types = {}) => ({
+    rows: rows.map((r, i) => ({ ...r, country_id: r.country_id ?? '', settings: { ...(types[r.type]?.defaults || {}), ...(r.settings || {}) }, _k: 'k' + i, _open: false })),
+    types,
+    drag: null,
+    seq: rows.length,
+    initial: '',
+    icons: {},
+    init() {
+        document.getElementById('wg-icons')?.content.querySelectorAll('span[data-k]').forEach((el) => (this.icons[el.dataset.k] = el.innerHTML));
+        this.initial = this.snapshot();
+        window.addEventListener('beforeunload', (e) => { if (this.dirty && !this.saving) e.preventDefault(); });
+        this.$root.querySelector('form')?.addEventListener('submit', () => (this.saving = true));
+    },
+    snapshot() { return JSON.stringify(this.rows.map(({ _k, _open, ...r }) => r)); },
+    get dirty() { return this.initial !== '' && this.snapshot() !== this.initial; },
+    icon(type) { return this.icons[type] || ''; },
+    placeholder(r) {
+        if (r.type === 'section') { const opts = this.types.section?.fields?.[0]?.options || {}; return opts[r.settings.key] || 'Название'; }
+        return this.types[r.type]?.label || 'Заголовок';
+    },
+    countryName(id) { const o = document.querySelector(`.wg-panel select option[value="${id}"]`); return o ? o.textContent : ''; },
+    add(type) {
+        this.rows.push({ type, title: '', settings: { ...(this.types[type]?.defaults || {}) }, is_active: true, country_id: '', _k: 'n' + this.seq++, _open: (this.types[type]?.fields || []).length > 0 });
+        this.$nextTick(() => this.$root.querySelector('.wg-row:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    },
+    move(i, d) { const j = i + d; if (j < 0 || j >= this.rows.length) return; const r = this.rows.splice(i, 1)[0]; this.rows.splice(j, 0, r); },
+    start(i, e) { if (e.target.closest('input, textarea, select, button')) { e.preventDefault(); return; } this.drag = i; e.dataTransfer.effectAllowed = 'move'; },
+    over(i) { if (this.drag === null || this.drag === i) return; const r = this.rows.splice(this.drag, 1)[0]; this.rows.splice(i, 0, r); this.drag = i; },
+}));
 
 // x-count="16.35" — плавный счётчик при появлении
 Alpine.directive('count', (el, { expression }) => {

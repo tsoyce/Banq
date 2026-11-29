@@ -12,6 +12,23 @@ async function copyToClipboard(text) {
 }
 
 export default function registerBlog(Alpine) {
+    // A59 · Ширина текста статьи: обычная / широкая / во весь экран (выбор читателя — localStorage banq.read)
+    const wrap = document.querySelector('.post-wrap[data-width]');
+    Alpine.store('readWidth', {
+        value: wrap?.dataset.width || 'standard',
+        set(v) {
+            this.value = v;
+            if (!wrap) return;
+            const top = wrap.getBoundingClientRect().top;
+            wrap.dataset.width = v;
+            document.documentElement.dataset.read = v;
+            try { if (v === wrap.dataset.default) localStorage.removeItem('banq.read'); else localStorage.setItem('banq.read', v); } catch {}
+            window.scrollBy(0, wrap.getBoundingClientRect().top - top); // текст не уезжает из-под глаз
+            tableTools();
+        },
+    });
+    tableTools();
+
     // «Показать ещё»: следующая страница ленты частичным HTML (X-Partial: posts), URL — без перезагрузки
     Alpine.data('loadMore', (next) => ({
         next, loading: false,
@@ -128,4 +145,37 @@ export default function registerBlog(Alpine) {
             update();
         },
     }));
+}
+
+// A59 · Широкие таблицы: кнопка «Развернуть» — таблица на весь экран в отдельном окне (клон, исходная не трогается).
+function tableTools() {
+    document.querySelectorAll('.prose-banq .prose-table, .prose-banq .tableWrapper').forEach((box) => {
+        const table = box.querySelector('table');
+        if (!table) return;
+        const cols = Math.max(0, ...[...table.rows].map((r) => r.cells.length));
+        const wide = cols >= 4 || table.scrollWidth > box.clientWidth + 4;
+        let btn = box.previousElementSibling?.classList.contains('table-tools') ? box.previousElementSibling : null;
+        if (!wide) { btn?.remove(); return; }
+        if (btn) return;
+        btn = document.createElement('div');
+        btn.className = 'table-tools';
+        btn.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>Развернуть таблицу</button>';
+        btn.querySelector('button').addEventListener('click', () => openTable(table));
+        box.before(btn);
+    });
+}
+
+function openTable(table) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'table-dialog';
+    dlg.innerHTML = '<div class="table-dialog-bar"><b>Таблица</b><span class="faint text-sm">Esc — закрыть</span><button type="button" class="btn btn-ghost !p-2.5" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="table-dialog-body prose-banq"><div class="prose-table"></div></div>';
+    dlg.querySelector('.prose-table').append(table.cloneNode(true));
+    let prev = table.closest('figure, .prose-table')?.previousElementSibling;
+    while (prev && (prev.classList.contains('table-tools') || prev.tagName === 'P')) prev = prev.previousElementSibling;
+    if (prev && /^H[2-4]$/.test(prev.tagName)) dlg.querySelector('b').textContent = prev.textContent.replace('#', '').trim();
+    dlg.querySelector('button').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => dlg.remove());
+    document.body.append(dlg);
+    dlg.showModal();
 }

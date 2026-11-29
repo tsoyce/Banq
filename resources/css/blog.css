@@ -422,3 +422,48 @@
     .lb-thumb { width: 44px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .lb, .lb-img { transition: none; } }
+
+/* ---------- A59 · Ширина текста статьи: обычная / широкая / во весь экран ----------
+   Без слоя: должно перебивать утилиты Tailwind сетки (xl:grid-cols-…, xl:block). */
+.post-head { position: relative; }
+.read-width { display: none; }
+@media (min-width: 1024px) {
+    .read-width { position: absolute; top: 2.1rem; right: 2.4rem; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--card-2); z-index: 2; }
+    .read-width button { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--muted); transition: background 0.2s, color 0.2s; }
+    .read-width button:hover { color: var(--text); }
+    .read-width button[aria-pressed='true'] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+    [data-theme='dark'] .read-width button[aria-pressed='true'] { background: #2a2a30; }
+}
+@media (min-width: 1280px) {
+    .post-wrap[data-width='standard'] .toc-inline { display: none; }
+}
+.post-wrap:not([data-width='standard']) { grid-template-columns: minmax(0, 1fr); }
+.post-wrap:not([data-width='standard']) > .post-rail { display: none; }
+/* текст — читаемой колонкой по центру, таблицы, галереи, видео и врезки — во всю ширину листа */
+.post-wrap:not([data-width='standard']) .post-head > *:not(.read-width), .post-wrap:not([data-width='standard']) .toc-inline { margin-inline: auto; max-width: var(--measure); }
+.post-wrap:not([data-width='standard']) { --measure: 46rem; }
+.post-wrap:not([data-width='standard']) .prose-banq > * { max-width: var(--measure); margin-inline: auto; }
+.post-wrap:not([data-width='standard']) .prose-banq > :is(.prose-table, .tableWrapper, figure, .embed-video, .table-tools, pre, hr) { max-width: none; }
+.post-wrap:not([data-width='standard']) .post-source, .post-wrap:not([data-width='standard']) .post-tags, .post-wrap:not([data-width='standard']) .post-actions { max-width: var(--measure); margin-inline: auto; }
+@media (min-width: 768px) { .post-wrap:not([data-width='standard']) .prose-banq { padding-inline: 2.5rem; } }
+/* во весь экран: без бокового меню и без ограничения ширины страницы (выбор вида меню не меняется) */
+@media (min-width: 1024px) {
+    :root[data-read='full'] .shell { grid-template-columns: minmax(0, 1fr); max-width: none; }
+    :root[data-read='full'] .side { display: none; }
+}
+.post-wrap { transition: none; }
+
+/* A59 · кнопка «Развернуть таблицу» и окно с таблицей на весь экран */
+.table-tools { display: flex; justify-content: flex-end; margin-bottom: -0.5em; }
+.table-tools button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--card-2); color: var(--muted); font-size: 0.8rem; font-weight: 600; line-height: 1.2; transition: color 0.2s, background 0.2s; }
+.table-tools button:hover { color: var(--text); background: color-mix(in oklab, var(--card-2) 80%, var(--text) 8%); }
+.table-dialog { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+.table-dialog:not([open]) { display: none; }
+.table-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+.table-dialog-bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem 0.75rem 1.4rem; border-bottom: 1px solid var(--line); background: var(--card); }
+.table-dialog-bar b { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: -0.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-dialog-bar button { margin-left: auto; }
+.table-dialog-body { flex: 1; overflow: auto; padding: 1rem !important; }
+.table-dialog-body .prose-table { max-width: none; background: var(--card); overflow: visible; }
+.table-dialog-body table { min-width: 100%; }
+@media (min-width: 768px) { .table-dialog-body { padding: 1.5rem 2rem !important; } }

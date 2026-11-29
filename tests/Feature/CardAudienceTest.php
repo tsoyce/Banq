@@ -36,7 +36,9 @@ class CardAudienceTest extends TestCase
     public function test_migration_moves_business_segment_and_business_tiers_to_audience(): void
     {
         $this->importDemo();
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        // A57 · откат именно этой миграции (после неё в папке появились другие — --step=1 откатывал бы не её)
+        $migration = require database_path('migrations/2026_11_28_005400_add_card_audience_and_tier_badges.php');
+        $migration->down();
         $this->assertSame('business', DB::table('cards')->where('slug', 'demo-bcc-business')->value('segment') ?? 'business');
 
         $bank = DB::table('banks')->value('id');
@@ -46,7 +48,7 @@ class CardAudienceTest extends TestCase
         DB::table('card_networks')->insert(['card_id' => $tiered, 'payment_system_id' => DB::table('payment_systems')->where('code', 'MASTERCARD')->value('id'), 'card_tier_id' => DB::table('card_tiers')->where('slug', 'mastercard-business')->value('id')]);
         $mk('old-mass', 'mass');
 
-        $this->artisan('migrate')->assertSuccessful();
+        $migration->up();
         $this->assertSame(['business', null], [Card::where('slug', 'old-segment')->first()->audience->value, Card::where('slug', 'old-segment')->value('segment')]);
         $this->assertSame(['business', 'premium'], [Card::where('slug', 'old-tier')->first()->audience->value, Card::where('slug', 'old-tier')->value('segment')]);
         $this->assertSame('personal', Card::where('slug', 'old-mass')->first()->audience->value);

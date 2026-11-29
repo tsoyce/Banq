@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Widgets;
+
+use App\Enums\RatingKind;
+use App\Models\Bank;
+use App\Models\PaymentSystem;
+use App\Models\Post;
+use App\Models\Review;
+use App\Models\ServicePackage;
+use App\Models\Tag;
+use App\Services\Cards\CardCatalog;
+use App\Services\Currency\CurrencyRates;
+use App\Services\Ratings\RatingBoard;
+use App\Support\Blog\HtmlSanitizer;
+use App\Support\Market;
+use Illuminate\Support\Collection;
+
+/**
+ * A61 · Данные виджетов главной. Один экземпляр на запрос (scoped): публикации, уже показанные выше
+ * (Hero-слайдер), не повторяются в ленте ниже. Метод на каждый вид — WidgetData::for($widget).
+ */
+class WidgetData
+{
+    /** id публикаций, уже стоящих на странице */
+    private array $shown = [];
+
+    private array $memo = [];
+
+    public function __construct(private Market $market) {}
+
+    public function for(array $w): array
+    {
+        $method = 'type'.str_replace('_', '', ucwords($w['type'], '_'));
+
+        return method_exists($this, $method) ? $this->{$method}($w['settings'] ?? []) : [];
+    }
+
+    private function remember(string $key, \Closure $fn): mixed
+    {
+        return $this->memo[$key] ??= $fn();
+    }
+
+    /** Публикации ленты, ещё не показанные на странице. */
+    private function posts(int $limit, ?\Closure $scope = null): Collection
+    {
+        $q = Post::query()->feed()->whereNotIn('id', $this->shown);
+        if ($scope) {
+            $scope($q);
+        }
+        $posts = $q->limit($limit)->get();
+        array_push($this->shown, ...$posts->pluck('id')->all());
+
+        return $posts;
+    }
+
+    private function typeHero(array $s): array
+    {
+        $n = max(1, min(8, (int) ($s['count'] ?? 5)));
+        $source = $s['source'] ?? 'mixed';
+        $featured = $source === 'latest' ? collect() : Post::query()->feed()->where('is_featured', true)->limit($n)->get();
+        array_push($this->shown, ...$featured->pluck('id')->all());
+        $rest = $source === 'featured' ? collect() : $this->posts($n - $featured->count());
+
+        return ['slides' => $featured->concat($rest)->values()];
+    }
+
+    private function typeNews(array $s): array
+    {
+        $kind = $s['kind'] ?? '';
+
+        return ['posts' => $this->posts(max(1, min(20, (int) ($s['count'] ?? 8))), fn ($q) => $q->when($kind, fn ($x) => $x->where('kind', $kind)))];
+    }
+
+    private function typeTrending(array $s): array
+    {
+        $days = max(1, (int) ($s['days'] ?? 30));
+        $n = max(1, min(10, (int) ($s['count'] ?? 5)));
+        // самое читаемое — без исключения показанных выше: «актуальное» может совпадать с главным
+        $posts = Post::query()->feed()->where('published_at', '>=', now()->subDays($days))->reorder()->orderByDesc('views')->orderByDesc('published_at')->limit($n)->get();
+        if ($posts->count() < $n) { // молодой журнал: добираем самым читаемым за всё время
+            $posts = $posts->concat(Post::query()->feed()->whereNotIn('id', $posts->pluck('id'))->reorder()->orderByDesc('views')->limit($n - $posts->count())->get());
+        }
+
+        return ['posts' => $posts];
+    }
+
+    private function typeJournal(array $s): array
+    {
+        $cat = $s['category'] ?? '';
+
+        return ['posts' => $this->posts(max(1, min(12, (int) ($s['count'] ?? 6))), fn ($q) => $q->when($cat, fn ($x) => $x->where('category_id', (int) $cat)))];
+    }
+
+    private function typeTags(array $s): array
+    {
+        return ['tags' => Tag::query()->whereHas('posts', fn ($q) => $q->published()->forCountry())
+            ->withCount(['posts' => fn ($q) => $q->published()->forCountry()])->orderByDesc('posts_count')->orderBy('name')
+            ->limit(max(1, min(30, (int) ($s['count'] ?? 12))))->get()];
+    }
+
+    private function typePulse(array $s): array
+    {
+        return $this->remember('pulse', function () {
+            $rates = $this->market->rates();
+            $best = $rates->first();
+            $fx = $this->fx();
+            $cards = app(CardCatalog::class)->all();
+            $usd = collect($fx['items'] ?? [])->firstWhere('code', 'USD') ?? collect($fx['items'] ?? [])->first();
+
+            return [
+                'best' => $best,
+                'fx' => $fx, 'fxItem' => $usd,
+                'banks' => Bank::query()->active()->inCountry()->count(),
+                'products' => $rates->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count(),
+                'cards' => $cards->count(),
+                'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
+                'reviews' => Review::query()->approved()->whereHas('bank', fn ($b) => $b->inCountry())->count(),
+                'updated' => $rates->max('updated_at'),
+            ];
+        });
+    }
+
+    private function typeDeposits(array $s): array
+    {
+        $top = $this->market->top(max(1, min(12, (int) ($s['count'] ?? 6))));
+
+        return ['leaders' => $this->market->leaders(), 'top' => $top, 'best' => $this->market->rates()->first()];
+    }
+
+    private function typeProducts(array $s): array
+    {
+        $cards = app(CardCatalog::class)->all();
+
+        return [
+            'cards' => $cards->count(),
+            'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
+            'systems' => PaymentSystem::query()->active()->count(),
+            'packages' => ServicePackage::query()->active()->inCountry()->count(),
+            'deposits' => $this->market->rates()->pluck('deposit_product_id')->unique()->count(),
+            'banks' => Bank::query()->active()->inCountry()->count(),
+        ];
+    }
+
+    private function typeRatings(array $s): array
+    {
+        $board = app(RatingBoard::class);
+        $kind = $board->top(RatingKind::People, 1)->isNotEmpty() ? RatingKind::People : RatingKind::Objective;
+
+        return [
+            'kind' => $kind, 'top' => $board->top($kind, 3),
+            'reviews' => Review::query()->approved()->whereHas('bank', fn ($b) => $b->inCountry())->count(),
+        ];
+    }
+
+    private function typeFx(array $s): array
+    {
+        return ['fx' => $this->fx()];
+    }
+
+    private function typeCalc(array $s): array
+    {
+        return ['rate' => (float) ($this->market->rates()->first()?->rate ?? 15)];
+    }
+
+    private function typeHtml(array $s): array
+    {
+        return ['html' => app(HtmlSanitizer::class)->clean((string) ($s['html'] ?? ''))];
+    }
+
+    private function fx(): ?array
+    {
+        return $this->remember('fx', function () {
+            if (! settings('fx.home_card', true)) {
+                return null;
+            }
+            $rates = app(CurrencyRates::class);
+            $rates->ensureFresh(country());
+
+            return $rates->board(country());
+        });
+    }
+}

@@ -87,7 +87,7 @@ class PageResource extends PostResource
 
     public function fields(?Model $model = null): array
     {
-        $keep = ['title', 'lead', 'body', 'status', 'published_at', 'author_id', 'cover', 'cover_file', 'cover_alt', 'cover_caption', 'seo_title', 'seo_description'];
+        $keep = ['title', 'lead', 'body', 'status', 'published_at', 'author_id', 'cover', 'cover_file', 'cover_alt', 'cover_caption', 'layout', 'seo_title', 'seo_description'];
         $fields = collect(parent::fields($model))->keyBy('name')->only($keep)->values()->all();
 
         return [...$fields,

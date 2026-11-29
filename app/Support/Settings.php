@@ -22,8 +22,8 @@ class Settings
     {
         return [
             'site.name' => 'TSOY.IN',
-            'site.tagline' => 'Banq of Bank — всё о банках',
-            'site.description' => 'Ставки по депозитам, карты, кредиты, рейтинги и новости банков.',
+            'site.tagline' => 'Всё о банках, про банки и иже с ними', // A56
+            'site.description' => 'Новости и аналитика о банках: вклады, карты, пакеты услуг, платёжные системы, кредиты, рейтинги и отзывы.', // A64
             'site.logo' => null,
             'site.favicon' => null,
             'site.founded_year' => (int) date('Y'),

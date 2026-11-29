@@ -46,7 +46,7 @@
         <label class="relative flex-1">
             <span class="sr-only">Поиск банка</span>
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 muted">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px]'])</span>
-            <input type="search" name="q" value="{{ $q }}" placeholder="Halyk, Kaspi, BCC…" class="input !pl-11">
+            <input type="search" name="q" value="{{ $q }}" placeholder="{{ $scores->take(3)->map(fn ($x) => $x->bank->displayName())->implode(', ') ?: 'Название банка' }}…" class="input !pl-11">
         </label>
         <input type="hidden" name="sort" value="{{ $sort }}">
         <nav class="seg max-w-full max-sm:grid max-sm:grid-cols-2" aria-label="Сортировка">{{-- A36: на телефоне 2×2 вместо обрезанной ленты --}}
