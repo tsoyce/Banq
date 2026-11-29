@@ -544,6 +544,11 @@ Alpine.data('lookupFill', (url, inputId, id = null) => ({
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(data.message || `ошибка ${res.status}`);
+            // A241 · ссылку на картинку с чужого сайта заменяем скачанным к нам файлом; загруженный файл не трогаем
+            for (const n of data.upgrade || []) {
+                const el = form.querySelector(`[name="${CSS.escape(n)}"]:not([type=file]):not([type=hidden])`);
+                if (el && data.values?.[n] && /^https?:\/\//i.test(el.value)) el.value = '';
+            }
             const filled = fillForm(form, data.values, false);
             this.msg = `${data.message} ${filled ? `Заполнено пустых: ${filled} ${fieldsWord(filled)}.` : 'Пустых полей для этих данных нет — заполненные не трогал.'}`;
         } catch (e) {

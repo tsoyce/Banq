@@ -62,14 +62,14 @@
         <span class="text-[var(--text)] font-medium truncate max-w-[16rem]" aria-current="page">{{ $loan->name }}</span>
     </nav>
     <div class="flex flex-wrap gap-2 px-1 -mt-2">
-        <a href="{{ route('banks.show', $bank) }}" class="pill !py-1.5 !text-sm">@include('partials.icon', ['i' => 'arrow', 'c' => 'w-3.5 h-3.5 rotate-180']) <span class="bank-mark !w-5 !h-5 !text-[0.38rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $bank->mark() }}</span> {{ $bank->displayName() }}</a>
+        <a href="{{ route('banks.show', $bank) }}" class="pill !py-1.5 !text-sm">@include('partials.icon', ['i' => 'arrow', 'c' => 'w-3.5 h-3.5 rotate-180']) {{ $bank->markHtml('!w-5 !h-5 !text-[0.38rem]') }} {{ $bank->displayName() }}</a>
         <a href="{{ route('loans.index', array_filter(['audience' => $aud, 'kind' => [$loan->kind->value]])) }}" class="pill !py-1.5 !text-sm">@include('partials.icon', ['i' => $loan->kind->icon(), 'c' => 'w-3.5 h-3.5']) Все: {{ mb_strtolower($loan->kind->plural()) }} {{ $loan->audience->forWhom() }}</a>
     </div>
 
     <section class="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5">
         <div class="card p-7 md:p-9 flex flex-col justify-between gap-8" data-reveal>
             <a href="{{ route('banks.show', $bank) }}" class="flex items-center gap-4 group w-fit">
-                <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $bank->mark() }}</span>
+                {{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}
                 <span>
                     <span class="font-semibold block group-hover:underline underline-offset-4">{{ $bank->displayName() }}</span>
                     <span class="text-sm muted">{{ $siblings->count() + 1 }} {{ plural($siblings->count() + 1, 'кредитная программа', 'кредитные программы', 'кредитных программ') }} банка в каталоге</span>

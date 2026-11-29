@@ -76,7 +76,7 @@
             </div>
             @forelse ($deposits as $o)
                 <a href="{{ route('deposits.show', $o->product) }}" class="list-row">
-                    <span class="bank-mark" style="--c: {{ $o->bank()->brand_color ?? 'var(--brand-1)' }}">{{ $o->bank()->mark() }}</span>
+                    {{ $o->bank()->markHtml() }}
                     <span class="min-w-0 flex-1"><span class="block font-semibold truncate">{{ $o->product->name }}</span><span class="block text-xs muted truncate">{{ $o->bank()->displayName() }} · {{ $o->product->type->label() }}</span></span>
                     <span class="font-bold tabular text-lg">{{ rate_format($o->rate->rate) }}</span>
                 </a>

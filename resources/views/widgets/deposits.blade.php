@@ -27,7 +27,7 @@
                     <tr class="cursor-pointer" onclick="location.href='{{ route('deposits.show', $r->product) }}'">
                         <td class="muted tabular w-8 !pl-2">{{ $i + 1 }}</td>
                         <td><div class="flex items-center gap-3">
-                            <span class="bank-mark !w-8 !h-8 !text-[0.55rem]" style="--c: {{ $r->product->bank->brand_color ?? 'var(--brand-1)' }}">{{ $mark($r->product->bank) }}</span>
+                            {{ $r->product->bank->markHtml('!w-8 !h-8 !text-[0.55rem]') }}
                             <div class="min-w-0"><a href="{{ route('deposits.show', $r->product) }}" class="font-semibold leading-tight block">{{ $r->product->bank->displayName() }}</a><p class="text-xs muted">{{ $r->product->type->label() }}</p></div>
                         </div></td>
                         @unless ($narrow)<td class="hidden sm:table-cell w-[30%]"><div class="meter"><i style="width: {{ max(4, round(((float) $r->rate - $minRate) / max(0.01, $maxRate - $minRate) * 100)) }}%"></i></div></td>@endunless

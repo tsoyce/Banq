@@ -38,7 +38,7 @@
         <a href="{{ $objLeader ? route('banks.show', $objLeader->bank) : route('banks.index') }}" class="card card-ink lift col-span-6 md:col-span-2 p-6 lg:p-7 flex flex-col justify-between gap-6" data-reveal style="--d:.06s">
             <div class="flex items-start justify-between gap-3">
                 <span class="text-sm font-semibold opacity-70">Лидер по цифрам</span>
-                @if ($objLeader)<span class="bank-mark" style="--c: {{ $objLeader->bank->brand_color ?? 'var(--brand-1)' }}">{{ $objLeader->bank->mark() }}</span>@endif
+                @if ($objLeader){{ $objLeader->bank->markHtml() }}@endif
             </div>
             @if ($objLeader)
                 <p class="num-hero">{{ score_format($objLeader->score(RatingKind::Objective)) }}<sup class="text-[.32em] font-semibold align-[1.4em] ml-1 opacity-60">/ 5</sup></p>
@@ -62,7 +62,7 @@
                         <li>
                             <a href="{{ route('banks.show', $s->bank) }}" class="list-row group">
                                 <span class="w-5 text-sm font-bold tabular {{ $n ? 'muted' : '' }}">{{ $n + 1 }}</span>
-                                <span class="bank-mark" style="--c: {{ $s->bank->brand_color ?? 'var(--brand-1)' }}">{{ $s->bank->mark() }}</span>
+                                {{ $s->bank->markHtml() }}
                                 <span class="flex-1 min-w-0 font-medium truncate group-hover:underline">{{ $s->bank->displayName() }}</span>
                                 @include('partials.delta', ['d' => $s->delta($kind)])
                                 <b class="tabular text-[17px] w-9 text-right">{{ score_format($s->score($kind)) }}</b>
@@ -145,7 +145,7 @@
                     @php $b = $s->bank; $st = $stats[$b->id] ?? null; @endphp
                     <tr>
                         <td class="muted text-sm">{{ $s->rank($by) ?? '—' }}</td>
-                        <td><a href="{{ route('banks.show', $b) }}" class="flex items-center gap-3 font-semibold hover:underline"><span class="bank-mark" style="--c: {{ $b->brand_color ?? 'var(--brand-1)' }}">{{ $b->mark() }}</span>{{ $b->displayName() }}</a></td>
+                        <td><a href="{{ route('banks.show', $b) }}" class="flex items-center gap-3 font-semibold hover:underline">{{ $b->markHtml() }}{{ $b->displayName() }}</a></td>
                         @foreach (RatingKind::cases() as $kind)
                             @php $v = $kind === RatingKind::Objective && ! $s->objective['has_data'] ? null : $s->score($kind); @endphp
                             <td class="text-right {{ $by === $kind ? 'is-sorted' : '' }}">
@@ -168,7 +168,7 @@
                 @php $v = $by === RatingKind::Objective && ! $s->objective['has_data'] ? null : $s->score($by); @endphp
                 <a href="{{ route('banks.show', $s->bank) }}" class="list-row">
                     <span class="w-5 text-sm muted tabular">{{ $s->rank($by) ?? '—' }}</span>
-                    <span class="bank-mark" style="--c: {{ $s->bank->brand_color ?? 'var(--brand-1)' }}">{{ $s->bank->mark() }}</span>
+                    {{ $s->bank->markHtml() }}
                     <span class="flex-1 min-w-0">
                         <span class="block font-semibold truncate">{{ $s->bank->displayName() }}</span>
                         <span class="block text-xs muted tabular">{{ collect(RatingKind::cases())->reject(fn ($k) => $k === $by)->map(fn ($k) => $k->label().' '.score_format($k === RatingKind::Objective && ! $s->objective['has_data'] ? null : $s->score($k)))->implode(' · ') }}</span>

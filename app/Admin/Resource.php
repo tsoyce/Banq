@@ -336,7 +336,7 @@ abstract class Resource
                 $r[] = 'json';
             }
             if ($type === 'image') { // A54 · путь/URL строкой + загрузка файла рядом
-                $rules[$f['name'].'__upload'] = ['nullable', 'file', 'mimes:svg,png,jpg,jpeg,webp', 'max:1024'];
+                $rules[$f['name'].'__upload'] = ['nullable', 'file', 'mimes:svg,png,jpg,jpeg,webp,gif', 'max:3072']; // A244 · фото карт тяжелее значков
                 $r = array_merge(['nullable', 'string', 'max:255'], array_diff($r, ['nullable']));
             }
             if ($type === 'checks') { // A32
@@ -356,6 +356,9 @@ abstract class Resource
             return isset($f['value']) ? ($f['value'])($m) : null;
         }
         $v = $m ? data_get($m, $f['name']) : ($defaults[$f['name']] ?? ($f['default'] ?? null));
+        if (isset($f['display'])) { // A246 · хранится ключ, в поле — подпись (titanium → «Титан»)
+            $v = ($f['display'])($v);
+        }
 
         return $this->formValue($f, $v);
     }
@@ -383,7 +386,20 @@ abstract class Resource
     public function absorbUploads(Request $request, array $data, ?Model $m = null): array
     {
         foreach ($this->fields($m) as $f) {
-            if (($f['type'] ?? '') !== 'image' || ! ($file = $request->file($f['name'].'__upload'))) {
+            if (($f['type'] ?? '') !== 'image') {
+                continue;
+            }
+            if (! ($file = $request->file($f['name'].'__upload'))) {
+                // A244 · ссылка на картинку с чужого сайта скачивается к нам (не вышло — остаётся ссылкой)
+                $url = data_get($data, $f['name']);
+                if (\App\Support\RemoteImage::isExternal($url, $request->getHost())) {
+                    $base = Str::afterLast((string) parse_url($url, PHP_URL_PATH), '/');
+                    $local = \App\Support\RemoteImage::store($url, 'uploads/'.$this->key(), Str::beforeLast($base, '.') ?: $this->key());
+                    if ($local) {
+                        data_set($data, $f['name'], $local);
+                    }
+                }
+
                 continue;
             }
             $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension());

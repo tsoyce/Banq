@@ -8,7 +8,7 @@
     {{-- A36 · Раскладка по областям (head / rate / feats / actions), см. .offer в app.css: узко — 3 строки, широко — одна --}}
     {{-- Банк и вклад --}}
     <a href="{{ route('deposits.show', $p) }}" class="offer-head flex items-center gap-4 min-w-0 group">
-        <span class="bank-mark !w-12 !h-12 !text-[0.7rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $cmp['code'] }}</span>
+        {{ $bank->markHtml('!w-12 !h-12 !text-[0.7rem]') }}
         <span class="min-w-0">
             <span class="flex items-center gap-x-2 gap-y-1 flex-wrap">
                 <span class="font-semibold text-[1.05rem] leading-snug group-hover:underline underline-offset-4 decoration-2 decoration-[var(--brand-1)]">{{ $p->name }}</span>

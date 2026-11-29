@@ -34,7 +34,7 @@
                 <div class="mt-2">
                     @forelse ($suggest as $b)
                         <a href="{{ route('banks.show', $b) }}#review-form" class="list-row group">
-                            <span class="bank-mark" style="--c: {{ $b->brand_color ?? 'var(--brand-1)' }}">{{ $b->mark() }}</span>
+                            {{ $b->markHtml() }}
                             <span class="flex-1 min-w-0 font-semibold truncate group-hover:underline">{{ $b->displayName() }}</span>
                             @include('partials.icon', ['i' => 'pen', 'c' => 'w-4 h-4 muted'])
                         </a>

@@ -95,7 +95,8 @@ class ResourceController extends Controller
             return response()->json(['message' => 'Не получилось: '.$msg], 422);
         }
 
-        return response()->json(['values' => $r->lookupPayload($res['values'] ?? [], $model), 'message' => $res['message'] ?? 'Готово.']);
+        return response()->json(['values' => $r->lookupPayload($res['values'] ?? [], $model), 'message' => $res['message'] ?? 'Готово.',
+            'upgrade' => array_map([\App\Admin\Resource::class, 'inputName'], $res['upgrade'] ?? [])]); // A241 · поля, где ссылку на чужой сайт можно заменить своим файлом
     }
 
     public function store(Request $request, string $key): RedirectResponse

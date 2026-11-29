@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="flex items-center gap-4">
-    <span class="bank-mark !w-12 !h-12" style="--c: {{ $bank->brand_color ?? 'var(--ink)' }}">{{ $bank->mark() }}</span>
+    {{ $bank->markHtml('!w-12 !h-12') }}
     <div><h1 class="font-display font-bold text-3xl">{{ $bank->displayName() }}</h1><a href="{{ route('banks.show', $bank) }}" class="text-sm muted hover:underline" target="_blank">страница банка ↗</a></div>
 </div>
 <form method="POST" action="{{ route('admin.ratings.update', $bank) }}" class="grid xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start" x-data="{ score: {{ (float) old('score', $a?->score ?? 4) }} }">

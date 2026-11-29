@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** A182–A184 · Подстановка по значению поля: банк по сайту, Wikidata, БИН (KZ); источник новостей по адресу сайта. */
+/** A182–A184, A240–A243 · Подстановка по значению поля: банк по сайту, Wikidata, рег. номеру (GLEIF); источник новостей; логотип и продукты банка. */
 class AdminLookupTest extends TestCase
 {
     use RefreshDatabase;
@@ -87,18 +87,54 @@ class AdminLookupTest extends TestCase
             ->assertJsonPath('values.founded_year', 1993)->assertJsonPath('values.swift', 'EXMPKZKA')->assertJsonPath('values.website', 'https://example.bank');
     }
 
-    public function test_bank_by_kz_bin_and_only_for_kazakhstan(): void
+    /** A243 · Рег. номер ищется в GLEIF: юр. название из капса, SWIFT без XXX, номер любой страны. */
+    public function test_bank_by_registry_number_in_gleif(): void
     {
-        Http::fake(['old.stat.gov.kz/*' => Http::response(['success' => true, 'obj' => ['bin' => '990740002243', 'name' => 'АО "Пример Банк"', 'katoAddress' => 'Алматы', 'fio' => 'Иванов И.']])]);
+        Http::fake(['api.gleif.org/*' => Http::response(['data' => [['attributes' => [
+            'lei' => '253400SLU3Z4KE4LLA03', 'bic' => ['KCJBKZKXXXX'],
+            'entity' => ['legalName' => ['name' => 'АКЦИОНЕРНОЕ ОБЩЕСТВО "БАНК ЦЕНТРКРЕДИТ"', 'language' => 'kk'], 'otherNames' => [],
+                'registeredAs' => '980640000093', 'jurisdiction' => 'KZ', 'status' => 'ACTIVE',
+                'legalAddress' => ['city' => 'ALMATY', 'addressLines' => ['38, AL-FARABI AVE.']]],
+        ]]]])]);
         $admin = $this->admin();
-        $kz = Country::where('code', 'KZ')->value('id');
-        $this->actingAs($admin)->postJson('/admin/banks/lookup/bin', ['value' => '9907 4000 2243', 'country_id' => $kz])->assertOk()
-            ->assertJsonPath('values.legal_name', 'АО "Пример Банк"')->assertJsonPath('values.bin', '990740002243');
+        $this->actingAs($admin)->postJson('/admin/banks/lookup/bin', ['value' => '9806 4000 0093', 'country_id' => Country::where('code', 'KZ')->value('id')])->assertOk()
+            ->assertJsonPath('values.legal_name', 'АО «Банк Центркредит»')->assertJsonPath('values.bin', '980640000093')
+            ->assertJsonPath('values.swift', 'KCJBKZKX')->assertJsonPath('message', fn ($m) => str_contains($m, 'Almaty'));
+        Http::assertSent(fn ($r) => str_contains(urldecode($r->url()), 'filter[entity.registeredAs]=980640000093'));
 
-        $ru = Country::firstOrCreate(['code' => 'RU'], ['name' => 'Россия', 'currency' => 'RUB']);
-        $this->actingAs($admin)->postJson('/admin/banks/lookup/bin', ['value' => '990740002243', 'country_id' => $ru->id])->assertStatus(422)
-            ->assertJsonPath('message', fn ($m) => str_contains($m, 'только для Казахстана'));
+        Http::fake(['api.gleif.org/*' => Http::response(['data' => []])]);
+        $this->actingAs($admin)->postJson('/admin/banks/lookup/bin', ['value' => '1027700132195'])->assertOk()
+            ->assertJsonPath('message', fn ($m) => str_contains($m, 'нет организации'));
         $this->actingAs($admin)->postJson('/admin/banks/lookup/site', ['value' => ''])->assertStatus(422);
+    }
+
+    /** A241 · Логотип: файлом, ссылка на чужой сайт скачивается при сохранении, знак с картинкой выводится на сайте. */
+    public function test_bank_logo_upload_and_external_link_saved_locally(): void
+    {
+        $bank = Bank::where('code', 'HSBK')->firstOrFail();
+        $admin = $this->admin();
+        $form = fn (array $extra) => $extra + $bank->only(['country_id', 'code', 'name', 'status']) + ['kind' => 'universal'];
+
+        Http::fake(['cdn.example.kz/*' => Http::response(self::PNG, 200, ['Content-Type' => 'image/png'])]);
+        $this->actingAs($admin)->put('/admin/banks/'.$bank->id, $form(['logo' => 'https://cdn.example.kz/logo.png']))->assertRedirect();
+        $this->assertStringStartsWith('/uploads/banks/', $bank->fresh()->logo);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('halyk.png', self::PNG);
+        $this->actingAs($admin)->put('/admin/banks/'.$bank->id, $form(['logo' => '', 'logo__upload' => $file]))->assertRedirect();
+        $logo = $bank->fresh()->logo;
+        $this->assertStringStartsWith('/uploads/banks/halyk', $logo);
+        $this->assertStringContainsString('has-logo', (string) $bank->fresh()->markHtml());
+        $this->get(route('banks.show', $bank))->assertOk()->assertSee($logo, false);
+    }
+
+    /** A240 · В карточке банка — все его продукты вкладками со ссылками. */
+    public function test_bank_aside_lists_all_product_kinds(): void
+    {
+        $bank = Bank::where('code', 'HSBK')->firstOrFail();
+        $this->actingAs($this->admin())->get('/admin/banks/'.$bank->id.'/edit')->assertOk()
+            ->assertSee('Продукты банка')->assertSee('Карты')->assertSee('Пакеты')->assertSee('Кредиты')
+            ->assertSee(route('admin.resource.create', ['cards', 'bank' => $bank->id]), false)
+            ->assertSee('Найти по номеру (GLEIF)');
     }
 
     public function test_news_source_finds_feed_and_owner(): void

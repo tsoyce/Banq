@@ -34,6 +34,7 @@
         ],
         'Выпуск' => [
             ['Формат', \App\Models\Card::FORMATS[$card->format] ?? null],
+            ['Материал', $card->materialLabel()],
             ['Валюты', $card->currencies ? implode(', ', $card->currencies) : null],
             ['Оформление онлайн', $card->online_opening ? 'да' : 'нет'],
             ['Доставка курьером', $card->delivery ? 'да' : null],
@@ -76,7 +77,7 @@
     </nav>
     {{-- A54 · быстрый путь назад: банк и каждая платёжная система карты с её уровнем --}}
     <div class="flex flex-wrap gap-2 px-1 -mt-2">
-        <a href="{{ route('banks.show', $bank) }}" class="pill !py-1.5 !text-sm">@include('partials.icon', ['i' => 'arrow', 'c' => 'w-3.5 h-3.5 rotate-180']) <span class="bank-mark !w-5 !h-5 !text-[0.38rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $bank->mark() }}</span> {{ $bank->displayName() }}</a>
+        <a href="{{ route('banks.show', $bank) }}" class="pill !py-1.5 !text-sm">@include('partials.icon', ['i' => 'arrow', 'c' => 'w-3.5 h-3.5 rotate-180']) {{ $bank->markHtml('!w-5 !h-5 !text-[0.38rem]') }} {{ $bank->displayName() }}</a>
         @foreach ($networks as $n)
             <a href="{{ route('payment-systems.show', $n['system']) }}{{ $n['tier'] ? '#tier-'.$n['tier']->code : '' }}" class="pill !py-1.5 !text-sm">
                 @include('partials.icon', ['i' => 'arrow', 'c' => 'w-3.5 h-3.5 rotate-180'])
@@ -90,7 +91,7 @@
     <section class="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5">
         <div class="card p-7 md:p-9 flex flex-col justify-between gap-8" data-reveal>
             <a href="{{ route('banks.show', $bank) }}" class="flex items-center gap-4 group w-fit">
-                <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $bank->brand_color ?? 'var(--brand-1)' }}">{{ $bank->mark() }}</span>
+                {{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}
                 <span>
                     <span class="font-semibold block group-hover:underline underline-offset-4">{{ $bank->displayName() }}</span>
                     <span class="text-sm muted">{{ $siblings->count() + 1 }} {{ plural($siblings->count() + 1, 'карта', 'карты', 'карт') }} банка в каталоге</span>
@@ -102,6 +103,7 @@
                     <span class="chip">{{ $card->kind->label() }}</span>
                     @if ($card->segmentLabel())<span class="chip">{{ $card->segmentLabel() }}</span>@endif
                     @if ($card->format !== 'physical')<span class="chip">{{ \App\Models\Card::FORMATS[$card->format] }}</span>@endif
+                    @if (\App\Support\Reference\CardMaterials::tone($card->material) && $card->format !== 'virtual')<span class="chip">{{ $card->materialLabel() }}</span>@endif{{-- A246 · металл заметен сразу --}}
                     @include('reviews._badge', ['target' => $card]){{-- A90 --}}
                 </div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $card->name }}</h1>
@@ -248,7 +250,7 @@
                     <div class="grid gap-2 mt-4">
                         @foreach ($siblings->take(6) as $s)
                             <a href="{{ route('cards.show', $s) }}" class="list-row !px-2 !py-2 rounded-xl hover:bg-[var(--card-2)] transition">
-                                <span class="mini-card" style="background: {{ $s->face() }}"></span>
+                                <span class="mini-card" style="background: {{ $s->swatch() }}"></span>
                                 <span class="flex-1 min-w-0"><span class="font-semibold block truncate text-sm">{{ $s->name }}</span><span class="text-xs muted">{{ $s->kind->label() }} · {{ $s->feeLabel() }}</span></span>
                                 @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4 faint'])
                             </a>

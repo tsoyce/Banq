@@ -67,7 +67,8 @@ class CardEntity extends Entity
                 'desc' => 'personal — физлицам, business — бизнесу (юрлица, ИП); понимает «физлица», «юрлица», «ИП», «бизнес». Пусто у новой — по уровню (Visa Business → business)', 'example' => 'personal', 'aliases' => ['для кого', 'клиенты', 'аудитория']],
             'segment' => ['enum', 'values' => array_keys(Card::SEGMENTS), 'example' => 'mass', 'aliases' => ['сегмент'],
                 'parse' => fn ($s) => CardAudience::fromLabel($s) === CardAudience::Business ? 'business' : null], // A54: старое «business» → audience
-            'format' => ['enum', 'values' => array_keys(Card::FORMATS), 'desc' => 'physical — пластик, virtual — виртуальная, both — обе', 'example' => 'both'],
+            'format' => ['enum', 'values' => array_keys(Card::FORMATS), 'desc' => 'physical — физическая, virtual — цифровая, both — обе', 'example' => 'both'],
+            'material' => ['string', 'desc' => 'A246 · plastic, metal, steel, titanium, brass, gold… или свой; русские подписи («Титан») приводятся к ключу', 'example' => 'metal', 'rules' => 'max:40', 'aliases' => ['материал']],
             'currencies' => ['list', 'example' => ['KZT', 'USD'], 'aliases' => ['валюты']],
             'issue_fee' => ['decimal', 'desc' => 'выпуск', 'example' => 0, 'aliases' => ['выпуск']],
             'annual_fee' => ['decimal', 'desc' => 'обслуживание в год', 'example' => 0, 'aliases' => ['обслуживание в год']],
