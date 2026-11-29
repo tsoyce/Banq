@@ -560,6 +560,8 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
     .aud-tabs > a:hover, .aud-tabs > button:hover { color: var(--text); }
     .aud-tabs > .is-active { background: var(--ink); color: var(--ink-text); box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5); }
     .aud-tabs .count { font-size: 0.78em; opacity: 0.6; font-variant-numeric: tabular-nums; }
+    /* A65 · на узком экране вкладки делят ширину поровну, а не уходят за край */
+    @media (max-width: 479px) { .aud-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; } .aud-tabs > a, .aud-tabs > button { justify-content: center; padding-inline: 0.5rem; } }
 
     /* Строка каталога карт: пластик · описание · ключевые цифры · действия */
     .card-offer { display: grid; gap: 1rem 1.25rem; align-items: start; /* A36: на телефоне карта — у заголовка, а не в середине высоты */ grid-template-columns: 104px minmax(0, 1fr); padding: 1.1rem 1.2rem; }

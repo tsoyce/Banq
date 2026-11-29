@@ -7,9 +7,11 @@
 
 @section('content')
 <div class="space-y-6">
-    <header class="px-1 pt-2 space-y-3" data-reveal>
-        <p class="kicker"><b>01</b> / Банки</p>
-        <h1 class="font-display font-bold text-[30px] sm:text-4xl leading-[1.1]">Банки {{ country()?->genitive() }}. <span class="muted">Ставки, рейтинги и отзывы — на одной странице.</span></h1>
+    {{-- A65 · шапка раздела как в каталогах: крошки, заголовок с градиентом, подзаголовок --}}
+    <header class="px-1 pt-1 space-y-3" data-reveal>
+        <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Банки</span></nav>
+        <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Банки <span class="text-grad">{{ country()?->genitive() }}</span></h1>
+        <p class="muted max-w-2xl">Ставки, три рейтинга и отзывы клиентов — на одной странице. Отметьте до&nbsp;четырёх банков и&nbsp;сравните их рядом.</p>
     </header>
 
     {{-- Бенто: лидер (чернила) + цифры справочника --}}
@@ -35,7 +37,7 @@
             <div class="flex items-center justify-between"><span class="icon-tile">@include('partials.icon', ['i' => 'bank'])</span><span class="chip">справочник</span></div>
             <div>
                 <p class="num-card">{{ $total }}</p>
-                <p class="text-sm muted mt-1">{{ plural($total, 'банк', 'банка', 'банков') }} второго уровня</p>
+                <p class="text-sm muted mt-1">{{ plural($total, 'банк', 'банка', 'банков') }} в справочнике {{-- A65: без «второго уровня» — термин не всех стран --}}</p>
             </div>
             <div class="list-row !pb-0 text-sm justify-between"><span class="flex items-center gap-2">@include('partials.icon', ['i' => 'shield', 'c' => 'w-4 h-4 text-[var(--ok)]']) участники {{ country()?->guaranteeName() ?? 'гарантирования вкладов' }}</span><b class="tabular">{{ $kdifCount }}</b></div>
         </div>

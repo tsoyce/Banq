@@ -10,7 +10,7 @@
 @php $catalogEmpty = ! array_sum($audienceCounts) && ! $filters->activeCount(); @endphp {{-- A36, A54: пусто во всей стране, а не в выбранной вкладке --}}
 <div x-data="cardFilters" class="space-y-5">
 
-    <section class="grid grid-cols-2 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:gap-5">{{-- A36: цифры на телефоне — в ряд --}}
+    <section class="grid grid-cols-2 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-3 sm:gap-5">{{-- A65: шапка с фильтрами высокая — цифры стопкой справа, а не две вытянутые колонки --}}{{-- A36: цифры на телефоне — в ряд --}}
         <div class="card p-7 flex flex-col justify-between gap-6 relative overflow-hidden col-span-2 md:col-span-1" data-reveal>
             <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Карты</span></nav>
             <div>
@@ -37,13 +37,14 @@
         @if ($catalogEmpty)
             {{-- A36 · пустой каталог: вместо «Кэшбэк до —» и «0 карт · 0 банков» --}}
             @include('partials.catalog-soon', [
-                'class' => 'col-span-2',
+                'class' => 'col-span-2 md:col-span-1',
                 'title' => 'Карты банков скоро будут здесь',
                 'text' => 'Собираем дебетовые и кредитные карты: условия, тарифы и честную оценку по данным.',
                 'items' => [['star', 'Кэшбэк', 'по категориям и на всё'], ['wallet', 'Обслуживание', 'сколько стоит в год'], ['clock', 'Льготный период', 'и ставка по кредитке'], ['globe', 'Уровни карт', 'Gold, Platinum, Infinite']],
                 'links' => [['Платёжные системы', route('payment-systems.index'), 'globe'], ['Вклады', route('deposits.index'), 'piggy']],
             ])
         @else
+            <div class="col-span-2 md:col-span-1 grid grid-cols-2 md:grid-cols-1 gap-3 sm:gap-5 min-w-0">
             <div class="card card-ink p-5 sm:p-7 flex flex-col justify-between gap-4 min-w-0" data-reveal style="--d:.05s">
                 <span class="text-sm font-semibold opacity-70">Кэшбэк до</span>
                 @php $cb = $stats['cashback']; @endphp
@@ -56,6 +57,7 @@
                 <span class="text-sm font-semibold muted">В каталоге</span>
                 <p class="font-display font-semibold tabular leading-none text-[2.6rem] sm:text-6xl"><span x-data x-count="{{ $stats['count'] }}">{{ $stats['count'] }}</span></p>
                 <p class="text-sm muted">{{ plural($stats['count'], 'карта', 'карты', 'карт') }} · {{ $stats['banks'] }} {{ plural($stats['banks'], 'банк', 'банка', 'банков') }}@if ($stats['free']) · {{ $stats['free'] }} бесплатно@endif</p>
+            </div>
             </div>
         @endif
     </section>
