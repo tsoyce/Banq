@@ -15,7 +15,7 @@ use Throwable;
 /**
  * A100 · Сбор новостей: источник → загрузка (вежливо, robots.txt, условный запрос) → разбор → фильтр слов и возраста →
  * без повторов (в источнике — по guid, между источниками — по заголовку за 3 дня) → связи с банками/МПС → запись.
- * Доверенный источник (auto_publish) публикует сразу, остальное ждёт модерации в админке.
+ * A231 · Тема и спорность — NewsTriage: не по теме не сохраняем, бесспорное сразу на сайт, спорное ждёт проверки (режим источника publish_mode).
  *
  *   run($source)   — один источник, отчёт ['new', 'seen', 'filtered', 'old', 'duplicates', 'status', 'error']
  *   preview($src)  — то же без записи (проверка настроек в админке)
@@ -24,11 +24,11 @@ use Throwable;
  */
 class NewsCollector
 {
-    public function __construct(private Fetcher $fetcher, private FeedParser $parser, private EntityLinker $linker) {}
+    public function __construct(private Fetcher $fetcher, private FeedParser $parser, private EntityLinker $linker, private NewsTriage $triage) {}
 
     public function run(NewsSource $source, bool $force = false): array
     {
-        $report = ['new' => 0, 'seen' => 0, 'filtered' => 0, 'old' => 0, 'duplicates' => 0, 'status' => 'ok', 'error' => null];
+        $report = ['new' => 0, 'published' => 0, 'review' => 0, 'seen' => 0, 'filtered' => 0, 'off_topic' => 0, 'old' => 0, 'duplicates' => 0, 'status' => 'ok', 'error' => null];
         try {
             $res = $this->fetcher->get($source->url, [
                 'etag' => $force ? null : $source->etag, 'last_modified' => $force ? null : $source->last_modified,
@@ -68,9 +68,10 @@ class NewsCollector
         $items = $this->parser->parse($res->body, $source->url, $source->kind, (array) $source->config);
 
         return array_map(function ($it) use ($source) {
-            $links = $this->linker->link($it['title'].' '.$it['summary'], $source->country_id);
+            $a = $this->triage->assess($source, $it);
 
-            return $it + ['passes' => $this->passes($source, $it), 'banks' => count($links['bank']) + count($links['payment_system'])];
+            return $it + ['passes' => $this->passes($source, $it) && $a['verdict'] !== 'drop', 'verdict' => $a['verdict'], 'topic' => $a['topic'], 'flags' => $a['flags'],
+                'banks' => count($a['links']['bank']) + count($a['links']['payment_system'])];
         }, array_slice($items, 0, 20));
     }
 
@@ -95,6 +96,12 @@ class NewsCollector
 
                 continue;
             }
+            $a = $this->triage->assess($source, $it); // A231
+            if ($a['verdict'] === 'drop') {
+                $report['off_topic']++;
+
+                continue;
+            }
             $titleHash = self::titleHash($it['title']);
             $dup = NewsItem::query()->where('title_hash', $titleHash)->where('news_source_id', '!=', $source->id)
                 ->where('created_at', '>=', now()->subDays(3))->exists();
@@ -104,21 +111,19 @@ class NewsCollector
                 continue;
             }
 
-            DB::transaction(function () use ($source, $it, $guid, $titleHash) {
+            DB::transaction(function () use ($source, $it, $guid, $titleHash, $a) {
                 $item = NewsItem::create([
                     'news_source_id' => $source->id, 'country_id' => $source->country_id,
                     'guid_hash' => $guid, 'title_hash' => $titleHash, 'url' => Str::limit($it['url'], 990, ''),
                     'title' => $it['title'], 'summary' => $it['summary'], 'image_url' => $it['image'], 'author' => $it['author'],
                     'published_at' => $it['published_at'] ?? now(),
-                    'status' => $source->auto_publish ? 'published' : 'pending',
+                    'status' => $a['verdict'] === 'publish' ? 'published' : 'pending',
+                    'topic_score' => max(-999, min(999, $a['topic'])), 'flags' => $a['flags'] ?: null, 'theme' => $a['theme'],
                 ]);
-                $links = $this->linker->link($it['title'].' '.$it['summary'], $source->country_id);
-                if ($source->bank_id && ! in_array($source->bank_id, $links['bank'], true)) {
-                    $links['bank'][] = $source->bank_id; // пресс-центр банка — новость о нём
-                }
-                $this->attach($item, $links, true);
+                $this->attach($item, $a['links'], true);
             });
             $report['new']++;
+            $report[$a['verdict'] === 'publish' ? 'published' : 'review']++;
         }
 
         return $report;

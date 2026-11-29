@@ -122,15 +122,16 @@ class NewsFeedTest extends TestCase
         $this->assertSame('"v1"', $source->fresh()->etag, 'ETag — для условного запроса в следующий раз');
 
         $halyk = NewsItem::where('title', 'like', 'Halyk%')->first();
-        $this->assertSame('pending', $halyk->status, 'без auto_publish — на модерацию');
+        $this->assertSame('published', $halyk->status, 'A231 · по теме и бесспорно — сразу на сайт');
         $this->assertSame(['HSBK'], $halyk->banks->pluck('code')->all());
         $this->assertSame(['BCC'], NewsItem::where('title', 'like', 'ЦентрКредит%')->first()->banks->pluck('code')->all());
 
         // повторный сбор — без дублей; та же новость в другом источнике склеивается
         $this->assertSame(2, app(NewsCollector::class)->run($source, true)['seen']);
         $other = $this->source(['name' => 'Другая', 'url' => 'https://news.example.kz/rss?other=1']);
-        $this->assertSame(2, app(NewsCollector::class)->run($other, true)['duplicates']);
-        $this->assertSame(3, NewsItem::count(), 'у второго источника нет фильтра — «Погода» новая, остальные склеены');
+        $r2 = app(NewsCollector::class)->run($other, true);
+        $this->assertSame([2, 1], [$r2['duplicates'], $r2['off_topic']], 'у второго источника нет фильтра слов — «Погоду» отсекает проверка темы');
+        $this->assertSame(2, NewsItem::count());
 
         // robots.txt запрещает — не ходим и помечаем
         Http::fake(['closed.example.kz/robots.txt' => Http::response("User-agent: *\nDisallow: /"), 'closed.example.kz/*' => Http::response('nope', 500)]);
@@ -197,7 +198,7 @@ class NewsFeedTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('admin.resource.store', 'news-sources'), [
             'name' => 'Новая лента', 'kind' => 'rss', 'url' => 'https://feed.example.kz/rss', 'category' => 'media', 'country_id' => $this->kz->id,
-            'interval_minutes' => 30, 'max_age_days' => 7, 'is_active' => 1,
+            'interval_minutes' => 30, 'max_age_days' => 7, 'is_active' => 1, 'publish_mode' => 'smart',
         ])->assertRedirect();
         $s = NewsSource::where('name', 'Новая лента')->firstOrFail();
         $this->assertSame('https://feed.example.kz', $s->site_url);
@@ -222,9 +223,59 @@ class NewsFeedTest extends TestCase
 
         $this->actingAs($admin)->from(route('admin.resource.index', 'news-sources'))->post(route('admin.news.run-all'))
             ->assertRedirect(route('admin.resource.index', 'news-sources'))->assertSessionHas('news_runs');
-        $this->assertSame(2, NewsItem::pending()->count());
+        $this->assertSame(2, NewsItem::published()->count(), 'A231 · бесспорное по теме — сразу на сайт');
         $this->actingAs($admin)->withSession(['news_runs' => session('news_runs')])->get(route('admin.resource.index', 'news-sources'))
             ->assertSee('Сбор только что')->assertSee('Сломанная лента')->assertSee('ошибка');
         $this->assertSame('error', NewsSource::where('name', 'Сломанная лента')->value('last_status'));
+    }
+
+    /** A230–A232 · Тема «банки и финансы» и спорность: не по теме не сохраняем, бесспорное — на сайт, спорное — на проверку с причиной. */
+    public function test_triage_keeps_topic_and_sends_disputed_for_review(): void
+    {
+        Http::fake([
+            'news.example.kz/robots.txt' => Http::response('', 404),
+            'news.example.kz/rss*' => Http::response($this->rss([
+                ['Нацбанк сохранил базовую ставку на уровне 16,5%', 'Решение по базовой ставке'],
+                ['Отпуск лекарств по льготным программам вырос на 6%', 'Минздрав'],
+                ['Астанчане смогут добраться до избирательных участков бесплатно', 'Автобусы'],
+                ['Суд арестовал активы бывшего владельца банка', 'Прокуратура'],
+                ['Halyk Bank выпустил новую карту', 'С кэшбэком'],
+                ['Футболисты сборной выиграли матч', 'Чемпионат'],
+                ['Курс тенге укрепился к доллару', 'Торги на KASE'],
+            ])),
+        ]);
+        $s = $this->source();
+        $r = app(NewsCollector::class)->run($s);
+        $this->assertSame(['new' => 4, 'published' => 3, 'review' => 1, 'off_topic' => 3], array_intersect_key($r, array_flip(['new', 'published', 'review', 'off_topic'])));
+        $court = NewsItem::where('title', 'like', 'Суд%')->firstOrFail();
+        $this->assertSame('pending', $court->status);
+        $this->assertContains('legal', $court->flags);
+        $this->assertContains('суд и следствие', $court->flagLabels());
+        $this->assertSame('published', NewsItem::where('title', 'like', 'Курс тенге%')->value('status'));
+        $this->assertFalse(NewsItem::where('title', 'like', 'Футбол%')->exists());
+
+        // режим «всё на проверку» и доверенный
+        $review = $this->source(['name' => 'Строгий', 'url' => 'https://news.example.kz/rss?strict=1', 'publish_mode' => 'review']);
+        app(NewsCollector::class)->run($review);
+        $this->assertSame(0, NewsItem::where('news_source_id', $review->id)->published()->count());
+
+        // админка: причина в списке и фильтр «Спорность»
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('admin.resource.index', ['news', 'flag' => 'any']))->assertOk()->assertSee('суд и следствие')->assertDontSee('Курс тенге');
+        $this->actingAs($admin)->get(route('admin.resource.edit', ['news', $court->id]))->assertSee('Почему на проверке');
+    }
+
+    public function test_retriage_cleans_up_previously_collected(): void
+    {
+        $s = $this->source();
+        $mk = fn ($t, $st = 'pending', $by = null) => NewsItem::create(['news_source_id' => $s->id, 'country_id' => $this->kz->id, 'guid_hash' => md5($t), 'title_hash' => md5($t),
+            'url' => 'https://n.kz/'.md5($t), 'title' => $t, 'published_at' => now(), 'status' => $st, 'moderated_by' => $by]);
+        $a = $mk('Банки снизили ставки по вкладам');
+        $b = $mk('Погода на выходных: снегопад');
+        $c = $mk('Мошенники выманили деньги у клиентов банка');
+        $d = $mk('Погода, но решил модератор', 'published', $this->admin()->id);
+        $this->artisan('banq:news-retriage')->assertSuccessful();
+        $this->assertSame(['published', 'rejected', 'pending', 'published'], [$a->fresh()->status, $b->fresh()->status, $c->fresh()->status, $d->fresh()->status]);
+        $this->assertContains('fraud', $c->fresh()->flags);
     }
 }

@@ -26,7 +26,10 @@
             @foreach ($preview as $p)
                 <li class="py-2 {{ $p['passes'] ? '' : 'opacity-50' }}">
                     <a href="{{ $p['url'] }}" target="_blank" rel="noopener nofollow" class="font-semibold hover:underline">{{ $p['title'] }}</a>
-                    <span class="block faint text-xs">{{ $p['date'] ?? 'без даты' }}{{ $p['passes'] ? '' : ' · не проходит фильтр слов' }}{{ $p['links'] ? ' · связей: '.$p['links'] : '' }}</span>
+                    <span class="block faint text-xs">{{ $p['date'] ?? 'без даты' }}{{ $p['links'] ? ' · связей: '.$p['links'] : '' }}
+                        {{-- A232 · куда попадёт --}}
+                        · @if (! $p['passes']){{ ($p['verdict'] ?? null) === 'drop' ? 'не по теме' : 'не проходит фильтр слов' }}@elseif (($p['verdict'] ?? null) === 'publish')сразу на сайт@else на проверку{{ ! empty($p['flags']) ? ': '.implode(', ', $p['flags']) : '' }}@endif
+                        @isset($p['topic'])· тема {{ $p['topic'] }}@endisset</span>
                 </li>
             @endforeach
         </ol>
