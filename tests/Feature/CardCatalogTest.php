@@ -113,6 +113,19 @@ class CardCatalogTest extends TestCase
         $this->get('/cards/demo-bcc-credit')->assertNotFound();
     }
 
+    /** A120 · Карта без платёжной системы (как Kaspi Gold из пакета сбора) не роняет каталог, банк и свою страницу. */
+    public function test_card_without_payment_system_renders(): void
+    {
+        $this->importDemo();
+        $r = app(DataExchange::class)->import(['cards' => [['country' => 'KZ', 'bank' => 'BCC', 'slug' => 'no-network', 'name' => 'Без системы', 'kind' => 'debit', 'audience' => 'personal']]], ImportOptions::fromArray([]))->toArray();
+        $this->assertSame('created', $r['rows'][0]['action']);
+        $this->assertTrue(Card::where('slug', 'no-network')->first()->networks()->isEmpty());
+
+        $this->get('/cards')->assertOk()->assertSee('Без системы');
+        $this->get('/cards/no-network')->assertOk();
+        $this->get('/banks/bcc')->assertOk()->assertSee('Без системы');
+    }
+
     public function test_admin_crud_with_networks_and_package_cards(): void
     {
         $this->importDemo();
