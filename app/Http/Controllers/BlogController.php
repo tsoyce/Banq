@@ -101,8 +101,9 @@ class BlogController extends Controller
             'market' => $section?->market_news && ! $filtered ? $this->marketNews() : collect(),
             'categories' => PostCategory::query()->active()->ordered()
                 ->withCount(['posts' => $inSection])->get(),
-            'popular' => Post::query()->published()->forCountry()->when($section, fn ($w) => $w->where('section_id', $section->id))
-                ->where('published_at', '>=', now()->subDays($section ? 3650 : 60))->orderByDesc('views')->limit(5)->get(),
+            // A178 · самое читаемое — только в разделе; в общей ленте его показывает виджет зоны blog_aside
+            'popular' => $section ? Post::query()->published()->forCountry()->with('section')->where('section_id', $section->id)
+                ->orderByDesc('views')->orderByDesc('published_at')->limit(5)->get() : collect(),
             'tags' => Tag::query()->whereHas('posts', $inSection)
                 ->withCount(['posts' => $inSection])->orderByDesc('posts_count')->orderBy('name')->limit(60)->get(),
             // A177 · «пульс» шапки: последние заголовки и прирост за неделю (в разделе — по разделу)

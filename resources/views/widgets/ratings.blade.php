@@ -5,7 +5,6 @@
     <span class="relative rating-banner-grid">
         <span>
             <span class="block font-display font-bold text-3xl sm:text-5xl leading-[1.02] tracking-tight">{{ $w['title'] ?: 'Рейтинг банков' }}</span>
-            <span class="block mt-3 text-white/75 max-w-md">Народный, объективный и авторский — рядом. Оцените свой банк — это две минуты.</span>
         </span>
         @if ($d['top']->isNotEmpty())
             <ol class="rating-glass">

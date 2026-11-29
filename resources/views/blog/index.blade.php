@@ -143,7 +143,7 @@
     </div>
 
     {{-- ===== Правая колонка ===== --}}
-    <aside class="space-y-5">
+    <aside class="space-y-5 min-w-0" aria-label="Колонка справа">
         @if ($market->isNotEmpty()){{-- A133 · у «Новостей» — новости рынка из источников (A102) --}}
             <section class="card p-6" data-reveal>
                 <div class="flex items-center justify-between gap-3 mb-3">
@@ -173,7 +173,11 @@
             </section>
         @endif
 
-        @include('ads.slot', ['slot' => 'sidebar']){{-- A51 --}}
+        {{-- A178 · колонка из виджетов (админка → Контент → Виджеты → «Журнал · правая колонка»); в разделе «Актуальное» не дублирует самое читаемое раздела --}}
+        @foreach (app(\App\Widgets\WidgetRegistry::class)->for('blog_aside') as $w)
+            @continue($section && $w['type'] === 'trending')
+            @include('widgets._item', ['w' => $w, 'area' => 'aside'])
+        @endforeach
 
         <section class="card card-ink p-6 space-y-4 overflow-hidden relative" data-reveal style="--d:.1s">
             <span class="icon-tile !bg-white/10 !text-white">@include('partials.icon', ['i' => 'rss', 'c' => 'w-5 h-5'])</span>
