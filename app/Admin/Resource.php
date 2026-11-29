@@ -161,6 +161,12 @@ abstract class Resource
     /** A32 · После сохранения (у модели уже есть id): связи многие-ко-многим из виртуальных полей. */
     public function saved(Model $m, array $data, Request $request): void {}
 
+    /** A106 · Кнопки в шапке списка: [['label', 'url', 'icon', 'post' => bool, 'primary' => bool]]. */
+    public function headerActions(): array
+    {
+        return [];
+    }
+
     /** Сводка над списком: [подпись => число]. */
     public function summary(): array
     {
