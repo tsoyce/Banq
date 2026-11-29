@@ -115,6 +115,17 @@ class JournalSectionsTest extends TestCase
             ->assertDontSee('>Рубрики</h2>', false)->assertDontSee('>Темы</h2>', false)->assertDontSee('без воды');
     }
 
+    /** A178 · Колонка журнала — зона виджетов blog_aside: по умолчанию самое читаемое и рейтинг; в разделе — самое читаемое раздела. */
+    public function test_journal_aside_is_widget_zone(): void
+    {
+        $this->makePost('read-one', ['title' => 'Очень читаемый материал', 'views' => 500, 'section_id' => $this->section('reviews')->id]);
+        $this->makePost('read-two', ['title' => 'Второй материал', 'section_id' => $this->section('reviews')->id]);
+
+        $this->get('/blog')->assertOk()->assertSee('Самое читаемое')->assertSee('Рейтинг банков');
+        $this->get('/blog/reviews')->assertOk()->assertSee('Самое читаемое в разделе')->assertDontSee('trend-list', false);
+        $this->assertArrayHasKey('blog_aside', app(\App\Widgets\WidgetRegistry::class)->areas());
+    }
+
     public function test_news_section_shows_market_news(): void
     {
         $this->makePost('news-one', ['section_id' => $this->section('news')->id]);

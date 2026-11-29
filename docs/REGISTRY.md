@@ -97,7 +97,7 @@ app/
 ├─ Admin/Resources/{AdCampaign,AdCreative,AdSlot,CodeSnippet}Resource  A51 раздел меню «Реклама»; A50 Сайт → «Коды и счётчики» (только admin)
 ├─ views: ads/slot (место; @include('ads.slot', ['slot' => key])), admin/ads/{index,_slot-aside,_campaign-aside,_creative-aside}; css/ads.css, js/ads.js   A51
 ├─ Support/Navigation .............. A57 пункты меню витрины: разделы по ключу, пилюли шапки, группы бокового меню
-├─ Widgets/WidgetRegistry .......... A60 виджеты: зоны (header, sidebar, home_top, home_main, home_aside), виды с полями, набор по умолчанию, for(зона) — кэш `widgets.v`, фильтр по стране
+├─ Widgets/WidgetRegistry .......... A60 виджеты: зоны (header, sidebar, home_top, home_main, home_aside, A178 blog_aside), виды с полями, набор по умолчанию, for(зона) — кэш `widgets.v`, фильтр по стране
 ├─ Widgets/WidgetData ............. A61 данные виджетов главной (scoped на запрос): hero, news, trending, journal, pulse, deposits, products, ratings, fx, calc, tags, html; показанное выше не повторяется; A135 journal_sections (разделы журнала плитками), у news и journal — настройка «Раздел журнала» (slug)
 ├─ Models/Widget · Http/Controllers/Admin/WidgetController  A60 A63 админка → Контент → Виджеты: зона целиком (порядок = порядок строк), сброс к набору по умолчанию; 403 сотруднику с ограничением по странам
 ├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,pulse,news,trending,journal,journal_sections,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
@@ -322,7 +322,7 @@ HTTP запрос
 | `news_item_links` (A100) | news_item_id, linkable_type (morph map: bank, payment_system…), linkable_id, is_auto | EntityLinker, NewsItemResource | NewsItem::about() |
 | `harvest_sources` (A103) | country_id?, bank_id?, name, kind bundle/table/file, url (адрес или путь в database/data), entity (для table), config json (selector, columns, constants, percent, skip_empty, format), frequency manual/daily/weekly, is_active, respect_robots, terms_note, last_run_at, last_status, last_error | админка → Данные → Источники данных | HarvestManager::run (cron `banq:harvest`, кнопка) |
 | `harvests` (A103) | harvest_source_id?, country_id?, title, status pending/applied/rejected/failed, bundle (JSON пакета обмена), bundle_hash, report json (dry-run: totals, stats, rows с изменениями ≤800), source_urls json, note, reviewed_by/at, import_id | HarvestManager::queue, `banq:harvest --file`, админка (загрузка) | админка → Данные → Сбор данных |
-| `widgets` (A60) | area (header/sidebar/home_top/home_main/home_aside), type, title?, settings json (поля вида), sort, is_active, country_id? (пусто — все страны) | WidgetController (сохраняет зону целиком) | WidgetRegistry::for — нет строк в зоне → набор по умолчанию |
+| `widgets` (A60) | area (header/sidebar/home_top/home_main/home_aside/blog_aside A178), type, title?, settings json (поля вида), sort, is_active, country_id? (пусто — все страны) | WidgetController (сохраняет зону целиком) | WidgetRegistry::for — нет строк в зоне → набор по умолчанию |
 
 ## 4. Переменные окружения (.env)
 
