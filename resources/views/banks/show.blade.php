@@ -184,48 +184,8 @@
                 </section>
             @endif
 
-            {{-- Отзывы --}}
-            <section id="reviews" class="card p-6 lg:p-7 scroll-mt-32" data-reveal>
-                <div class="flex items-start justify-between gap-3 flex-wrap">
-                    <div>
-                        <p class="kicker"><b>04</b> / Народный рейтинг</p>
-                        <h2 class="font-display font-bold text-[22px] mt-1">Отзывы клиентов</h2>
-                    </div>
-                    @if ($reviews->total() > 1)
-                        <nav class="seg" aria-label="Сортировка отзывов">
-                            <a href="{{ route('banks.show', $bank) }}#reviews" class="{{ request('reviews') !== 'helpful' ? 'is-active' : 'muted' }}">Новые</a>
-                            <a href="{{ route('banks.show', [$bank, 'reviews' => 'helpful']) }}#reviews" class="{{ request('reviews') === 'helpful' ? 'is-active' : 'muted' }}">Полезные</a>
-                        </nav>
-                    @endif
-                </div>
-                @if ($people)
-                    <div class="grid sm:grid-cols-[auto_minmax(0,1fr)] gap-6 items-center mt-5 plate p-5">
-                        <div class="text-center sm:pr-6 sm:border-r border-[var(--line)]">
-                            <p class="num-card">{{ score_format($people['avg']) }}</p>
-                            <div class="mt-2">@include('partials.stars', ['score' => $people['avg']])</div>
-                            <p class="text-xs muted mt-1">{{ $people['count'] }} {{ plural($people['count'], 'оценка', 'оценки', 'оценок') }}</p>
-                        </div>
-                        <div class="space-y-1.5">
-                            @foreach ($people['dist'] as $n => $c)
-                                <div class="dist-row"><span class="muted">{{ $n }}★</span><div class="meter"><i style="width: {{ $people['count'] ? round($c / $people['count'] * 100) : 0 }}%"></i></div><span class="text-right muted">{{ $c }}</span></div>
-                            @endforeach
-                        </div>
-                    </div>
-                    <p class="text-xs faint mt-2">В рейтинг идёт взвешенная оценка {{ score_format($people['score'], 2) }}: пока отзывов мало, она тянется к средней по рынку.</p>
-                @endif
-                <div class="mt-2">
-                    @forelse ($reviews as $r)
-                        @include('reviews._item', ['r' => $r])
-                    @empty
-                        <div class="text-center py-10">
-                            <span class="icon-tile mx-auto">@include('partials.icon', ['i' => 'star'])</span>
-                            <p class="font-semibold mt-3">Отзывов пока нет</p>
-                            <p class="text-sm muted mt-1">Расскажите о своём опыте — это поможет другим выбрать банк.</p>
-                        </div>
-                    @endforelse
-                </div>
-                @if ($reviews->hasPages())<div class="pt-4 border-t border-[var(--line)]">{{ $reviews->links() }}</div>@endif
-            </section>
+            {{-- Отзывы (A90 · общая лента: о банке и его продуктах) --}}
+            @include('reviews._section', ['kicker' => '<b>04</b> / Народный рейтинг'])
         </div>
 
         {{-- Правая колонка --}}
@@ -251,7 +211,7 @@
                 @if ($bank->financials_at)<p class="text-xs faint mt-3">Финансы — на {{ $bank->financials_at->translatedFormat('j F Y') }}, источник {{ $bank->country?->regulatorName() ?? 'регулятор' }}.</p>@endif
             </section>
 
-            @include('reviews._form', ['bank' => $bank, 'mine' => $mine, 'products' => $products])
+            @include('reviews._form', ['target' => $bank, 'type' => 'bank', 'mine' => $mine, 'options' => $reviewOptions])
             @include('blog._about', ['about' => $bank, 'title' => 'О банке в журнале']) {{-- A37 --}}
         </aside>
     </div>

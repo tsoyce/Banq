@@ -31,6 +31,7 @@ return [
         'people_prior_weight' => 5,
         'people_prior_mean' => 3.5,
         'review_min_length' => 80,
+        'reports_to_hide' => 3, // A90 · столько жалоб читателей возвращают отзыв на модерацию
     ],
     // A30 · Карты: подписи особенностей (cards.features), кошельков (payment_systems.wallets)
     'cards' => [

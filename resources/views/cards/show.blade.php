@@ -102,6 +102,7 @@
                     <span class="chip">{{ $card->kind->label() }}</span>
                     @if ($card->segmentLabel())<span class="chip">{{ $card->segmentLabel() }}</span>@endif
                     @if ($card->format !== 'physical')<span class="chip">{{ \App\Models\Card::FORMATS[$card->format] }}</span>@endif
+                    @include('reviews._badge', ['target' => $card]){{-- A90 --}}
                 </div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $card->name }}</h1>
                 <p class="muted mt-4 max-w-2xl">{{ $card->description ?: $card->kind->hint().'.' }}</p>
@@ -258,6 +259,8 @@
             @include('blog._about', ['about' => $card, 'title' => 'О карте в журнале']) {{-- A37 --}}
         </aside>
     </div>
+
+    @include('reviews._block', ['target' => $card, 'kicker' => 'народный рейтинг']){{-- A90 --}}
 
     @if ($similar->isNotEmpty())
         <section class="space-y-3" data-reveal>

@@ -31,7 +31,7 @@ class ProfileController extends Controller
             ],
             'dist' => $dist,
             'level' => $user->level($published, $helpful),
-            'reviews' => $user->reviews()->approved()->with(['bank', 'product', 'user'])
+            'reviews' => $user->reviews()->approved()->with(['bank', 'reviewable', 'user'])
                 ->orderByDesc('published_at')->paginate(10, pageName: 'p')->withQueryString(),
         ]);
     }
