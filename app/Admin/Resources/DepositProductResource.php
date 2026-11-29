@@ -127,14 +127,14 @@ class DepositProductResource extends Resource
     {
         $bank = Bank::find($request->query('bank'));
 
-        return ['bank_id' => $bank?->id, 'currencies' => [$bank?->country?->currency ?? country()?->currency ?? 'KZT']];
+        return ['bank_id' => $bank?->id, 'currencies' => [$bank?->country?->currency ?? $this->adminCountry()?->currency ?? 'KZT']];
     }
 
     public function saving(Model $m, array $data, Request $request): void
     {
         $type = $m->type instanceof DepositType ? $m->type : DepositType::from($m->type);
         if (! $m->slug) {
-            $base = Str::slug(Bank::find($m->bank_id)?->slug.'-'.$m->name.'-'.$type->value);
+            $base = slug(Bank::find($m->bank_id)?->slug.'-'.$m->name.'-'.$type->value);
             for ($i = 1, $s = $base; DepositProduct::query()->where('slug', $s)->whereKeyNot($m->id)->exists(); $s = $base.'-'.++$i);
             $m->slug = $s;
         }

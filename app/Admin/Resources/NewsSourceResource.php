@@ -108,7 +108,7 @@ class NewsSourceResource extends Resource
             ['name' => 'country_id', 'label' => 'Страна', 'group' => 'Источник', 'type' => 'select', 'options' => fn () => ['' => 'Все страны'] + $scope->countryQuery()->get()->mapWithKeys(fn ($c) => [$c->id => trim($c->flag.' '.$c->name)])->all(), 'rules' => ['nullable', 'integer', 'exists:countries,id']],
             ['name' => 'bank_id', 'label' => 'Банк', 'group' => 'Источник', 'type' => 'select', 'help' => 'для пресс-центра банка: каждая новость будет связана с ним',
                 'options' => fn () => ['' => '—'] + $scope->apply(Bank::query()->orderBy('name'), 'country_id')->get()->mapWithKeys(fn ($b) => [$b->id => $b->displayName()])->all(), 'rules' => ['nullable', 'integer', 'exists:banks,id']],
-            ['name' => 'language', 'label' => 'Язык', 'group' => 'Источник', 'placeholder' => 'ru', 'rules' => ['nullable', 'string', 'max:8']],
+            ['name' => 'language', 'label' => 'Язык', 'group' => 'Источник', 'placeholder' => 'ru', 'suggest' => \App\Support\Reference\CountryCatalog::LANGUAGES, 'rules' => ['nullable', 'string', 'max:8']],
 
             ['name' => 'is_active', 'label' => 'Собирать', 'group' => 'Сбор', 'type' => 'bool', 'default' => true],
             ['name' => 'auto_publish', 'label' => 'Публиковать без проверки', 'group' => 'Сбор', 'type' => 'bool', 'default' => false, 'help' => 'только для доверенных: регулятор, сам банк'],
@@ -129,6 +129,12 @@ class NewsSourceResource extends Resource
             ['name' => 'terms_note', 'label' => 'Условия использования материалов', 'group' => 'Права', 'type' => 'textarea', 'span' => 2,
                 'help' => 'что разрешает сайт (ссылка на правила, «с активной ссылкой» и т.п.) — для себя и модераторов', 'rules' => ['nullable', 'string', 'max:3000']],
         ];
+    }
+
+    /** A190 · Новый источник — для страны из плашки админки. */
+    public function defaults(Request $request): array
+    {
+        return ['country_id' => app(\App\Support\AdminScope::class)->selected()?->id];
     }
 
     /** A184 · По адресу сайта находит ленту RSS, её название, язык и чей это сайт (банк, регулятор). */

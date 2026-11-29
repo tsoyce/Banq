@@ -123,7 +123,7 @@ class ServicePackageResource extends Resource
     {
         $m->sort ??= 500;
         if (! $m->slug) {
-            $base = Str::slug(Bank::find($m->bank_id)?->slug.'-paket-'.$m->name);
+            $base = slug(Bank::find($m->bank_id)?->slug.'-paket-'.$m->name);
             for ($i = 1, $s = $base; ServicePackage::query()->where('slug', $s)->whereKeyNot($m->id)->exists(); $s = $base.'-'.++$i);
             $m->slug = $s;
         }

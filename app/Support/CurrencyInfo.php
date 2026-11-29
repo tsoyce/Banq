@@ -30,6 +30,12 @@ class CurrencyInfo
         'SEK' => 'kr', 'NOK' => 'kr', 'DKK' => 'kr', 'CAD' => 'C$', 'AUD' => 'A$', 'HKD' => 'HK$', 'SGD' => 'S$', 'TJS' => 'SM', 'MDL' => 'L', 'TMT' => 'm',
     ];
 
+    /** A189 · Все известные валюты: код → название (подсказки в формах админки). */
+    public static function all(): array
+    {
+        return self::NAMES;
+    }
+
     public static function name(string $code, ?string $fallback = null): string
     {
         $code = strtoupper($code);

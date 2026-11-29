@@ -552,6 +552,23 @@ Alpine.data('lookupFill', (url, inputId, id = null) => ({
     },
 }));
 
+// A188 · Предпросмотр адреса: пока поле «Адрес» пустое, подсказка в нём показывает, каким он станет из названия.
+Alpine.data('slugPreview', (sources = [], map = {}) => ({
+    preview: '',
+    init() {
+        const form = this.$el.closest('form');
+        const els = sources.map((n) => form?.querySelector(`[name="${CSS.escape(n)}"]`)).filter(Boolean);
+        const update = () => {
+            const text = (els.map((e) => e.value.trim()).find(Boolean) || '').toLowerCase();
+            const slug = [...text].map((c) => (c in map ? map[c] : c)).join('')
+                .normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            this.preview = slug ? `будет: ${slug}` : '';
+        };
+        els.forEach((e) => e.addEventListener('input', update));
+        update();
+    },
+}));
+
 // A40 · Конвертер в карточке курсов: rates — курс за 1 единицу в нацвалюте
 Alpine.data('fxConvert', (rates = {}, symbol = '₸') => ({
     rates, symbol, amount: 100, code: Object.keys(rates)[0] || 'USD', reverse: false,

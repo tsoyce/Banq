@@ -126,3 +126,14 @@ if (! function_exists('currency_symbol')) {
         return ['USD' => '$', 'EUR' => '€', 'RUB' => '₽', 'CNY' => '¥', 'KZT' => '₸', 'GBP' => '£'][strtoupper($code)] ?? strtoupper($code);
     }
 }
+
+if (! function_exists('slug')) {
+    /**
+     * A187 · Адрес из названия по русской транслитерации: «Халық Банк» → halyq-bank, «Щит» → schit
+     * (Str::slug по умолчанию пишет х → x, ж → z, щ → shh). Для всех новых адресов в админке, импорте и обмене данными.
+     */
+    function slug(?string $text, string $separator = '-'): string
+    {
+        return \Illuminate\Support\Str::slug((string) $text, $separator, 'ru');
+    }
+}

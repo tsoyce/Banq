@@ -97,10 +97,10 @@ class BankEntity extends Entity
             throw new RowError('для нового банка нужен name');
         }
         if (! $existing && empty($row['code'])) {
-            $row['code'] = Str::limit(Str::upper(Str::slug($row['short_name'] ?? $row['name'], '')), 32, '');
+            $row['code'] = Str::limit(Str::upper(slug($row['short_name'] ?? $row['name'], '')), 32, '');
         }
         if (! $existing && empty($row['slug'])) {
-            $row['slug'] = self::uniqueSlug(Str::slug($row['short_name'] ?? $row['name']), $country->code);
+            $row['slug'] = self::uniqueSlug(slug($row['short_name'] ?? $row['name']), $country->code);
         }
 
         return ['country_id' => $country->id] + $row;

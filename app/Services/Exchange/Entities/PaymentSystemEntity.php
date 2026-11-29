@@ -80,7 +80,7 @@ class PaymentSystemEntity extends Entity
     {
         if (! $existing) {
             $row['name'] ?? throw new RowError('для новой системы нужен name');
-            $row['code'] ??= Str::upper(Str::slug($row['name'], ''));
+            $row['code'] ??= Str::upper(slug($row['name'], ''));
         }
 
         return $row;
