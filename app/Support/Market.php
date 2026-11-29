@@ -16,27 +16,38 @@ class Market
 {
     private ?Collection $rates = null;
 
+    private ?Collection $all = null;
+
     // A21 · срез — по текущей стране витрины
     public function __construct(private CurrentCountry $country) {}
 
-    /** Действующие ставки активных продуктов, по убыванию. */
+    /**
+     * Действующие ставки активных продуктов, по убыванию.
+     * A205 · только обычные вклады: образовательные, жилстройсбережения, ПДС и др. в «лучшую ставку рынка», бегущую строку и рейтинг не попадают.
+     */
     public function rates(): Collection
     {
-        if ($this->rates !== null) {
-            return $this->rates;
+        return $this->rates ??= $this->allRates()->filter(fn ($r) => ! $r->product->kindEnum()->isSpecial())->values();
+    }
+
+    /** A205 · Действующие ставки всех видов вкладов (для счётчиков: сколько вкладов у банка). */
+    public function allRates(): Collection
+    {
+        if ($this->all !== null) {
+            return $this->all;
         }
         if (! Installation::isInstalled()) {
-            return $this->rates = collect();
+            return $this->all = collect();
         }
 
         try {
-            return $this->rates = DepositRate::query()->current()
+            return $this->all = DepositRate::query()->current()
                 ->with('product.bank.country')
                 ->whereHas('product', fn ($q) => $q->active()->whereHas('bank', fn ($b) => $b->inCountry($this->country->id())))
                 ->orderByDesc('rate')
                 ->get();
         } catch (Throwable) {
-            return $this->rates = collect();
+            return $this->all = collect();
         }
     }
 

@@ -65,6 +65,12 @@ class BankCompare extends CompareType
         $bn = fn ($v, Bank $b) => $v === null ? '—' : number_format((float) $v, 1, ',', "\u{202F}").' млрд '.$sign($b);
 
         return [
+            // A206 · тип организации и что в ней можно сделать
+            ['group' => 'Организация'],
+            ['label' => 'Тип', 'value' => fn (Bank $b) => $b->kindEnum()->label().($b->is_state ? ', гос.' : '')],
+            ...array_map(fn (\App\Enums\BankFeature $f) => ['label' => $f->label(), 'value' => fn (Bank $b) => $b->hasFeature($f) ? '✓' : '—', 'num' => fn (Bank $b) => $b->hasFeature($f) ? 1 : 0, 'dir' => 'max'],
+                \App\Enums\BankFeature::cases()),
+
             ['group' => 'Рейтинги'],
             ['label' => RatingKind::Objective->label(), 'value' => fn (Bank $b) => score_format($score($b, RatingKind::Objective)), 'num' => fn (Bank $b) => $score($b, RatingKind::Objective), 'dir' => 'max', 'big' => true],
             ['label' => RatingKind::People->label(), 'value' => fn (Bank $b) => score_format($score($b, RatingKind::People)), 'num' => fn (Bank $b) => $score($b, RatingKind::People), 'dir' => 'max', 'big' => true],

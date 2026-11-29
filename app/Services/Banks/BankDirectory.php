@@ -19,11 +19,13 @@ class BankDirectory
     /** @return Collection<int, array{best: ?DepositRate, offers: int, types: list<DepositType>}> по bank_id */
     public function stats(): Collection
     {
-        return $this->market->rates()
+        // A205 · вклады и типы — все виды, лучшая ставка — по обычным вкладам (у Отбасы — по жилстройсбережениям, раз других нет)
+        return $this->market->allRates()
             ->filter(fn ($r) => $r->product->bank?->status === 'active')
             ->groupBy(fn ($r) => $r->product->bank_id)
             ->map(fn (Collection $rates) => [
-                'best' => $rates->filter(fn ($r) => $r->currency === ($r->product->bank->country?->currency ?? 'KZT'))->sortByDesc(fn ($r) => (float) $r->rate)->first(),
+                'best' => ($rates->reject(fn ($r) => $r->product->kindEnum()->isSpecial())->whenEmpty(fn () => $rates))
+                    ->filter(fn ($r) => $r->currency === ($r->product->bank->country?->currency ?? 'KZT'))->sortByDesc(fn ($r) => (float) $r->rate)->first(),
                 'offers' => $rates->pluck('deposit_product_id')->unique()->count(),
                 'types' => $rates->pluck('product.type')->unique(fn ($t) => $t->value)->sortBy(fn ($t) => $t->value)->values()->all(),
             ]);

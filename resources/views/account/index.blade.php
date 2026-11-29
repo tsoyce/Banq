@@ -7,6 +7,7 @@
         ['done' => (bool) $user->avatar, 'label' => 'Добавить фото', 'href' => route('account.settings').'#profile'],
         ['done' => (bool) ($user->city || $user->country_code), 'label' => 'Указать город и страну', 'href' => route('account.settings').'#profile'],
         ['done' => (bool) $user->bio, 'label' => 'Пара слов о себе', 'href' => route('account.settings').'#profile'],
+        ['done' => (bool) ($user->family_name || $user->birthdate), 'label' => 'Личные данные — и кому их показывать', 'href' => route('account.settings').'#personal'], // A213
         ['done' => $stats['published'] + $stats['pending'] > 0, 'label' => 'Первый отзыв о банке', 'href' => route('account.reviews')],
         ['done' => $stats['favorites'] > 0, 'label' => 'Сохранить вклад в избранное', 'href' => route('deposits.index')],
     ]);

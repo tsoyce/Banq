@@ -178,7 +178,7 @@
                                         <span class="font-semibold block group-hover:underline underline-offset-4">{{ $n['tier']?->name ?? $n['system']->name }}</span>
                                         <span class="text-xs muted">{{ $n['system']->scopeLabel() }} система@if ($n['tier']) · {{ mb_strtolower($n['tier']->segmentLabel()) }} уровень@endif</span>
                                     </span>
-                                    @if ($n['tier'])<span class="level-dots ml-auto">@for ($l = 1; $l <= 6; $l++)<i @class(['on' => $l <= $n['tier']->level])></i>@endfor</span>@endif
+                                    
                                 </a>
                                 @if ($n['tier']?->privileges)
                                     <ul class="grid gap-2">

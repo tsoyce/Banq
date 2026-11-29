@@ -50,12 +50,37 @@
             <input type="search" name="q" value="{{ $q }}" placeholder="{{ $scores->take(3)->map(fn ($x) => $x->bank->displayName())->implode(', ') ?: 'Название банка' }}…" class="input !pl-11">
         </label>
         <input type="hidden" name="sort" value="{{ $sort }}">
+        @if ($kind)<input type="hidden" name="kind" value="{{ $kind->value }}">@endif
+        @foreach ($can as $c)<input type="hidden" name="can[]" value="{{ $c }}">@endforeach
         <nav class="seg max-w-full max-sm:grid max-sm:grid-cols-2" aria-label="Сортировка">{{-- A36: на телефоне 2×2 вместо обрезанной ленты --}}
             @foreach (\App\Http\Controllers\BankController::SORTS as $key => $label)
-                <a href="{{ route('banks.index', array_filter(['sort' => $key, 'q' => $q])) }}" class="{{ $sort === $key ? 'is-active' : 'muted' }}">{{ $label }}</a>
+                <a href="{{ route('banks.index', array_filter(['sort' => $key, 'q' => $q, 'kind' => $kind?->value, 'can' => $can])) }}" class="{{ $sort === $key ? 'is-active' : 'muted' }}">{{ $label }}</a>
             @endforeach
         </nav>
     </form>
+
+    {{-- A207 · тип организации (если в стране есть не только универсальные банки) и «что можно сделать» --}}
+    @php
+        $bq = fn (array $o) => route('banks.index', array_filter(array_merge(['sort' => $sort === 'objective' ? null : $sort, 'q' => $q ?: null, 'kind' => $kind?->value, 'can' => $can], $o)));
+        $toggle = fn (string $f) => in_array($f, $can, true) ? array_values(array_diff($can, [$f])) : [...$can, $f];
+    @endphp
+    <div class="space-y-2.5" data-reveal>
+        @if ($kindCounts->count() > 1)
+            <x-hscroll label="Тип организации" class="hscroll-end">
+                <a href="{{ $bq(['kind' => null]) }}" class="pill whitespace-nowrap {{ $kind ? '' : 'is-active' }}">Все <span class="count">{{ $kindCounts->sum() }}</span></a>
+                @foreach (\App\Enums\BankKind::cases() as $k)
+                    @continue(! ($kindCounts[$k->value] ?? 0))
+                    <a href="{{ $bq(['kind' => $k->value]) }}" title="{{ $k->hint() }}" class="pill whitespace-nowrap {{ $kind === $k ? 'is-active' : '' }}">{{ $k->label() }} <span class="count">{{ $kindCounts[$k->value] }}</span></a>
+                @endforeach
+            </x-hscroll>
+        @endif
+        <x-hscroll label="Что можно сделать" class="hscroll-end">
+            <span class="text-sm muted whitespace-nowrap self-center pr-1">Можно:</span>
+            @foreach (\App\Enums\BankFeature::cases() as $f)
+                <a href="{{ $bq(['can' => $toggle($f->value)]) }}" class="pill !py-1.5 !text-sm whitespace-nowrap {{ in_array($f->value, $can, true) ? 'is-active' : '' }}">@include('partials.icon', ['i' => $f->icon(), 'c' => 'w-3.5 h-3.5']) {{ $f->label() }}</a>
+            @endforeach
+        </x-hscroll>
+    </div>
 
     {{-- Карточки банков --}}
     <section class="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4 lg:gap-6">
@@ -75,6 +100,7 @@
                     @if ($rank && $sort !== 'name')<span class="kicker tabular whitespace-nowrap" title="Место в объективном рейтинге"><b>#{{ $rank }}</b></span>@endif
                 </div>
                 <div class="flex flex-wrap gap-1.5">
+                    @if (! $b->isRegular() || $b->is_state)<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)]" title="{{ $b->kindEnum()->hint() }}">{{ $b->isRegular() ? 'госбанк' : $b->kindEnum()->label() }}</span>@endif{{-- A207 --}}
                     @if ($b->deposit_insured)<span class="chip">@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 text-[var(--ok)]']) {{ country()?->guaranteeName() ?? 'гарантия' }}</span>@endif
                     @foreach ($st['types'] as $t)<span class="chip">{{ mb_strtolower($t->label()) }}</span>@endforeach
                 </div>
@@ -104,7 +130,7 @@
         @empty
             <div class="card p-10 text-center sm:col-span-2 2xl:col-span-3">
                 <p class="font-semibold text-lg">Ничего не нашлось</p>
-                <p class="muted mt-1">Попробуйте код банка (BCC, FFIN) или его короткое имя. <a href="{{ route('banks.index') }}" class="underline">Сбросить поиск</a></p>
+                <p class="muted mt-1">Попробуйте код банка (BCC, FFIN) или его короткое имя. <a href="{{ route('banks.index') }}" class="underline">Сбросить поиск и фильтры</a></p>
             </div>
         @endforelse
     </section>

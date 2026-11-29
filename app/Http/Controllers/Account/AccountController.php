@@ -86,7 +86,7 @@ class AccountController extends Controller
     public function settings(Request $request): View
     {
         return view('account.settings', $this->shell($request->user()) + [
-            'countries' => Countries::LIST,
+            'countries' => Countries::all(),
             'notify' => User::NOTIFY,
         ]);
     }

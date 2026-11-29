@@ -83,6 +83,12 @@
                         ['Ставка', fn ($col) => rate_format($col['rate']?->rate), fn ($col) => $col['rate'] && (float) $col['rate']->rate === (float) $bestRate],
                         ['ГЭСВ', fn ($col) => rate_format($col['rate']?->effective_rate), fn ($col) => $col['rate']?->effective_rate !== null && (float) $col['rate']->effective_rate === (float) $bestEffective],
                         ['Тип', fn ($col) => $col['product']->type->label(), null],
+                        // A206 · вид вклада, господдержка, проценты, досрочное изъятие
+                        ['Вид', fn ($col) => $col['product']->kindEnum()->label(), null],
+                        ['Господдержка', fn ($col) => $col['product']->state_support ?: '—', fn ($col) => (bool) $col['product']->state_support],
+                        ['Проценты', fn ($col) => \Illuminate\Support\Str::ucfirst($col['product']->interestLabel() ?? 'не указано'), null],
+                        ['Капитализация', fn ($col) => match ($col['product']->capitalized()) { true => '✓', false => 'выплата', null => '—' }, fn ($col) => $col['product']->capitalized() === true],
+                        ['Досрочное изъятие', fn ($col) => \Illuminate\Support\Str::ucfirst($col['product']->earlyLabel() ?? 'не указано'), fn ($col) => in_array($col['product']->early_withdrawal, \App\Support\DepositTerms::NO_PENALTY, true)],
                         ['Пополнение', fn ($col) => $col['product']->can_replenish ? '✓' : '—', fn ($col) => $col['product']->can_replenish],
                         ['Частичное снятие', fn ($col) => $col['product']->can_withdraw ? '✓' : '—', fn ($col) => $col['product']->can_withdraw],
                         ['Открытие онлайн', fn ($col) => $col['product']->online_opening ? '✓' : '—', fn ($col) => $col['product']->online_opening],
@@ -91,7 +97,7 @@
                         // A21 · гарантия — по системе страны банка
                         ['Гарантия вклада', function ($col) {
                             $c = $col['product']->bank->country;
-                            $limit = $col['product']->bank->deposit_insured ? $c?->guaranteeLimit($col['product']->type->value, $col['rate']?->currency) : null;
+                            $limit = $col['product']->bank->deposit_insured && $col['product']->insured !== false ? $c?->guaranteeLimit($col['product']->type->value, $col['rate']?->currency) : null;
 
                             return $limit ? ($c->guaranteeName() ? $c->guaranteeName().', ' : '').'до '.number_format($limit / 1e6, 0, ',', ' ').' млн '.$c->symbol() : 'нет';
                         }, null],

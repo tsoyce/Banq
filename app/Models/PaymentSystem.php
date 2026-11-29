@@ -33,7 +33,7 @@ class PaymentSystem extends Model
 
     public function tiers(): HasMany
     {
-        return $this->hasMany(CardTier::class)->orderBy('level')->orderBy('sort');
+        return $this->hasMany(CardTier::class)->orderBy('sort')->orderBy('level'); // A220: sort — порядок линейки (физлица, затем бизнес)
     }
 
     public function cards(): BelongsToMany

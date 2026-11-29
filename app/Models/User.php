@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\Countries;
+use App\Support\Profile\OidcClaims;
+use App\Support\Profile\ProfileFields;
 use App\Support\Username;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,8 +16,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'username', 'email', 'password', 'role', 'avatar', 'city', 'country_code', 'bio', 'is_public', 'notify'])]
-#[Hidden(['password', 'remember_token'])]
+#[Fillable(['name', 'username', 'email', 'password', 'role', 'avatar', 'city', 'country_code', 'bio', 'is_public', 'notify',
+    // A208 · личные данные (имена — claims OIDC) и кто их видит
+    'given_name', 'family_name', 'middle_name', 'birthdate', 'gender', 'phone_number', 'website', 'locale', 'zoneinfo', 'privacy'])]
+#[Hidden(['password', 'remember_token', 'phone_number', 'birthdate', 'claim_sources'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -52,6 +56,12 @@ class User extends Authenticatable
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    /** A209 · Внешние учётные записи (вход через TSOY ID и др.). */
+    public function identities(): HasMany
+    {
+        return $this->hasMany(UserIdentity::class);
     }
 
     /** A28 · Избранное (вклады и банки). */
@@ -119,9 +129,26 @@ class User extends Authenticatable
         return Countries::name($this->country_code);
     }
 
-    public function location(): ?string
+    /** Город и страна; $any — без учёта приватности (A210: на чужих глазах — только если «Город и страна» открыты всем). */
+    public function location(bool $any = false): ?string
     {
+        if (! $any && ProfileFields::visibility($this, 'location') !== ProfileFields::PUBLIC) {
+            return null;
+        }
+
         return collect([$this->city, $this->countryName()])->filter()->join(', ') ?: null;
+    }
+
+    /** A208 · «Анна Ким» из given_name + family_name, иначе отображаемое имя. */
+    public function fullName(): string
+    {
+        return collect([$this->given_name, $this->middle_name, $this->family_name])->filter()->join(' ') ?: $this->name;
+    }
+
+    /** A211 · Поле пришло от провайдера входа (TSOY ID) — в кабинете только для чтения. */
+    public function fromProvider(string $column): ?string
+    {
+        return OidcClaims::source($this, $column);
     }
 
     public function profileUrl(): ?string
@@ -161,6 +188,11 @@ class User extends Authenticatable
             'is_public' => 'boolean',
             'notify' => 'array',
             'admin_countries' => 'array', // A46 · страны сотрудника (null — все)
+            'birthdate' => 'date', // A208
+            'phone_verified_at' => 'datetime',
+            'privacy' => 'array',
+            'claim_sources' => 'array', // A211 · {колонка: провайдер}
+            'claims_synced_at' => 'datetime',
         ];
     }
 }

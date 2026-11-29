@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Countries;
+use App\Support\Profile\ProfileFields;
 use App\Support\Username;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class SettingsController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:60'],
             'username' => ['required', 'string', 'min:3', 'max:40', 'regex:'.Username::PATTERN, Rule::notIn(Username::RESERVED), Rule::unique('users', 'username')->ignore($user->id)],
             'city' => ['nullable', 'string', 'max:80'],
-            'country_code' => ['nullable', Rule::in(array_keys(Countries::LIST))],
+            'country_code' => ['nullable', Rule::in(array_keys(Countries::all()))],
             'bio' => ['nullable', 'string', 'max:280'],
             'is_public' => ['boolean'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=64,min_height=64,max_width=4000,max_height=4000'],
@@ -40,6 +41,16 @@ class SettingsController extends Controller
         ]);
 
         $data['is_public'] = $request->boolean('is_public');
+        // A213 · кто видит город и страну — в той же форме, остальная видимость не меняется
+        $request->validate(['privacy.location' => ['nullable', Rule::in(array_keys(ProfileFields::LEVELS))]]);
+        if ($request->filled('privacy.location')) {
+            $data['privacy'] = ['location' => $request->input('privacy.location')] + ($user->privacy ?? []);
+        }
+        foreach (['city', 'country_code'] as $column) {
+            if ($user->fromProvider($column)) {
+                unset($data[$column]); // A211 · пришло от провайдера входа
+            }
+        }
 
         if ($request->hasFile('avatar')) {
             $this->removeAvatar($user);
@@ -55,6 +66,49 @@ class SettingsController extends Controller
         $user->update($data);
 
         return back()->with('status', 'Профиль сохранён');
+    }
+
+    /**
+     * A213 · Личные данные (ФИО, дата рождения, пол, телефон, сайт) и кто их видит.
+     * Поля, пришедшие от провайдера входа (users.claim_sources), здесь не меняются — только видимость.
+     */
+    public function personal(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $request->merge(['phone_raw' => $request->input('phone_number'), 'phone_number' => ProfileFields::normalizePhone($request->input('phone_number'))]);
+        $privacy = collect(ProfileFields::PRIVACY)->mapWithKeys(fn ($_, $key) => ['privacy.'.$key => ['nullable', Rule::in(array_keys(ProfileFields::levels($key)))]])->all();
+        $data = $request->validateWithBag('personal', [
+            'given_name' => ['nullable', 'string', 'max:60'],
+            'family_name' => ['nullable', 'string', 'max:60'],
+            'middle_name' => ['nullable', 'string', 'max:60'],
+            'birthdate' => ['nullable', 'date_format:Y-m-d', 'before:today', 'after:1900-01-01'],
+            'gender' => ['nullable', Rule::in(array_keys(ProfileFields::GENDERS))],
+            'phone_raw' => ['nullable', 'string', 'max:32'],
+            'phone_number' => [Rule::requiredIf(filled($request->input('phone_raw'))), 'nullable', 'string'],
+            'website' => ['nullable', 'url:http,https', 'max:191'],
+            ...$privacy,
+        ], [
+            'birthdate.before' => 'Дата рождения — в прошлом.',
+            'birthdate.after' => 'Проверьте год рождения.',
+            'phone_number.required' => 'Телефон — в международном виде, с «+» и кодом страны: +7 701 123 45 67.',
+            'website.url' => 'Адрес сайта — с https://',
+        ]);
+        unset($data['phone_raw']);
+
+        $data['privacy'] = collect(ProfileFields::PRIVACY)->map(fn ($_, $key) => $data['privacy'][$key] ?? ProfileFields::visibility($user, $key))->all();
+        if (($data['phone_number'] ?? null) !== $user->phone_number) {
+            $user->phone_verified_at = null; // новый номер не подтверждён
+        }
+        // Данные от провайдера входа правятся у провайдера
+        foreach (array_keys($data) as $column) {
+            if ($user->fromProvider($column)) {
+                unset($data[$column]);
+            }
+        }
+
+        $user->update($data);
+
+        return redirect(route('account.settings').'#personal')->with('status', 'Личные данные сохранены');
     }
 
     public function destroyAvatar(Request $request): RedirectResponse

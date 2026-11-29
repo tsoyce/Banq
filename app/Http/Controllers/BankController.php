@@ -38,6 +38,15 @@ class BankController extends Controller
                 Bank::normalize($q),
             )));
 
+        // A207 · тип организации и возможности: ?kind=housing, ?can[]=cards&can[]=salary
+        $all = $this->board->all();
+        $kindCounts = $all->countBy(fn (BankScore $s) => $s->bank->kindEnum()->value);
+        $kind = \App\Enums\BankKind::tryFrom((string) $request->query('kind'));
+        $can = \App\Enums\BankFeature::list((array) $request->query('can', []));
+        $scores = $scores
+            ->when($kind, fn ($c) => $c->filter(fn (BankScore $s) => $s->bank->kindEnum() === $kind))
+            ->when($can, fn ($c) => $c->filter(fn (BankScore $s) => collect($can)->every(fn ($f) => $s->bank->hasFeature($f))));
+
         $scores = match ($sort) {
             'name' => $scores->sortBy(fn (BankScore $s) => mb_strtolower($s->bank->displayName())),
             'rate' => $scores->sortByDesc(fn (BankScore $s) => (float) ($stats[$s->bank->id]['best']?->rate ?? 0)),
@@ -53,6 +62,9 @@ class BankController extends Controller
             'leader' => $this->board->top(RatingKind::Objective, 1)->first(),
             'total' => $this->board->all()->count(),
             'kdifCount' => $this->board->all()->filter(fn (BankScore $s) => $s->bank->deposit_insured)->count(),
+            'kind' => $kind,
+            'can' => array_map(fn ($f) => $f->value, $can),
+            'kindCounts' => $kindCounts,
         ]);
     }
 

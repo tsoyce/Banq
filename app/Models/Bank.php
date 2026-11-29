@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\BankFeature;
+use App\Enums\BankKind;
 use App\Support\CurrentCountry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +19,7 @@ class Bank extends Model
     protected $casts = [
         'deposit_insured' => 'boolean', 'founded_year' => 'integer', 'aliases' => 'array',
         'assets_bn' => 'decimal:1', 'capital_bn' => 'decimal:1', 'financials_at' => 'date', // A18
+        'kind' => BankKind::class, 'is_state' => 'boolean', 'features' => 'array', // A200
     ];
 
     protected static function booted(): void
@@ -26,6 +29,11 @@ class Bank extends Model
             $bank->slug ??= slug($bank->short_name ?: $bank->name);
             // A21 · банк без страны попадает в страну по умолчанию (первая из списка)
             $bank->country_id ??= Country::query()->orderBy('sort')->value('id');
+            // A200 · новый банк без указанных возможностей получает типичные для своего типа
+            $bank->kind ??= BankKind::Universal;
+            if (! $bank->exists && $bank->features === null) {
+                $bank->features = $bank->kind->typicalFeatures();
+            }
         });
     }
 
@@ -86,6 +94,29 @@ class Bank extends Model
     public function scopeActive(Builder $q): Builder
     {
         return $q->where('status', 'active');
+    }
+
+    /** A200 · Тип организации (не null даже для записей до миграции). */
+    public function kindEnum(): BankKind
+    {
+        return $this->kind instanceof BankKind ? $this->kind : (BankKind::tryFrom((string) $this->kind) ?? BankKind::Universal);
+    }
+
+    /** A200 · Возможности банка списком enum. */
+    public function featureList(): array
+    {
+        return BankFeature::list($this->features);
+    }
+
+    public function hasFeature(BankFeature|string $f): bool
+    {
+        return in_array($f instanceof BankFeature ? $f->value : $f, (array) $this->features, true);
+    }
+
+    /** A200 · Обычный банк: универсальный или цифровой (не жилищный оператор, не институт развития). */
+    public function isRegular(): bool
+    {
+        return in_array($this->kindEnum(), [BankKind::Universal, BankKind::Digital], true);
     }
 
     public function displayName(): string
