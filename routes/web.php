@@ -17,6 +17,7 @@ use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PaymentSystemController;
 use App\Http\Controllers\Install\InstallController;
@@ -205,6 +206,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/flags', [Admin\FlagController::class, 'store'])->middleware('throttle:30,1')->name('flags.store');
     Route::delete('/flags/{code}', [Admin\FlagController::class, 'destroy'])->where('code', '[a-z0-9-]+')->name('flags.destroy');
 
+    // A110 · Версии и журнал изменений
+    Route::get('/changelog', Admin\ChangelogController::class)->name('changelog');
+
     // A24 · Глобальный поиск по админке
     Route::get('/search', Admin\SearchController::class)->name('search');
 
@@ -219,6 +223,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
     });
 });
+
+// A110 · Что нового: версии сайта и изменения
+Route::get('/changelog', ChangelogController::class)->name('changelog');
 
 // A51 · Своя реклама: учёт показов и «Скрыть», переход по объявлению. A50 · ads.txt
 Route::post('/ads/e', [AdController::class, 'event'])->middleware('throttle:120,1')->name('ads.event');

@@ -14,6 +14,18 @@ jobs:
     name: PHP 8.3
     steps:
       - uses: actions/checkout@v4
+      # A110 · Каждый PR — новая версия сайта: нужен файл changelog/<номер PR>.md (что нового простыми словами).
+      # Метка no-changelog — для PR, которые не меняют сайт (Dependabot пропускается сам).
+      - name: Запись в журнале изменений
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -f "changelog/$PR.md" ]; then
+            echo "::error file=changelog/$PR.md::Добавь changelog/$PR.md — что нового для посетителей (формат: docs/CHANGELOG.md)"
+            exit 1
+          fi
+          echo "changelog/$PR.md на месте"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'

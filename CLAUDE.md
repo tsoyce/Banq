@@ -10,3 +10,4 @@
 6. После правок фронтенда — `npm run build` и коммит `public/build` (на сервере нет Node).
 7. Тесты: `php artisan test`. Импорт Excel проверяется на `tests/fixtures/deposits-matrix.xlsx`.
 8. Боевой сервер: BrainyCP, `/home/tsoy/sites/banqofbank`. Деплой — автоматически после слияния в `main` и зелёных тестов (A35, `docs/DEPLOY.md`); руками — `bash deploy.sh` на сервере.
+9. Каждый PR добавляет `changelog/<номер PR>.md` — что нового для посетителей простыми словами (формат — `docs/CHANGELOG.md`). Без файла проверка Tests не пройдёт. Номер PR = версия сайта `v0.<номер>`.

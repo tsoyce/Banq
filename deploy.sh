@@ -59,4 +59,12 @@ else
     echo "→ сайт ещё не установлен: открой его в браузере, запустится мастер установки"
 fi
 
+# A110 · Что стоит на сервере: коммит и время выкладки — для «Админка → Сайт → Версии»
+sha="$(git rev-parse HEAD 2>/dev/null || true)"
+if [ -n "$sha" ]; then
+    mkdir -p storage/app
+    printf '{"sha":"%s","deployed_at":"%s"}\n' "$sha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > storage/app/release.json
+    echo "→ версия: коммит ${sha:0:7}"
+fi
+
 echo "✓ готово"
