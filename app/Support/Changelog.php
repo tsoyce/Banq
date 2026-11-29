@@ -184,7 +184,8 @@ class Changelog
         }
 
         $number = (int) $m[1];
-        $version = (string) ($meta['version'] ?? '0.'.$number);
+        // version берём текстом: YAML превратил бы «1.0» в число 1
+        $version = isset($meta['version']) && preg_match('/^version:\s*["\']?([0-9A-Za-z.\-]+)/m', $fm[1], $vm) ? $vm[1] : '0.'.$number;
 
         // заголовки разделов → значки; ссылки наружу — в новой вкладке
         $html = Str::markdown($body, ['html_input' => 'escape', 'allow_unsafe_links' => false]);
