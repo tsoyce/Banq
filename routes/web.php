@@ -223,6 +223,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::delete('/flags/{code}', [Admin\FlagController::class, 'destroy'])->where('code', '[a-z0-9-]+')->name('flags.destroy');
 
     // A101 · Новости рынка: собрать источник сейчас, проверить без записи, модерация, «в журнал»
+    Route::post('/news-sources/run-all', [Admin\NewsController::class, 'runAll'])->middleware('throttle:6,1')->name('news.run-all'); // A106
     Route::post('/news-sources/{source}/run', [Admin\NewsController::class, 'run'])->middleware('throttle:20,1')->name('news.run');
     Route::post('/news-sources/{source}/preview', [Admin\NewsController::class, 'preview'])->middleware('throttle:20,1')->name('news.preview');
     Route::post('/news/{item}/moderate', [Admin\NewsController::class, 'moderate'])->name('news.moderate');

@@ -8,7 +8,7 @@
 
 ```
 app/
-├─ Admin/ Navigation (A70 карта админки: группы меню, крошки, ⌘K, быстрые действия), Resource (A24 описание ресурса: колонки, поля, фильтры, массовые действия; A70 applySearch), ResourceRegistry,
+├─ Admin/ Navigation (A70 карта админки: группы меню, крошки, ⌘K, быстрые действия), Resource (A24 описание ресурса: колонки, поля, фильтры, массовые действия; A70 applySearch; A106 headerActions — кнопки в шапке списка), ResourceRegistry,
 │         Resources/{Country,Bank,DepositProduct,DepositRate,User}Resource   A24
 │         Resources/{Card,ServicePackage,PaymentSystem,CardTier}Resource   A32 (раздел меню «Карты»)
 │         Resources/LoanResource   A83 (Каталог → Кредиты)
@@ -374,7 +374,7 @@ HTTP запрос
 | GET | `/news/go/{item}` | news.go | все; только опубликованные, счётчик переходов, редирект на оригинал; throttle 120/мин |
 | GET | `/bot` | bot | все (A100): страница о сборщике BanqBot (ссылка в User-Agent) |
 | CRUD | `/admin/news`, `/admin/news-sources`, `/admin/harvest-sources` | admin.resource.* | admin, editor (A101, A104) |
-| POST | `/admin/news-sources/{source}/run`, `/preview` · `/admin/news/{item}/moderate`, `/draft` | admin.news.* | admin, editor; страна сотрудника (A101) |
+| POST | `/admin/news-sources/run-all` (A106, все источники сразу, итог по каждому) · `/admin/news-sources/{source}/run`, `/preview` · `/admin/news/{item}/moderate`, `/draft` | admin.news.* | admin, editor; страна сотрудника (A101) |
 | GET/POST | `/admin/harvest`, `/admin/harvest/{id}`, `/{id}/apply`, `/{id}/reject`, `/sources/{source}/run`, `/upload` | admin.harvest.* | admin, editor; страна сотрудника (A104) |
 | GET | `/admin` | admin.dashboard | admin, editor |
 | GET/PUT | `/admin/settings` | admin.settings.* | admin, editor |
