@@ -139,7 +139,7 @@ resources/
 ├─ css/app.css ...................... A13 дизайн-система v2 «Bento» (токены, карточки, пилюли, темы)
 ├─ js/app.js ........................ A04 Alpine: тема, x-count, калькулятор, reveal
 ├─ js/sheet.js ...................... A39 табличный редактор: класс Grid (виртуальная отрисовка, выделение, правка, буфер TSV, отмена) + Alpine.data('sheet')
-├─ css/blog.css ..................... A37 журнал: лента, обложки, статья (.prose-banq), реакции, комментарии, вставки .embed, редактор .ed-*
+├─ css/blog.css ..................... A37 журнал: лента, обложки, статья (.prose-banq), реакции, комментарии, вставки .embed, редактор .ed-*; A177 шапка .jpulse («Свежее»), темы .jtags
 ├─ js/blog.js ....................... A37 loadMore, share, $store.post (реакции), readProgress, tocSpy
 ├─ js/lightbox.js ................... A52 лайтбокс картинок [data-lightbox] (стрелки, свайпы, Esc, увеличение, миниатюры) + стрелки/точки слайдера галереи; отдельный чанк
 ├─ js/editor.js ..................... A37 редактор Tiptap (грузится отдельным чанком только на странице [data-post-editor]); A52 узлы gallery (вид, порядок, подписи, «+ Картинки», несколько файлов → галерея) и figureImage (картинка с подписью)
@@ -254,6 +254,7 @@ HTTP запрос
 Админка (A24, A32): /admin/{countries|banks|deposits|rates|users|cards|packages|payment-systems|card-tiers} ──► ResourceController ──► ResourceRegistry ──► Resource
 
 Журнал (A37): /blog ──► BlogController ──► Post::feed() (published + forCountry) ──► blog/index, _grid (подгрузка X-Partial)
+  A177: навигация — только разделы (_sections); рубрики WP не выводятся (адреса работают), теги в шапке; fresh/week — «пульс» шапки
   A132 /blog/{slug} ──► BlogController::entry ──► PostSection::findCached (раздел: лента раздела, рубрики ?c=, у market_news — NewsItem::feed) | публикация ──► show
   Уровни: раздел (post_sections) → рубрика (post_categories, section_id — раздел по умолчанию) → теги; меню — Navigation::item('news')['children'] (A134)
   /blog/{slug} ──► PostRenderer ──► HtmlSanitizer-чистый body + embeds (BankDirectory, DepositCatalog::bestRate, Card, ServicePackage)

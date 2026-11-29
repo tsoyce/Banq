@@ -52,6 +52,27 @@
     .jsec-chip .jtab-icon { width: 2.1rem; height: 2.1rem; }
     .jsec-chip-n { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--c); }
     .jsec-heads a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    /* A177 · «Пульс» шапки: свежие заголовки по кругу (без сдвига вёрстки — все строки в одной ячейке сетки) */
+    .jpulse { display: flex; align-items: center; gap: 0.75rem; min-width: 0; max-width: 40rem; padding: 0.4rem 0.4rem 0.4rem 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--card-2) 80%, transparent); border: 1px solid var(--border); }
+    .jpulse-tag { flex: none; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; background: var(--grad); }
+    .jpulse-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.6s ease-in-out infinite; }
+    .jpulse-list { display: grid; flex: 1; min-width: 0; }
+    .jpulse-list > li { grid-area: 1 / 1; min-width: 0; opacity: 0; transform: translateY(0.6rem); pointer-events: none; transition: opacity 0.35s, transform 0.45s var(--ease-out); }
+    .jpulse-list > li.is-on { opacity: 1; transform: none; pointer-events: auto; }
+    .jpulse-link { display: flex; align-items: baseline; gap: 0.6rem; min-width: 0; font-weight: 600; font-size: 0.92rem; }
+    .jpulse-link:hover span { text-decoration: underline; text-underline-offset: 3px; }
+    .jpulse-time { flex: none; font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+    .jpulse-next { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; color: var(--muted); transition: background 0.2s, color 0.2s; }
+    .jpulse-next:hover { background: var(--card); color: var(--text); }
+    @media (prefers-reduced-motion: reduce) { .jpulse-list > li { transition: none; transform: none; } .jpulse-dot { animation: none; } }
+    /* A177 · Темы (теги) под поиском */
+    .jtags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .jtag { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.32rem 0.7rem; border-radius: 999px; font-size: 0.82rem; font-weight: 500; background: var(--card-2); color: var(--text); transition: background 0.2s, color 0.2s; }
+    .jtag span { opacity: 0.45; font-size: 0.75rem; }
+    .jtag:hover { background: color-mix(in oklab, var(--card-2) 80%, var(--brand-1) 20%); }
+    .jtag.is-active { background: var(--ink); color: var(--ink-text); }
+    .jtag.is-more { background: transparent; color: var(--text); font-weight: 600; border: 1px dashed color-mix(in oklab, var(--text) 25%, transparent); }
+    .jtag.is-more:hover { color: var(--text); border-color: var(--text); }
     .blog-search { display: flex; align-items: center; gap: 0.75rem; padding: 0.3rem 0.35rem 0.3rem 1rem; border-radius: 999px; background: var(--card-2); transition: box-shadow 0.2s; }
     .blog-search:focus-within { box-shadow: 0 0 0 2px var(--text); }
     .blog-search input::-webkit-search-cancel-button { filter: grayscale(1); }

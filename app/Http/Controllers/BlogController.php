@@ -104,7 +104,11 @@ class BlogController extends Controller
             'popular' => Post::query()->published()->forCountry()->when($section, fn ($w) => $w->where('section_id', $section->id))
                 ->where('published_at', '>=', now()->subDays($section ? 3650 : 60))->orderByDesc('views')->limit(5)->get(),
             'tags' => Tag::query()->whereHas('posts', $inSection)
-                ->withCount(['posts' => $inSection])->orderByDesc('posts_count')->limit(18)->get(),
+                ->withCount(['posts' => $inSection])->orderByDesc('posts_count')->orderBy('name')->limit(60)->get(),
+            // A177 · «пульс» шапки: последние заголовки и прирост за неделю (в разделе — по разделу)
+            'fresh' => Post::query()->feed()->when($section, fn ($w) => $w->where('section_id', $section->id))->limit(6)->get(),
+            'week' => Post::query()->published()->forCountry()->when($section, fn ($w) => $w->where('section_id', $section->id))
+                ->where('published_at', '>=', now()->subDays(7))->count(),
             'total' => Post::query()->published()->forCountry()->count(),
         ]);
     }

@@ -41,12 +41,12 @@
                 @include('blog._width'){{-- A59 --}}
                 <nav class="text-sm muted flex items-center gap-2 flex-wrap"><a href="{{ route('blog.index') }}" class="hover:text-[var(--text)]">Журнал</a>
                     @if ($post->section?->is_active)<span class="faint">/</span><a href="{{ $post->section->url() }}" class="hover:text-[var(--text)]">{{ $post->section->name }}</a>@endif{{-- A133 --}}
-                    @if ($post->category)<span class="faint">/</span><a href="{{ $post->section?->is_active ? $post->section->url().'?c='.$post->category->slug : route('blog.category', $post->category) }}" class="hover:text-[var(--text)]">{{ $post->category->name }}</a>@endif
+                    @if ($post->category && ! $post->section?->is_active)<span class="faint">/</span><a href="{{ route('blog.category', $post->category) }}" class="hover:text-[var(--text)]">{{ $post->category->name }}</a>@endif{{-- A177 · рубрика WP — только без раздела --}}
                 </nav>
                 <div class="flex items-center gap-2 flex-wrap mt-6">
                     @if ($post->section?->is_active)<a href="{{ $post->section->url() }}" class="chip !py-0.5 !text-[0.72rem] font-semibold" style="color: {{ $post->section->colorOrDefault() }}">@include('partials.icon', ['i' => $post->section->icon ?: 'news', 'c' => 'w-3.5 h-3.5']) {{ $post->section->name }}</a>@endif
-                    @include('blog._category', ['post' => $post])
-                    @if ($post->kind !== 'article' && $post->kind !== $post->section?->kind && mb_substr($post->kindLabel(), 0, 4) !== mb_substr($post->category?->name ?? '', 0, 4))<span class="chip !py-0.5 !text-[0.72rem]">{{ $post->kindLabel() }}</span>@endif
+                    @unless ($post->section?->is_active)@include('blog._category', ['post' => $post])@endunless
+                    @if ($post->kind !== 'article' && $post->kind !== $post->section?->kind && mb_substr($post->kindLabel(), 0, 4) !== mb_substr(($post->section?->is_active ? $post->section->name : $post->category?->name) ?? '', 0, 4))<span class="chip !py-0.5 !text-[0.72rem]">{{ $post->kindLabel() }}</span>@endif
                     @if ($post->country)<span class="chip !py-0.5 !text-[0.72rem]">{!! $post->country->flagImg() !!} {{ $post->country->name }}</span>@endif
                 </div>
                 <h1 class="post-title font-display font-bold">{{ $post->title }}</h1>
