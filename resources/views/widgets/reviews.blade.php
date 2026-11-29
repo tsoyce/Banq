@@ -19,7 +19,6 @@
     @else
         <div class="plate p-5 text-sm text-center">
             <p class="font-semibold">Отзывов пока нет</p>
-            <p class="muted mt-1">Расскажите о своём банке, вкладе или карте — ваш отзыв может стать первым.</p>
             <a href="{{ route('banks.index') }}" class="btn btn-ghost mt-3 !py-2">Выбрать банк</a>
         </div>
     @endif

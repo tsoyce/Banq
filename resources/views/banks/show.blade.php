@@ -107,7 +107,7 @@
         @forelse ($offers as $i => $o)
             @include('deposits._offer', ['o' => $o, 'first' => $i === 0 && $offers->count() > 1, 'i' => $i])
         @empty
-            <div class="card p-8 text-center"><p class="font-semibold">Вкладов пока нет</p><p class="text-sm muted mt-1">Ставки появятся после загрузки данных банка.</p></div>
+            <div class="card p-8 text-center"><p class="font-semibold">Вкладов пока нет</p></div>
         @endforelse
     </section>
 

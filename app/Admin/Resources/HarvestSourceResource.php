@@ -43,7 +43,7 @@ class HarvestSourceResource extends Resource
 
     public function description(): ?string
     {
-        return 'Откуда собираются карты, пакеты, вклады и ставки. Каждый сбор попадает в «Сбор данных» и пишется в каталог только после проверки.';
+        return 'Собранное пишется в каталог только после проверки в «Сборе данных».';
     }
 
     public function query(): Builder

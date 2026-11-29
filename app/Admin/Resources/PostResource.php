@@ -52,7 +52,7 @@ class PostResource extends Resource
 
     public function description(): ?string
     {
-        return 'Статьи, новости, обзоры и гайды. Будущая дата публикации — материал выйдет сам в это время.';
+        return 'С будущей датой материал выйдет сам.';
     }
 
     public function formView(): string

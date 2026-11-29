@@ -15,7 +15,6 @@
             <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Карты</span></nav>
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Карты @if ($filters->audience){{ $filters->audience->forWhom() }} @endif<span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
-                <p class="muted mt-3">{{ $filters->audience === \App\Enums\CardAudience::Business ? 'Корпоративные и бизнес-карты для юрлиц и ИП: обслуживание, кэшбэк, лимиты и уровень карты.' : 'Дебетовые, кредитные и виртуальные: кэшбэк, стоимость, льготный период и уровень карты.' }} «Оценка Banq» считается из данных — относительно лучших карт рынка.</p>
                 {{-- A54 · физлица / бизнес — первая развилка каталога, вид карты — вторая --}}
                 <nav class="aud-tabs mt-5" aria-label="Для кого">
                     @foreach (\App\Enums\CardAudience::cases() as $a)
@@ -39,7 +38,7 @@
             @include('partials.catalog-soon', [
                 'class' => 'col-span-2 md:col-span-1',
                 'title' => 'Карты банков скоро будут здесь',
-                'text' => 'Собираем дебетовые и кредитные карты: условия, тарифы и честную оценку по данным.',
+                'text' => 'Дебетовые и кредитные карты с условиями и тарифами.',
                 'items' => [['star', 'Кэшбэк', 'по категориям и на всё'], ['wallet', 'Обслуживание', 'сколько стоит в год'], ['clock', 'Льготный период', 'и ставка по кредитке'], ['globe', 'Уровни карт', 'Gold, Platinum, Infinite']],
                 'links' => [['Платёжные системы', route('payment-systems.index'), 'globe'], ['Вклады', route('deposits.index'), 'piggy']],
             ])

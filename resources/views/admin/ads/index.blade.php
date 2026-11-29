@@ -11,7 +11,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="font-display font-bold text-3xl">Реклама</h1>
-        <p class="muted mt-1 max-w-2xl">Свои рекламные места без посредников. Показ засчитывается, когда объявление видно наполовину хотя бы секунду; сотрудники и боты не считаются.</p>
+        <p class="muted mt-1 max-w-2xl">Показ засчитывается, когда объявление видно наполовину хотя бы секунду; сотрудники и боты не считаются.</p>
     </div>
     <div class="flex gap-2">
         <a href="{{ route('admin.resource.create', 'ad-campaigns') }}" class="btn btn-primary">@include('partials.icon', ['i' => 'plus', 'c' => 'w-4 h-4']) Кампания</a>
@@ -44,7 +44,7 @@
                 <span class="text-sm tabular text-right">{{ $fmt($c->impressions) }}<span class="block text-xs faint">{{ $c->clicks }} · {{ $ctr($c->impressions, $c->clicks) }}</span></span>
             </a>
         @empty
-            <p class="muted text-sm">Кампаний пока нет. Создайте кампанию, добавьте в неё объявление — и оно появится в подходящих местах.</p>
+            <p class="muted text-sm">Кампаний пока нет.</p>
         @endforelse
     </section>
 
@@ -65,7 +65,7 @@
     <h2 class="sm:col-span-2 font-display font-bold text-lg">Как показывать</h2>
     <label class="switch sm:col-span-2"><span>Реклама на сайте включена<span class="block text-xs muted font-normal">Выключите — пропадут и свои объявления, и коды сетей в местах</span></span>
         <input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" class="sr-only" @checked(settings('ads.enabled', true))><i></i></label>
-    <label class="field"><span>Мест с рекламой на странице, не больше</span><input name="max_per_page" type="number" min="0" max="6" class="input" value="{{ old('max_per_page', settings('ads.max_per_page', 3)) }}"><span class="faint text-xs">2–3 — заметно, но не раздражает</span></label>
+    <label class="field"><span>Мест с рекламой на странице, не больше</span><input name="max_per_page" type="number" min="0" max="6" class="input" value="{{ old('max_per_page', settings('ads.max_per_page', 3)) }}"></label>
     <label class="field"><span>Карточка в ленте журнала — после публикации №</span><input name="feed_position" type="number" min="0" max="30" class="input" value="{{ old('feed_position', settings('ads.feed_position', 6)) }}"><span class="faint text-xs">0 — не показывать в ленте</span></label>
     <label class="field"><span>Метка</span><input name="label" class="input" value="{{ old('label', settings('ads.label', 'Реклама')) }}" maxlength="40"></label>
     <label class="switch self-end py-2"><span>Не показывать рекламу сотрудникам</span>

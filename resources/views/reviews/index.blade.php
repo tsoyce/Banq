@@ -16,7 +16,7 @@
     <header class="px-1 pt-1 space-y-3" data-reveal>
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><a href="{{ route('ratings') }}" class="hover:text-[var(--text)]">Рейтинги</a><span class="faint">/</span><span>Отзывы</span></nav>
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Отзывы <span class="text-grad">клиентов</span></h1>
-        <p class="muted max-w-2xl">{{ $total }} {{ plural($total, 'отзыв', 'отзыва', 'отзывов') }} о банках и их продуктах{{ country() ? ' '.country()->locative() : '' }}. Каждый проверен модератором и входит в народный рейтинг.</p>
+        <p class="muted max-w-2xl">{{ $total }} {{ plural($total, 'отзыв', 'отзыва', 'отзывов') }} о банках и их продуктах{{ country() ? ' '.country()->locative() : '' }}. Все проверены модератором.</p>
     </header>
 
     <div class="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
@@ -44,7 +44,6 @@
                     <div class="text-center py-14">
                         <span class="icon-tile mx-auto">@include('partials.icon', ['i' => 'quote'])</span>
                         <p class="font-semibold mt-3">{{ $type || $score ? 'Под фильтр ничего не подошло' : 'Отзывов пока нет' }}</p>
-                        <p class="text-sm muted mt-1">Откройте страницу банка или продукта и расскажите о своём опыте.</p>
                         <a href="{{ route('banks.index') }}" class="btn btn-ghost mt-4">Выбрать банк</a>
                     </div>
                 @endforelse

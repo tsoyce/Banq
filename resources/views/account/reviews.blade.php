@@ -21,7 +21,7 @@
             @empty
                 <div class="empty">
                     <span class="icon-tile">@include('partials.icon', ['i' => 'pen'])</span>
-                    <div><p class="font-semibold">{{ $status ? 'Здесь пусто' : 'Отзывов пока нет' }}</p><p class="text-sm muted mt-1">Один отзыв на банк — его можно поправить в любой момент.</p></div>
+                    <div><p class="font-semibold">{{ $status ? 'Здесь пусто' : 'Отзывов пока нет' }}</p></div>
                 </div>
             @endforelse
             @if ($reviews->hasPages())<div class="pt-4">{{ $reviews->links() }}</div>@endif
@@ -45,7 +45,7 @@
             </div>
             <div class="card card-soft p-6 text-sm space-y-2" data-reveal style="--d:.1s">
                 <p class="font-semibold flex items-center gap-2">@include('partials.icon', ['i' => 'info', 'c' => 'w-4 h-4']) Как работает модерация</p>
-                <p class="muted">Отзыв появится на сайте и в народном рейтинге после проверки модератором. Правка отправляет отзыв на модерацию снова. Письмо о решении — если включено в <a href="{{ route('account.settings') }}#notify" class="underline">настройках</a>.</p>
+                <p class="muted">Отзыв публикуется после проверки модератором, правка — тоже. Письмо о решении — если включено в <a href="{{ route('account.settings') }}#notify" class="underline">настройках</a>.</p>
             </div>
         </aside>
     </section>

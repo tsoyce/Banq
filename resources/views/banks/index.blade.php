@@ -11,7 +11,6 @@
     <header class="px-1 pt-1 space-y-3" data-reveal>
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Банки</span></nav>
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Банки <span class="text-grad">{{ country()?->genitive() }}</span></h1>
-        <p class="muted max-w-2xl">Ставки, три рейтинга и отзывы клиентов — на одной странице. Отметьте до&nbsp;четырёх банков и&nbsp;сравните их рядом.</p>
     </header>
 
     {{-- Бенто: лидер (чернила) + цифры справочника --}}
@@ -110,6 +109,6 @@
         @endforelse
     </section>
 
-    <p class="text-xs faint px-1">@if (country()?->regulatorName())Справочник сверяется с реестром {{ country()->regulatorName() }}.@endif Ставки — действующие, из базы портала. Методика рейтингов — <a href="{{ route('ratings') }}#method" class="underline">на странице рейтингов</a>.</p>
+    <p class="text-xs faint px-1">@if (country()?->regulatorName())Справочник сверяется с реестром {{ country()->regulatorName() }}.@endif <a href="{{ route('ratings') }}#method" class="underline">Методика рейтингов</a></p>
 </div>
 @endsection

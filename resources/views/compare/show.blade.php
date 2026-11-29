@@ -16,7 +16,6 @@
         <div class="flex flex-wrap items-end justify-between gap-6">
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Сравнение <span class="text-grad">{{ $type->genitive() }}</span></h1>
-                <p class="muted mt-2">До {{ $limit }} рядом. Лучшее значение в каждой строке выделено.</p>
             </div>
             @if ($items->count() > 1)
                 <div class="plate p-2 flex flex-wrap items-center gap-2 text-[15px]">

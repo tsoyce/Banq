@@ -6,7 +6,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="font-display font-bold text-3xl">Виджеты</h1>
-        <p class="muted mt-1 max-w-2xl">Из чего собраны меню и главная: порядок, состав и настройки блоков. Перетаскивайте строки, включайте и выключайте, добавляйте новые из каталога справа.</p>
+        <p class="muted mt-1 max-w-2xl">Перетаскивайте строки, включайте и выключайте, добавляйте из каталога справа.</p>
     </div>
     <a href="{{ url('/') }}" target="_blank" class="btn btn-ghost">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4']) Открыть сайт</a>
 </div>

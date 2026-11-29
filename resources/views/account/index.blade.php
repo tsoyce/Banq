@@ -44,7 +44,7 @@
             @empty
                 <div class="empty">
                     <span class="icon-tile">@include('partials.icon', ['i' => 'pen'])</span>
-                    <div><p class="font-semibold">Вы ещё не писали отзывов</p><p class="text-sm muted mt-1">Оцените свой банк — оценка войдёт в народный рейтинг после модерации.</p></div>
+                    <div><p class="font-semibold">Вы ещё не писали отзывов</p></div>
                     <a href="{{ route('banks.index') }}" class="btn btn-primary">Выбрать банк</a>
                 </div>
             @endforelse
@@ -80,7 +80,7 @@
                     <span class="font-bold tabular text-lg">{{ rate_format($o->rate->rate) }}</span>
                 </a>
             @empty
-                <p class="text-sm muted py-4">Нажмите @include('partials.icon', ['i' => 'heart', 'c' => 'w-4 h-4 inline -mt-0.5']) у вклада в каталоге — он появится здесь вместе с текущей ставкой.</p>
+                <p class="text-sm muted py-4">Нажмите @include('partials.icon', ['i' => 'heart', 'c' => 'w-4 h-4 inline -mt-0.5']) у вклада в каталоге.</p>
                 <a href="{{ route('deposits.index') }}" class="btn btn-primary">В каталог вкладов</a>
             @endforelse
         </div>
@@ -98,7 +98,7 @@
                     @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4 muted'])
                 </a>
             @empty
-                <p class="text-sm muted py-4">На странице сравнения нажмите «Сохранить» — подборка останется здесь.</p>
+                <p class="text-sm muted py-4">На странице сравнения нажмите «Сохранить».</p>
                 <a href="{{ route('compare.index') }}" class="btn btn-ghost">К сравнению</a>
             @endforelse
         </div>

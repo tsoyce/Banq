@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="font-display font-bold text-3xl">Бегущая строка</h1>
-        <p class="muted mt-1">Чёрная лента над шапкой сайта. Выберите типы контента — они пойдут друг за другом в этом порядке.</p>
+        <p class="muted mt-1">Типы идут друг за другом в этом порядке.</p>
     </div>
 </div>
 

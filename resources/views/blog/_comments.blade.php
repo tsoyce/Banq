@@ -22,7 +22,7 @@
             </form>
         @else
             <div class="plate p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-                <p class="text-sm"><b>Войдите, чтобы комментировать</b><span class="muted block">и ставить реакции — это бесплатно и займёт минуту.</span></p>
+                <p class="text-sm"><b>Войдите, чтобы комментировать и ставить реакции</b></p>
                 <div class="flex gap-2 shrink-0">
                     <a href="{{ route('login', ['to' => $post->url().'#comments']) }}" class="btn btn-primary !py-2">Войти</a>
                     <a href="{{ route('register') }}" class="btn btn-ghost !py-2">Регистрация</a>
@@ -38,6 +38,6 @@
             @foreach ($comments as $c)@include('blog._comment', ['c' => $c])@endforeach
         </ul>
     @elseif ($post->allow_comments)
-        <p class="text-sm muted mt-5 text-center">Пока тихо. Ваш комментарий может стать первым.</p>
+        <p class="text-sm muted mt-5 text-center">Комментариев пока нет.</p>
     @endif
 </section>

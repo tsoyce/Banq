@@ -41,7 +41,7 @@ class NewsSourceResource extends Resource
 
     public function description(): ?string
     {
-        return 'Откуда собираются «Новости рынка»: RSS/Atom/JSON Feed или страница новостей. На сайте — только заголовок, короткий анонс и ссылка на оригинал. robots.txt соблюдается.';
+        return 'RSS/Atom/JSON Feed или страница новостей. На сайт идут заголовок, анонс и ссылка; robots.txt соблюдается.';
     }
 
     public function query(): Builder
