@@ -27,13 +27,13 @@
     {{-- ===== Кто это ===== --}}
     <section class="grid grid-cols-6 gap-4 lg:gap-6">
         <div class="card author-hero col-span-6 lg:col-span-4 p-6 lg:p-9 flex flex-col gap-6" data-reveal>
-            <img src="{{ asset('images/brand/ta-500.png') }}" alt="" class="author-mono" aria-hidden="true">
+            <img src="{{ asset('images/brand/ta.svg') }}" alt="" class="author-mono" aria-hidden="true">{{-- A67: вектор вместо PNG --}}
             <div class="flex flex-col sm:flex-row sm:items-center gap-5 relative">
                 <span class="author-ava">
                     @if ($user->avatarUrl())
                         <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}">
                     @else
-                        <img src="{{ asset('images/brand/ta-500.png') }}" alt="{{ $user->name }}" class="is-mono">
+                        <img src="{{ asset('images/brand/ta.svg') }}" alt="{{ $user->name }}" class="is-mono">
                     @endif
                 </span>
                 <div class="min-w-0 flex-1">
@@ -127,7 +127,7 @@
                         @foreach ($popular as $i => $p)
                             <li class="flex gap-3">
                                 <span class="font-display font-bold text-xl text-grad tabular w-6 shrink-0">{{ $i + 1 }}</span>
-                                <a href="{{ $p->url() }}" class="text-[14.5px] leading-snug font-semibold hover:underline">{{ $p->title }}<span class="block text-xs muted font-normal mt-0.5">{{ number_format($p->views, 0, ',', ' ') }} {{ plural($p->views, 'просмотр', 'просмотра', 'просмотров') }}</span></a>
+                                <a href="{{ $p->url() }}" class="text-[14.5px] leading-snug font-semibold hover:underline">{{ $p->title }}<span class="block text-xs muted font-normal mt-0.5">@if ($p->publicViews()){{ number_format($p->publicViews(), 0, ',', ' ') }} {{ plural($p->publicViews(), 'просмотр', 'просмотра', 'просмотров') }}@else{{ $p->category?->name ?? $p->kindLabel() }}@if ($p->published_at) · {{ $p->published_at->translatedFormat('j F Y') }}@endif @endif</span>{{-- A66: мало просмотров — рубрика и дата вместо «1 просмотр» --}}</a>
                             </li>
                         @endforeach
                     </ol>
