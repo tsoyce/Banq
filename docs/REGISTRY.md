@@ -174,7 +174,7 @@ public/uploads/flags/ ............... A46 свои флаги из админк�
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
 app/Support/Reference/CountryCatalog.php ...... A180 справочник стран для автозаполнения (~50: падежи, валюта, пояс, тел. код, регулятор, ЦБ, гарантирование вкладов)
 app/Support/Reference/PaymentSystemCatalog.php  A181 справочник платёжных систем для автозаполнения (сидер A30 + Discover, RuPay, Troy, Elo, ArCa, ПРОСТІР, Корти Миллӣ); уровни — из CardTierLadders
-app/Support/Reference/CardTierLadders.php  A220 полные линейки уровней всех систем (физлица и бизнес по порядку → level), словарь привилегий, значки и источники Visa/Mastercard; PaymentSystemSeeder::syncTiers() + миграция 2026_11_29_020000 доводят базу без дублей
+app/Support/Reference/CardTierLadders.php  A220 (A223: картинки Visa Infinite — public/images/tiers/) полные линейки уровней всех систем (физлица и бизнес по порядку → level), словарь привилегий, значки и источники Visa/Mastercard; PaymentSystemSeeder::syncTiers() + миграция 2026_11_29_020000 доводят базу без дублей
 app/Services/Autofill/SiteProfile.php ......... A182 главная сайта → название, описание, язык, цвет, значок, телефоны, ленты RSS
 app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, из Wikidata (по названию), по БИН (KZ, stat.gov.kz); логотипы → public/uploads/banks
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
