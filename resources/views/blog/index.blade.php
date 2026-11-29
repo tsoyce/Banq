@@ -1,15 +1,16 @@
-{{-- A37 · Лента блога: шапка-журнал с крупными цифрами, рубрики лентой, главный материал, сетка карточек
+{{-- A37 · Лента блога: шапка-журнал с крупными цифрами, главный материал, сетка карточек
      («Показать ещё» без перезагрузки), справа — популярное, теги, RSS.
      A133 · Разделы (Новости, Обзоры, Аналитика…) — вкладками под шапкой; страница раздела /blog/{slug} — та же лента
-     в цвете раздела, рубрики раздела вторым уровнем (?c=), у «Новостей» — новости рынка справа. --}}
+     в цвете раздела, у «Новостей» — новости рынка справа.
+     A177 · Одна ось навигации — разделы; рубрики WP открываются по старым адресам, но в интерфейсе не выводятся;
+     теги — в шапке под поиском. --}}
 @php
     $section ??= null;
     $sections ??= collect();
     $market ??= collect();
     $heading = $section ? ($category ? $section->name.' · '.$category->name : $section->name) : ($category?->name ?? ($tag ? '#'.$tag->name : 'Журнал'));
-    $sub = $section ? ($section->tagline ?: $section->description ?: 'Материалы раздела «'.$section->name.'».') : ($category?->description ?? ($tag ? 'Публикации с тегом «'.$tag->name.'»' : 'Новости, обзоры банков и карт, аналитика, гайды и колонка автора — без воды.'));
+    $sub = $section ? ($section->tagline ?: $section->description ?: 'Материалы раздела «'.$section->name.'».') : ($category?->description ?? ($tag ? 'Публикации с тегом «'.$tag->name.'»' : 'Новости, обзоры банков и карт, аналитика и гайды.'));
     $here = $section ? $section->url() : ($category ? route('blog.category', $category) : ($tag ? route('blog.tag', $tag) : route('blog.index')));
-    $rubricUrl = fn ($c) => $section ? $section->url().'?c='.$c->slug : route('blog.category', $c);
     $count = $section ? ($category || $q !== '' ? $posts->total() + ($featured ? 1 : 0) : $sectionTotal) : ($category ? $categories->firstWhere('id', $category->id)?->posts_count ?? $posts->total() : ($tag ? $posts->total() : $total));
 @endphp
 @extends('layouts.app', ['title' => $section ? $heading.' · Журнал' : ($category ? $category->name.' · Журнал' : ($tag ? '#'.$tag->name.' · Журнал' : 'Журнал: новости, обзоры и аналитика банков')), 'description' => $section?->description ?: $sub])
@@ -18,62 +19,75 @@
     <link rel="alternate" type="application/rss+xml" title="{{ settings('site.name') }} — журнал" href="{{ route('blog.rss') }}">
 @endpush
 
+@php($fresh = $fresh->reject(fn ($p) => $p->id === $featured?->id)->values()->take(5))
 @section('content')
 <div class="grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_320px] gap-5">
     <div class="space-y-5 min-w-0">
 
-        {{-- Шапка --}}
-        <section class="card p-7 md:p-9 overflow-hidden relative blog-hero" data-reveal @if ($section) data-section="{{ $section->slug }}" style="--c: {{ $section->colorOrDefault() }}" @endif>
+        {{-- Шапка. A177 · без пояснительного текста: заголовок, «пульс» (свежие заголовки по кругу, прирост за неделю),
+             поиск и темы-теги под ним — единственное место тегов на странице. --}}
+        <section class="card p-6 md:p-8 overflow-hidden relative blog-hero" data-reveal @if ($section) data-section="{{ $section->slug }}" style="--c: {{ $section->colorOrDefault() }}" @endif>
             <div class="blog-hero-orb" aria-hidden="true"></div>
-            <nav class="text-sm muted flex items-center gap-2 relative"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span>
-                @if ($section)<a href="{{ route('blog.index') }}" class="hover:text-[var(--text)]">Журнал</a><span class="faint">/</span>@if ($category)<a href="{{ $section->url() }}" class="hover:text-[var(--text)]">{{ $section->name }}</a><span class="faint">/</span><span>{{ $category->name }}</span>@else<span>{{ $section->name }}</span>@endif
-                @elseif ($category || $tag)<a href="{{ route('blog.index') }}" class="hover:text-[var(--text)]">Журнал</a><span class="faint">/</span>@if ($category?->section)<a href="{{ $category->section->url() }}" class="hover:text-[var(--text)]">{{ $category->section->name }}</a><span class="faint">/</span>@endif<span>{{ $category?->name ?? '#'.$tag->name }}</span>@else<span>Журнал</span>@endif
+            @if ($section || $category || $tag)
+            <nav class="text-sm muted flex items-center gap-2 relative mb-5"><a href="{{ route('blog.index') }}" class="hover:text-[var(--text)]">Журнал</a><span class="faint">/</span>
+                @if ($section && $category)<a href="{{ $section->url() }}" class="hover:text-[var(--text)]">{{ $section->name }}</a><span class="faint">/</span><span>{{ $category->name }}</span>
+                @elseif ($section)<span>{{ $section->name }}</span>
+                @else<span>{{ $category?->name ?? 'Темы' }}</span>@endif
             </nav>
-            <div class="relative mt-6 flex flex-col md:flex-row md:items-end justify-between gap-6">
+            @endif
+            <div class="relative flex items-end justify-between gap-5">
                 <div class="min-w-0">
-                    <p class="kicker">{{ $section ? '01 / раздел журнала' : ($category ? '01 / рубрика' : ($tag ? '01 / тег' : '01 / журнал '.\Illuminate\Support\Str::lower(settings('site.name')))) }}</p>
-                    <h1 class="font-display font-bold blog-title mt-2 {{ $section ? 'flex items-center gap-4' : '' }}">
+                    <h1 class="font-display font-bold blog-title {{ $section ? 'flex items-center gap-4' : '' }}">
                         @if ($section)<span class="section-mark shrink-0" aria-hidden="true">@include('partials.icon', ['i' => $section->icon ?: 'news', 'c' => 'w-6 h-6'])</span><span>{{ $section->name }}@if ($category)<span class="muted font-semibold"> · {{ $category->name }}</span>@endif</span>
-                        @elseif ($category || $tag){{ $heading }}@else Журнал <span class="text-grad">о&nbsp;деньгах</span>@endif
+                        @elseif ($category || $tag){{ $heading }}@else<span class="text-grad">Журнал</span>@endif
                     </h1>
-                    <p class="muted mt-3 max-w-xl">{{ $sub }}</p>
+                    @if ($section?->tagline)<p class="muted mt-3 max-w-xl">{{ $section->tagline }}</p>@endif
                 </div>
-                <div class="flex items-end gap-6 shrink-0">
-                    <div>
-                        <p class="num-hero text-[4.5rem] sm:text-[5.5rem] tabular"><span x-data x-count="{{ $count }}">{{ $count }}</span></p>
-                        <p class="text-sm muted -mt-1">{{ plural($count, 'публикация', 'публикации', 'публикаций') }}</p>
-                    </div>
+                <div class="shrink-0 text-right">
+                    <p class="num-hero text-[3.25rem] sm:text-[5rem] tabular"><span x-data x-count="{{ $count }}">{{ $count }}</span></p>
+                    <p class="text-sm muted -mt-1">{{ plural($count, 'публикация', 'публикации', 'публикаций') }}</p>
+                    @if ($week && ! $category && ! $tag && $q === '')<p class="text-sm muted"><b class="text-grad tabular">+{{ $week }}</b> за неделю</p>@endif
                 </div>
             </div>
+            @if ($fresh->isNotEmpty() && ! $category && ! $tag)
+                <div class="jpulse relative mt-5" x-data="fxPulse({{ $fresh->count() }}, 5)" @mouseenter="hold(true)" @mouseleave="hold(false)" @focusin="hold(true)" @focusout="hold(false)">
+                    <span class="jpulse-tag"><i class="jpulse-dot" aria-hidden="true"></i>Свежее</span>
+                    <ol class="jpulse-list" aria-live="off">
+                        @foreach ($fresh as $i => $p)
+                            <li :class="{ 'is-on': cur === {{ $i }} }" @class(['is-on' => $i === 0]) :aria-hidden="cur !== {{ $i }}">
+                                <a href="{{ $p->url() }}" :tabindex="cur === {{ $i }} ? 0 : -1" class="jpulse-link"><span class="truncate">{{ $p->title }}</span><time class="jpulse-time tabular max-sm:hidden" datetime="{{ $p->published_at?->toIso8601String() }}">{{ $p->published_at?->isCurrentYear() ? $p->published_at->translatedFormat('j M') : $p->published_at?->translatedFormat('j M Y') }}</time></a>
+                            </li>
+                        @endforeach
+                    </ol>
+                    @if ($fresh->count() > 1)
+                        <button type="button" class="jpulse-next" @click="step(1)" aria-label="Следующий заголовок">@include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</button>
+                    @endif
+                </div>
+            @endif
             {{-- Поиск по журналу --}}
-            <form action="{{ $here }}" method="get" class="relative mt-7 blog-search" role="search">
+            <form action="{{ $here }}" method="get" class="relative mt-6 blog-search" role="search">
                 @include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px] faint'])
-                <input type="search" name="q" value="{{ $q }}" placeholder="{{ $section ? 'Найти в разделе «'.$section->name.'»…' : 'Найти в журнале: ставки, банки, кэшбэк…' }}" aria-label="Поиск по журналу" class="flex-1 min-w-0 bg-transparent outline-none py-3">
+                <input type="search" name="q" value="{{ $q }}" placeholder="{{ $section ? 'Поиск в разделе' : 'Поиск по журналу' }}" aria-label="Поиск по журналу" class="flex-1 min-w-0 bg-transparent outline-none py-3">
                 @if ($section && $category)<input type="hidden" name="c" value="{{ $category->slug }}">@endif
                 @if ($kind)<input type="hidden" name="kind" value="{{ $kind }}">@endif
                 <button class="btn btn-primary !py-2">Найти</button>
             </form>
+            {{-- A177 · Темы: популярные сразу, остальные — по кнопке --}}
+            @php($topTags = 8)
+            @if ($tags->isNotEmpty())
+                <div class="jtags relative mt-4" x-data="{ all: false }">
+                    @foreach ($tags as $n => $t)
+                        <a href="{{ route('blog.tag', $t) }}" class="jtag {{ $tag?->id === $t->id ? 'is-active' : '' }}" @if ($n >= $topTags && $tag?->id !== $t->id) x-show="all" x-cloak @endif>#{{ $t->name }} <span class="tabular">{{ $t->posts_count }}</span></a>
+                    @endforeach
+                    @if ($tags->count() > $topTags)
+                        <button type="button" class="jtag is-more" @click="all = !all" :aria-expanded="all"><span x-show="!all">Все темы · {{ $tags->count() }}</span><span x-show="all" x-cloak>Свернуть</span></button>
+                    @endif
+                </div>
+            @endif
         </section>
 
-        {{-- A133 · Разделы — первый уровень --}}
+        {{-- A133 · Разделы — единственный уровень навигации ленты (A177: рубрики WP из интерфейса убраны) --}}
         @include('blog._sections')
-
-        {{-- Рубрики — второй уровень (в разделе — рубрики его публикаций) --}}
-        @php($rubrics = $categories->filter(fn ($c) => $c->posts_count || $category?->id === $c->id))
-        @if ($rubrics->isNotEmpty() && (! $section || $rubrics->count() > 1 || $category))
-        <x-hscroll label="Рубрики" class="hscroll-end">
-            @if ($section)
-                <a href="{{ $section->url() }}" class="pill {{ ! $category ? 'is-active' : '' }}">Все рубрики <span class="faint tabular {{ ! $category ? '!text-[inherit] opacity-60' : '' }}">{{ $sectionTotal }}</span></a>
-            @else
-                <a href="{{ route('blog.index') }}" class="pill {{ ! $category && ! $tag ? 'is-active' : '' }}">Все <span class="faint tabular {{ ! $category && ! $tag ? '!text-[inherit] opacity-60' : '' }}">{{ $total }}</span></a>
-            @endif
-            @foreach ($rubrics as $c)
-                <a href="{{ $rubricUrl($c) }}" class="pill {{ $category?->id === $c->id ? 'is-active' : '' }}">
-                    <span class="w-2 h-2 rounded-full" style="background: {{ $c->colorOrDefault() }}"></span>{{ $c->name }} <span class="tabular opacity-50">{{ $c->posts_count }}</span>
-                </a>
-            @endforeach
-        </x-hscroll>
-        @endif
 
         @if ($q !== '')
             <p class="text-sm muted px-1">По запросу «<b class="text-[var(--text)]">{{ $q }}</b>» — {{ $posts->total() }} {{ plural($posts->total(), 'публикация', 'публикации', 'публикаций') }} · <a href="{{ url()->current() }}" class="underline underline-offset-4">сбросить</a></p>
@@ -151,7 +165,7 @@
                             <span class="popular-n tabular">{{ str_pad((string) ($n + 1), 2, '0', STR_PAD_LEFT) }}</span>
                             <div class="min-w-0">
                                 <a href="{{ $p->url() }}" class="font-semibold leading-snug hover:underline underline-offset-4 line-clamp-2">{{ $p->title }}</a>
-                                <p class="text-xs muted mt-1 flex items-center gap-1">@if ($p->publicViews())@include('partials.icon', ['i' => 'eye', 'c' => 'w-3.5 h-3.5']){{ number_format($p->publicViews(), 0, ',', ' ') }} · @endif{{ $p->category?->name ?? $p->kindLabel() }} · {{ $p->reading_minutes }} мин</p>
+                                <p class="text-xs muted mt-1 flex items-center gap-1">@if ($p->publicViews())@include('partials.icon', ['i' => 'eye', 'c' => 'w-3.5 h-3.5']){{ number_format($p->publicViews(), 0, ',', ' ') }} · @endif{{ ($p->section?->is_active ? $p->section->name : null) ?? $p->category?->name ?? $p->kindLabel() }} · {{ $p->reading_minutes }} мин</p>
                             </div>
                         </li>
                     @endforeach
@@ -161,22 +175,10 @@
 
         @include('ads.slot', ['slot' => 'sidebar']){{-- A51 --}}
 
-        @if ($tags->isNotEmpty())
-            <section class="card p-6" data-reveal style="--d:.05s">
-                <h2 class="font-display font-bold text-xl mb-4">Темы</h2>
-                <div class="flex flex-wrap gap-2">
-                    @foreach ($tags as $t)
-                        <a href="{{ route('blog.tag', $t) }}" class="btn {{ $tag?->id === $t->id ? 'btn-primary' : 'btn-ghost' }} !py-1.5 !px-3 text-sm !font-medium">#{{ $t->name }} <span class="opacity-50 tabular">{{ $t->posts_count }}</span></a>
-                    @endforeach
-                </div>
-            </section>
-        @endif
-
         <section class="card card-ink p-6 space-y-4 overflow-hidden relative" data-reveal style="--d:.1s">
             <span class="icon-tile !bg-white/10 !text-white">@include('partials.icon', ['i' => 'rss', 'c' => 'w-5 h-5'])</span>
             <div>
                 <h2 class="font-display font-bold text-xl">Читайте в своём ридере</h2>
-                <p class="text-sm opacity-60 mt-1">RSS-лента журнала: новые материалы сразу в Feedly, Inoreader или Telegram-боте.</p>
             </div>
             <div class="flex gap-2" x-data="copyText('{{ route('blog.rss') }}')">
                 <a href="{{ route('blog.rss') }}" class="btn !bg-white !text-black !py-2 text-sm">Открыть RSS</a>
@@ -187,19 +189,6 @@
             </div>
         </section>
 
-        @if ($categories->where('posts_count', '>', 0)->isNotEmpty())
-            <section class="card p-6" data-reveal style="--d:.14s">
-                <h2 class="font-display font-bold text-xl mb-2">Рубрики</h2>
-                @foreach ($categories as $c)
-                    @continue(! $c->posts_count)
-                    <a href="{{ $rubricUrl($c) }}" class="list-row group">
-                        <span class="icon-tile" style="background: color-mix(in oklab, {{ $c->colorOrDefault() }} 14%, transparent); color: {{ $c->colorOrDefault() }}">@include('partials.icon', ['i' => $c->icon ?: 'news', 'c' => 'w-[19px] h-[19px]'])</span>
-                        <span class="min-w-0 flex-1"><span class="font-medium block">{{ $c->name }}</span><span class="text-xs muted block truncate">{{ $c->description }}</span></span>
-                        <span class="tabular text-sm muted">{{ $c->posts_count }}</span>
-                    </a>
-                @endforeach
-            </section>
-        @endif
     </aside>
 </div>
 @endsection

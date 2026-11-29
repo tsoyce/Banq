@@ -77,7 +77,7 @@ class JournalSectionsTest extends TestCase
         $this->assertSame($this->section('opinion')->id, $this->makePost('b', ['category_id' => $cat->id, 'section_id' => $this->section('opinion')->id])->section_id);
     }
 
-    public function test_section_page_lists_only_its_posts_with_rubrics_as_second_level(): void
+    public function test_section_page_lists_only_its_posts_without_rubric_navigation(): void
     {
         $reviews = $this->section('reviews');
         $banki = PostCategory::create(['name' => 'Банки', 'slug' => 'banki', 'section_id' => $reviews->id]);
@@ -87,20 +87,32 @@ class JournalSectionsTest extends TestCase
         $this->makePost('opinion-one', ['title' => 'Колонка про сервис', 'section_id' => $this->section('opinion')->id]);
 
         $this->get('/blog/reviews')->assertOk()
-            ->assertSee('Обзоры')->assertSee('01 / раздел журнала')
+            ->assertSee('Обзоры')
             ->assertSee('Обзор Halyk Persona')->assertSee('Обзор Apple Pay')->assertDontSee('Колонка про сервис')
-            ->assertSee('/blog/reviews?c=banki', false)->assertSee('class="jtab is-active"', false);
+            ->assertDontSee('/blog/reviews?c=banki', false)->assertDontSee('Все рубрики')->assertSee('class="jtab is-active"', false); // A177 · рубрики не выводятся
 
-        // рубрика внутри раздела
-        $this->get('/blog/reviews?c=gadgets')->assertOk()->assertSee('Обзор Apple Pay')->assertSee('Обзоры · Гаджеты')->assertSee('Все рубрики');
+        // старый адрес рубрики внутри раздела продолжает работать
+        $this->get('/blog/reviews?c=gadgets')->assertOk()->assertSee('Обзор Apple Pay')->assertSee('Обзоры · Гаджеты');
 
-        // общая лента — вкладки разделов с числами, публикация — крошки «Журнал / Обзоры / Банки»
+        // общая лента — вкладки разделов с числами, публикация — крошки «Журнал / Обзоры» (A177 · без рубрики)
         $this->get('/blog')->assertOk()->assertSee('Разделы журнала')->assertSee('href="'.url('/blog/opinion').'"', false);
-        $this->get('/blog/review-one')->assertOk()->assertSee('Обзор Halyk Persona')->assertSee('href="'.url('/blog/reviews').'"', false)->assertSee('/blog/reviews?c=banki', false);
+        $this->get('/blog/review-one')->assertOk()->assertSee('Обзор Halyk Persona')->assertSee('href="'.url('/blog/reviews').'"', false)->assertDontSee('/blog/reviews?c=banki', false);
 
         // скрытый раздел — 404 (если нет публикации с таким адресом)
         $reviews->update(['is_active' => false]);
         $this->get('/blog/reviews')->assertNotFound();
+    }
+
+    /** A177 · Шапка ленты: «Свежее» с последними заголовками, темы под поиском, без блоков «Рубрики»/«Темы» в колонке. */
+    public function test_feed_header_has_fresh_headlines_and_tags_without_rubric_lists(): void
+    {
+        $this->makePost('featured-one', ['title' => 'Главный материал', 'is_featured' => true, 'section_id' => $this->section('news')->id]);
+        $post = $this->makePost('fresh-one', ['title' => 'Свежая новость про ставки', 'section_id' => $this->section('news')->id]);
+        $post->tags()->attach(\App\Models\Tag::create(['name' => 'ставки', 'slug' => 'stavki'])->id);
+
+        $this->get('/blog')->assertOk()
+            ->assertSee('jpulse', false)->assertSee('Свежая новость про ставки') // главный материал в «Свежее» не повторяется->assertSee('#ставки')
+            ->assertDontSee('>Рубрики</h2>', false)->assertDontSee('>Темы</h2>', false)->assertDontSee('без воды');
     }
 
     public function test_news_section_shows_market_news(): void
