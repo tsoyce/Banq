@@ -93,7 +93,7 @@ class AdminAutofillTest extends TestCase
         $list = collect($tiers->presetPayload()['items'])->keyBy('key');
         $legend = $list->firstWhere('label', 'Mastercard World Legend');
         $this->assertNotNull($legend);
-        $this->assertFalse($legend['taken']);
+        $this->assertTrue($legend['taken']); // A220: полная линейка Mastercard уже в базе
         $this->assertTrue($list[$visa->id.'/gold']['taken']);
         $this->assertSame((string) $visa->id, (string) $list[$visa->id.'/infinite_privilege']['values']['payment_system_id']);
         $v = Validator::make($this->formData($legend['values']), $tiers->rules(null));

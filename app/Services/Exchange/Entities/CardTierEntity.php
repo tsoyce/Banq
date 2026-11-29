@@ -25,7 +25,7 @@ class CardTierEntity extends Entity
 
     public function description(): string
     {
-        return 'Уровни (продукты) платёжных систем: Visa Gold, Mastercard World Elite… Ключ — payment_system + code. level 1–6 — ступень для сравнения.';
+        return 'Уровни (продукты) платёжных систем: Visa Gold, Mastercard World Elite… Ключ — payment_system + code. level — место в линейке системы (1 — младший; у бизнеса своя линейка).';
     }
 
     public function aliases(): array
@@ -40,7 +40,7 @@ class CardTierEntity extends Entity
             'code' => ['string', 'desc' => 'код уровня латиницей', 'example' => 'infinite', 'rules' => 'max:48', 'aliases' => ['код']],
             'name' => ['string', 'desc' => 'название (обязательно для нового)', 'example' => 'Visa Infinite', 'rules' => 'max:160', 'aliases' => ['название']],
             'slug' => ['string', 'rules' => 'max:120|alpha_dash'],
-            'level' => ['int', 'desc' => '1 — базовый … 6 — топ', 'example' => 5, 'rules' => 'integer|min:1|max:6', 'aliases' => ['ступень']],
+            'level' => ['int', 'desc' => 'место в линейке: 1 — младший', 'example' => 5, 'rules' => 'integer|min:1|max:99', 'aliases' => ['ступень']],
             'segment' => ['enum', 'values' => array_keys(CardTier::SEGMENTS), 'example' => 'elite'],
             'description' => ['text'],
             'privileges' => ['list', 'desc' => 'привилегии уровня', 'example' => ['Консьерж-сервис', 'Бизнес-залы']],
