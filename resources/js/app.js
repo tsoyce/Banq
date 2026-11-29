@@ -80,6 +80,37 @@ Alpine.data('heroSlider', (n = 1, interval = 7) => ({
     },
 }));
 
+// A160 · Живая карточка курса на главной: листает валюты каждые interval сек, пауза при наведении/фокусе и в фоновой
+// вкладке, клик по карточке и свайп — следующая/предыдущая, точки — выбор. При reduced-motion — только вручную.
+Alpine.data('fxPulse', (n = 1, interval = 4) => ({
+    cur: 0,
+    prev: null,
+    held: false,
+    x0: null,
+    t: null,
+    init() {
+        if (n < 2 || reduced || !interval) return;
+        this.t = setInterval(() => { if (!this.held && !document.hidden) this.step(1); }, interval * 1000);
+    },
+    destroy() { clearInterval(this.t); },
+    go(i) {
+        i = (i + n) % n;
+        if (i === this.cur) return;
+        this.prev = this.cur;
+        this.cur = i;
+    },
+    step(d) { this.go(this.cur + d); },
+    hold(v) { this.held = v; },
+    tap(e) { if (n > 1 && !e.target.closest('a, button')) this.step(1); },
+    touch(e) { this.x0 = e.touches[0].clientX; },
+    swipe(e) {
+        if (this.x0 === null) return;
+        const dx = e.changedTouches[0].clientX - this.x0;
+        this.x0 = null;
+        if (Math.abs(dx) > 40) this.step(dx < 0 ? 1 : -1);
+    },
+}));
+
 // A63 · Админка → Виджеты: список зоны (перетаскивание, ↑↓, добавление из каталога). Сохраняется формой (JSON в rows).
 Alpine.data('widgetEditor', (rows = [], types = {}) => ({
     rows: rows.map((r, i) => ({ ...r, country_id: r.country_id ?? '', settings: { ...(types[r.type]?.defaults || {}), ...(r.settings || {}) }, _k: 'k' + i, _open: false })),

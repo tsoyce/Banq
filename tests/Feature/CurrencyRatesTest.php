@@ -94,6 +94,31 @@ class CurrencyRatesTest extends TestCase
         $this->assertSame([450.0, 455.5], $usd['trend']);
     }
 
+    /** A160 · выходные: источник отдаёт тот же курс с изменением 0 — показываем изменение к последнему другому курсу. */
+    public function test_weekend_zero_change_falls_back_to_last_different_rate(): void
+    {
+        $kz = $this->kz();
+        foreach (['2026-11-25' => [450.0, 1.0], '2026-11-26' => [455.5, 5.5], '2026-11-27' => [455.5, 0.0]] as $date => [$rate, $change]) {
+            CurrencyRate::query()->insert(['country_id' => $kz->id, 'currency' => 'USD', 'nominal' => 1, 'rate' => $rate, 'change' => $change, 'date' => $date, 'source' => 'nbrk', 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $usd = app(CurrencyRates::class)->board($kz, ['USD'])['items'][0];
+        $this->assertEqualsWithDelta(5.5, $usd['delta'], 0.0001);
+        $this->assertSame('2026-11-25', $usd['since']->toDateString());
+    }
+
+    /** A160 · карточка «Пульс рынка» листает все валюты табло, USD — первым. */
+    public function test_pulse_card_rotates_all_board_currencies(): void
+    {
+        $this->fakeNbrk();
+        app(CurrencyRates::class)->sync($this->kz());
+
+        $html = $this->get('/')->assertOk()->assertSee('fxPulse(4, 4)', false)->getContent();
+        preg_match_all('/<span class="fx-pulse-code">.*?<\/span>([A-Z]{3})<\/span>/s', $html, $m);
+        $this->assertSame(['USD', 'EUR', 'RUB', 'CNY'], $m[1]);
+        $this->assertStringContainsString('data-live="0"', $html); // без JS видна первая валюта
+    }
+
     public function test_source_failure_keeps_last_rates(): void
     {
         $kz = $this->kz();
