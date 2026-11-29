@@ -34,6 +34,7 @@
             <i></i><i></i><i></i>
         </button>
         @include('partials.logo')
+        @include('partials.beta-badge')
         <nav class="header-pills" aria-label="Главные разделы">
             @foreach (\App\Support\Navigation::header() as $i => $it)
                 <a href="{{ $it['href'] }}" class="pill {{ $it['active'] ? 'is-active' : '' }} {{ $i >= 4 ? 'hidden xl:inline-flex' : '' }}" @if ($it['color']) style="--c: {{ $it['color'] }}" @endif>@include('partials.icon', ['i' => $it['icon']]) {{ $it['label'] }}@if ($it['key'] === 'compare') <span class="chip !py-0 !px-1.5 !text-[0.7rem]" x-data x-show="$store.compareAll.count" x-text="$store.compareAll.count" x-cloak></span>@endif</a>
@@ -101,7 +102,7 @@
              x-transition:enter="drawer-enter" x-transition:enter-start="drawer-from" x-transition:leave="drawer-enter" x-transition:leave-end="drawer-from"
              role="dialog" aria-modal="true" aria-label="Меню">
             <div class="drawer-head">
-                @include('partials.logo')
+                <span class="flex items-center gap-2">@include('partials.logo')@include('partials.beta-badge', ['tipId' => 'beta-tip-drawer'])</span>
                 <button type="button" class="btn btn-ghost !p-2.5" @click="$store.nav.drawer = false" aria-label="Закрыть меню">@include('partials.icon', ['i' => 'x', 'c' => 'w-[18px] h-[18px]'])</button>
             </div>
             <div class="drawer-body space-y-5">

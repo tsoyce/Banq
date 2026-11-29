@@ -146,3 +146,29 @@
     .footer-sign img { height: 36px; width: auto; opacity: 0.85; }
     [data-theme='dark'] .footer-sign img { filter: invert(1) hue-rotate(180deg); }
 }
+
+/* A140 · Плашка «beta» у логотипа: градиентная рамка фирменного градиента, подсказка по наведению и тапу */
+@layer components {
+    .beta { position: relative; display: inline-flex; flex: none; margin-left: -0.15rem; }
+    .beta-badge { position: relative; height: 22px; padding: 0 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1;
+        color: var(--text); background: linear-gradient(var(--card), var(--card)) padding-box, var(--grad) border-box; border: 1.5px solid transparent; cursor: help; transition: transform 0.25s var(--ease-out), box-shadow 0.25s; }
+    .beta-badge::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 0.35rem; border-radius: 50%; background: var(--grad); vertical-align: 0.05em; animation: beta-pulse 2.4s ease-in-out infinite; }
+    .beta-badge:hover, .beta-badge[aria-expanded='true'] { transform: translateY(-1px); box-shadow: 0 6px 18px -6px color-mix(in oklab, var(--brand-1) 55%, transparent); }
+    .beta-badge:focus-visible { outline: 2px solid var(--brand-1); outline-offset: 2px; }
+    .beta-tip { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; z-index: 60; width: min(300px, calc(100vw - 32px)); padding: 0.8rem 0.95rem; border-radius: 14px;
+        background: var(--ink); color: var(--ink-text); font-size: 0.8rem; line-height: 1.45; font-weight: 500; text-transform: none; letter-spacing: 0; box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45); }
+    .beta-tip b { display: block; margin-bottom: 0.2rem; font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .beta-tip::before { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; translate: -50% 0; rotate: 45deg; border-radius: 2px; background: var(--ink); }
+    /* телефон: плашка — «уголком» на логотипе, места в шапке не занимает */
+    @media (max-width: 639px) {
+        .site-header .beta { margin-left: calc(-41px - 0.5rem - 6px); transform: translateY(-20px); z-index: 2; }
+        .site-header .beta-tip { top: calc(100% + 34px); }
+        .site-header .beta-badge { height: 18px; padding: 0 0.4rem; font-size: 0.58rem; }
+        .beta-badge::before { display: none; }
+        .beta-tip { left: 0; translate: -40% 0; } .beta-tip::before { left: 40%; }
+    }
+    .beta-tip-enter { transition: opacity 0.18s, transform 0.22s var(--ease-out); }
+    .beta-tip-from { opacity: 0; transform: translateY(-4px); }
+    @keyframes beta-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @media (prefers-reduced-motion: reduce) { .beta-badge::before { animation: none; } }
+}
