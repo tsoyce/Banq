@@ -8,7 +8,7 @@
             <li><a href="{{ $p->url() }}" class="trend-row group">
                 <span class="trend-n">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                 <span class="min-w-0"><span class="trend-title">{{ $p->title }}</span>
-                    <span class="news-meta">@include('partials.icon', ['i' => 'eye', 'c' => 'w-3.5 h-3.5 inline -mt-0.5']) {{ number_format($p->views, 0, ',', ' ') }} · {{ $p->category?->name ?? $p->kindLabel() }}</span></span>
+                    <span class="news-meta">@if ($p->publicViews())@include('partials.icon', ['i' => 'eye', 'c' => 'w-3.5 h-3.5 inline -mt-0.5']) {{ number_format($p->publicViews(), 0, ',', ' ') }} · @endif{{ $p->category?->name ?? $p->kindLabel() }}</span></span>
             </a></li>
         @endforeach
     </ol>

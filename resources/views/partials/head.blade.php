@@ -6,7 +6,10 @@
 <meta name="description" content="{{ $description ?? settings('site.description') }}">
 <meta property="og:title" content="{{ $title ?? settings('site.name') }}">
 <meta property="og:description" content="{{ $description ?? settings('site.description') }}">
-<meta name="theme-color" content="#efeff1">
+{{-- A67 · цвет панели браузера в обеих темах, манифест со знаком TA --}}
+<meta name="theme-color" content="#efeff1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="{{ route('manifest') }}">
 @if (settings('site.favicon'))
     <link rel="icon" href="{{ settings('site.favicon') }}">
 @else

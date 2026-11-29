@@ -81,6 +81,13 @@
     /* ---------- Большие цифры ---------- */
     .pulse { display: grid; gap: 1.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     @media (min-width: 1100px) { .pulse { grid-template-columns: 1.15fr 1fr 1fr 1fr; } }
+    /* A68 · карточек меньше четырёх (у страны нет части данных) — делят ряд поровну */
+    .pulse[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 1100px) { .pulse[data-count='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pulse[data-count='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .pulse[data-count='3'] > :first-child { grid-column: 1 / -1; }
+    @media (min-width: 1100px) { .pulse[data-count='3'] > :first-child { grid-column: auto; } }
+    .pulse-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; padding: 1.4rem 1.6rem; }
+    .pulse-empty > .min-w-0 { flex: 1 1 18rem; }
     .pulse-card { display: flex; flex-direction: column; justify-content: space-between; gap: 1.1rem; min-height: 200px; padding: 1.4rem; container-type: inline-size; }
     @media (min-width: 640px) { .pulse-card { padding: 1.6rem 1.7rem; min-height: 230px; } }
     .pulse-label { font-size: 0.86rem; font-weight: 600; opacity: 0.7; }
