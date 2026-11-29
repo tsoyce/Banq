@@ -118,6 +118,7 @@ final class CardTierLadders
         };
     }
 
+    // A223 · картинки серии Infinite (visa.com/ru-kz/sites/infinite-series) лежат у нас: public/images/tiers/
     private static function visaImg(string $file): array
     {
         return ['badge' => self::VISA_IMG.$file];
@@ -154,9 +155,9 @@ final class CardTierLadders
                 ['gold', 'Visa Gold', 'mass', $gold, self::visaImg('visa-gold-800x450.png') + $vSrc('find-a-card/gold.html')],
                 ['platinum', 'Visa Platinum', 'premium', $platinum, self::visaImg('visa-platinum-800x450.png') + $vSrc('find-a-card/platinum.html')],
                 ['signature', 'Visa Signature', 'premium', $signature, self::visaImg('visa-signature-800x450.png') + $vSrc('find-a-card/signature.html')],
-                ['infinite', 'Visa Infinite', 'elite', $infinite, self::visaImg('visa-infinite-800x450.png') + ['source' => 'https://www.visa.com/ru-kz/sites/infinite-series']],
-                ['infinite_privilege', 'Visa Infinite Privilege', 'elite', [...$infinite, self::FAST_TRACK], ['source' => 'https://www.visa.com/ru-kz/sites/infinite-series']],
-                ['infinite_private', 'Visa Infinite Private', 'elite', [...$infinite, self::FAST_TRACK, self::INVITE], ['source' => 'https://www.visa.com/ru-kz/sites/infinite-series']],
+                ['infinite', 'Visa Infinite', 'elite', $infinite, ['badge' => '/images/tiers/visa-infinite.webp', 'source' => 'https://www.visa.com/ru-kz/sites/infinite-series']],
+                ['infinite_privilege', 'Visa Infinite Privilege', 'elite', [...$infinite, self::FAST_TRACK], ['badge' => '/images/tiers/visa-infinite-privilege.webp', 'source' => 'https://www.visa.com/ru-kz/sites/infinite-series']],
+                ['infinite_private', 'Visa Infinite Private', 'elite', [...$infinite, self::FAST_TRACK, self::INVITE], ['badge' => '/images/tiers/visa-infinite-private.webp', 'source' => 'https://www.visa.com/ru-kz/sites/infinite-series']],
                 ['business', 'Visa Business', 'business', $vBiz, self::visaImg('visa-business-800x450.png') + $vSrc('commercial-visa-cards/visa-business.html')],
                 ['corporate', 'Visa Corporate', 'business', $vBiz],
                 ['platinum_business', 'Visa Platinum Business', 'business', $vBizPlat, self::visaImg('visa-platinum-business-800x450.png') + $vSrc('commercial-visa-cards/visa-platinum-business.html')],
