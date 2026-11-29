@@ -164,6 +164,21 @@ Alpine.directive('count', (el, { expression }) => {
     }, { threshold: 0.4 }).observe(el);
 });
 
+// A170 · Подменю бокового меню («Журнал»): раскрыто, когда посетитель внутри раздела;
+// в остальных случаях — как он оставил в прошлый раз (по умолчанию свёрнуто).
+Alpine.data('navTree', (key = 'tree', active = false) => {
+    const k = 'banq.nav.' + key;
+    let saved = null;
+    try { saved = localStorage.getItem(k); } catch (e) {}
+    return {
+        open: active || saved === 'open',
+        toggle() {
+            this.open = !this.open;
+            try { localStorage.setItem(k, this.open ? 'open' : 'closed'); } catch (e) {}
+        },
+    };
+});
+
 // A36 · Горизонтальная лента (чипы сортировки, вкладки): без системного скроллбара,
 // затухание по краю, где есть что листать, стрелки на устройствах с мышью. Разметка — partials/hscroll.
 Alpine.data('hscroll', () => ({

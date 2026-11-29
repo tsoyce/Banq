@@ -38,6 +38,8 @@
     }
     .side-inner { position: sticky; top: 88px; padding-top: 0.5rem; max-height: calc(100dvh - 100px); overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
     .side-inner::-webkit-scrollbar { display: none; }
+    /* A172 · если меню не влезает по высоте — тонкая полоса прокрутки при наведении, иначе нижние пункты казались пропавшими */
+    .side-inner:hover { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--text) 18%, transparent) transparent; }
 
     /* Пункты меню (боковое и выезжающее) */
     .nav-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 15px; }
@@ -62,7 +64,8 @@
     .nav-tree-btn svg { transition: transform 0.3s var(--ease-out); }
     .nav-tree.is-open .nav-tree-btn svg { transform: rotate(180deg); }
     .nav-sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s var(--ease-out); }
-    .nav-sub > * { min-height: 0; }
+    .nav-sub > * { min-height: 0; } /* A170 · одна строка-обёртка .nav-sub-in */
+    .nav-sub-in { display: flex; flex-direction: column; }
     .nav-tree.is-open .nav-sub { grid-template-rows: 1fr; }
     .nav-sub { overflow: hidden; margin-left: 1.55rem; padding-left: 0.6rem; border-left: 1px solid var(--line); }
     .nav-tree.is-open .nav-sub { padding-block: 0.15rem 0.35rem; }

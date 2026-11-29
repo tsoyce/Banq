@@ -10,6 +10,8 @@
             <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Новости <span class="text-grad">рынка</span>@if ($bank) <span class="muted">· {{ $bank->displayName() }}</span>@endif</h1>
             <p class="muted mt-3 max-w-2xl">Что пишут регулятор, банки и деловые СМИ — заголовки и коротко, со ссылкой на первоисточник. Наши разборы и обзоры — в <a href="{{ route('blog.index') }}" class="underline underline-offset-4">журнале</a>.</p>
         </div>
+        {{-- A176 · пустая лента — без одинокой кнопки «Все 0» --}}
+        @if ($types->sum() > 0)
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('news.index', array_filter(['bank' => $bank?->slug])) }}" class="pill {{ $category ? '' : 'is-active' }}">Все <span class="faint tabular">{{ $types->sum() }}</span></a>
             @foreach (\App\Models\NewsSource::CATEGORIES as $k => $l)
@@ -17,6 +19,7 @@
                 <a href="{{ route('news.index', array_filter(['type' => $k, 'bank' => $bank?->slug])) }}" class="pill {{ $category === $k ? 'is-active' : '' }}">{{ $l }} <span class="faint tabular">{{ $types[$k] }}</span></a>
             @endforeach
         </div>
+        @endif
         @if ($banks->isNotEmpty())
             <div class="flex flex-wrap gap-1.5 text-sm">
                 @if ($bank)<a href="{{ route('news.index', array_filter(['type' => $category])) }}" class="chip">✕ все банки</a>@endif

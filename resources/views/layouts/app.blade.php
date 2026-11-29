@@ -162,7 +162,7 @@
                 <ul>
                     <li><a href="{{ route('blog.index') }}">Журнал</a></li>
                     <li><a href="{{ route('author') }}">Автор</a></li>
-                    @if (settings('donate.enabled', true) && settings('donate.items'))<li><a href="{{ route('author') }}#donate" class="inline-flex items-center gap-1.5">@include('partials.icon', ['i' => 'heart', 'c' => 'w-3.5 h-3.5 text-[var(--brand-3)]']) Поддержать проект</a></li>@endif
+                    @if (settings('donate.enabled', true) && settings('donate.items'))<li><a href="{{ route('author') }}#donate" class="inline-flex items-start gap-1.5">@include('partials.icon', ['i' => 'heart', 'c' => 'w-3.5 h-3.5 mt-[0.2em] flex-none text-[var(--brand-3)]']) Поддержать проект</a></li>@endif
                     @foreach (\App\Models\Page::nav('footer') as $np)<li><a href="{{ $np['url'] }}">{{ $np['title'] }}</a></li>@endforeach {{-- A42 --}}
                     <li><a href="{{ route('blog.rss') }}" class="inline-flex items-center gap-1.5">@include('partials.icon', ['i' => 'rss', 'c' => 'w-3.5 h-3.5']) RSS</a></li>
                 </ul>

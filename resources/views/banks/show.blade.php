@@ -93,11 +93,13 @@
         </div>
     </section>
 
+    {{-- A171 · номера секций идут подряд, сколько бы секций ни было (раньше: 01, без номера, без номера, 02, 04) --}}
+    @php $sec = 0; @endphp
     {{-- Вклады — на всю ширину: карточке предложения нужна широкая сетка --}}
     <section id="deposits" class="offers space-y-3 scroll-mt-32">{{-- A36: .offers — контейнер для раскладки карточки вклада --}}
         <div class="flex items-end justify-between gap-3 px-1">
             <div>
-                <p class="kicker"><b>01</b> / Вклады</p>
+                <p class="kicker"><b>{{ sprintf('%02d', ++$sec) }}</b> / Вклады</p>
                 <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Все вклады {{ $bank->displayName() }}</h2>
             </div>
             @if ($offers->isNotEmpty())<a href="{{ route('deposits.index', ['bank' => [$bank->slug]]) }}" class="text-sm font-semibold muted hover:text-[var(--text)] whitespace-nowrap">в каталоге →</a>@endif
@@ -114,7 +116,7 @@
         <section id="cards" class="space-y-3 scroll-mt-32">
             <div class="flex items-end justify-between gap-3 px-1">
                 <div>
-                    <p class="kicker">Карты и пакеты</p>
+                    <p class="kicker"><b>{{ sprintf('%02d', ++$sec) }}</b> / Карты и пакеты</p>
                     <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Карты {{ $bank->displayName() }}</h2>
                 </div>
                 @if ($cardOffers->isNotEmpty())<a href="{{ route('cards.index', ['bank' => [$bank->slug]]) }}" class="text-sm font-semibold muted hover:text-[var(--text)] whitespace-nowrap">в каталоге →</a>@endif
@@ -133,7 +135,7 @@
         <section id="loans" class="space-y-3 scroll-mt-32">
             <div class="flex items-end justify-between gap-3 px-1">
                 <div>
-                    <p class="kicker">Кредиты</p>
+                    <p class="kicker"><b>{{ sprintf('%02d', ++$sec) }}</b> / Кредиты</p>
                     <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Кредиты {{ $bank->displayName() }}</h2>
                 </div>
                 <a href="{{ route('loans.index', ['bank' => [$bank->slug], 'audience' => 'all']) }}" class="text-sm font-semibold muted hover:text-[var(--text)] whitespace-nowrap">в каталоге →</a>
@@ -150,7 +152,7 @@
             <section id="breakdown" class="card p-6 lg:p-7 scroll-mt-32" data-reveal>
                 <div class="flex items-start justify-between gap-3 mb-5">
                     <div>
-                        <p class="kicker"><b>02</b> / Объективный рейтинг</p>
+                        <p class="kicker"><b>{{ sprintf('%02d', ++$sec) }}</b> / Объективный рейтинг</p>
                         <h2 class="font-display font-bold text-[22px] mt-1">Из чего сложилась оценка</h2>
                     </div>
                     <a href="{{ route('ratings') }}#method" class="text-sm font-semibold muted hover:text-[var(--text)] whitespace-nowrap">методика →</a>
@@ -179,7 +181,7 @@
                 <section id="verdict" class="card p-6 lg:p-7 scroll-mt-32" data-reveal>
                     <div class="flex items-start justify-between gap-3 mb-4">
                         <div>
-                            <p class="kicker"><b>03</b> / Мнение редакции</p>
+                            <p class="kicker"><b>{{ sprintf('%02d', ++$sec) }}</b> / Мнение редакции</p>
                             <h2 class="font-display font-bold text-[22px] mt-1">Авторская оценка <span class="muted tabular">{{ score_format($a->score) }} / 5</span></h2>
                         </div>
                         <span class="text-xs muted whitespace-nowrap">{{ $a->period->translatedFormat('j F Y') }}</span>
@@ -201,7 +203,7 @@
             @endif
 
             {{-- Отзывы (A90 · общая лента: о банке и его продуктах) --}}
-            @include('reviews._section', ['kicker' => '<b>04</b> / Народный рейтинг'])
+            @include('reviews._section', ['kicker' => '<b>'.sprintf('%02d', ++$sec).'</b> / Народный рейтинг'])
         </div>
 
         {{-- Правая колонка --}}

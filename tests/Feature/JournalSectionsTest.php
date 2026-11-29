@@ -130,6 +130,18 @@ class JournalSectionsTest extends TestCase
         $this->get('/blog/n1')->assertOk()->assertSee('nav-sub-link is-active', false);
     }
 
+    /** A170 · подменю сворачивается: пункты в одной обёртке, внутри журнала раскрыто, вне — по запомненному состоянию. */
+    public function test_journal_submenu_is_collapsible(): void
+    {
+        $this->makePost('n1', ['section_id' => $this->section('news')->id]);
+        $this->get('/blog/n1')->assertOk()
+            ->assertSee('class="nav-sub-in"', false)
+            ->assertSee("navTree('news', true)", false);
+        $this->get('/cards')->assertOk()
+            ->assertSee("navTree('news', false)", false)
+            ->assertDontSee('nav-tree is-open', false);
+    }
+
     public function test_home_widgets_by_section(): void
     {
         $this->makePost('guide-1', ['title' => 'Как открыть вклад онлайн', 'section_id' => $this->section('guides')->id]);
