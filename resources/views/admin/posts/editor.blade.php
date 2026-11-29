@@ -100,7 +100,7 @@
                 <div class="relative">
                     <button type="button" class="ed-btn" :class="is('callout') && 'is-on'" @click="menu = menu === 'callout' ? null : 'callout'" title="Врезка" aria-label="Врезка">@include('partials.icon', ['i' => 'bulb', 'c' => 'w-4 h-4'])</button>
                     <div class="ed-menu" x-show="menu === 'callout'" x-cloak x-transition.origin.top.left>
-                        @foreach (['info' => ['i', 'Справка', 'нейтральная заметка', 'var(--brand-1)'], 'tip' => ['✓', 'Совет', 'как сделать лучше', 'var(--ok)'], 'warn' => ['!', 'Внимание', 'риски и подводные камни', 'var(--warn)'], 'money' => ['₸', 'Про деньги', 'цифры, выгода, расчёт', 'var(--brand-2)']] as $tone => [$sym, $label, $hint, $color])
+                        @foreach (['info' => ['i', 'Справка', 'нейтральная заметка', 'var(--brand-1)'], 'tip' => ['✓', 'Совет', 'как сделать лучше', 'var(--ok)'], 'warn' => ['!', 'Внимание', 'риски и подводные камни', 'var(--warn)'], 'money' => [currency_symbol(), 'Про деньги', 'цифры, выгода, расчёт', 'var(--brand-2)']] as $tone => [$sym, $label, $hint, $color])
                             <button type="button" @click="run(c => c.setCallout('{{ $tone }}'))" :class="is('callout', { tone: '{{ $tone }}' }) && 'is-active'">
                                 <span class="w-6 h-6 rounded-full grid place-items-center text-white text-xs font-bold shrink-0" style="background: {{ $color }}">{{ $sym }}</span><span>{{ $label }}<span class="hint">{{ $hint }}</span></span>
                             </button>

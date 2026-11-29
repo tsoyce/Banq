@@ -1,7 +1,7 @@
 {{-- A09 · Макет админки. A24: поиск ⌘K, мобильное меню. A70: меню из App\Admin\Navigation — группы сворачиваются,
      режим «только иконки» (запоминается в браузере), хлебные крошки, бейджи очередей; палитра ⌘K ищет и страницы, и записи. --}}
 <!DOCTYPE html>
-<html lang="ru" data-theme="{{ settings('theme.default', 'light') }}">
+<html lang="ru" data-theme="{{ settings('theme.default', 'light') }}" style="--cur-sym: '{{ currency_symbol() }}'">
 <head>@include('partials.head', ['title' => ($title ?? 'Админка')])</head>
 @php
     $nav = app(\App\Admin\Navigation::class);

@@ -96,6 +96,21 @@ class ShellTest extends TestCase
             ->assertSessionHasErrors('layout');
     }
 
+    /** A185 · первые значения по умолчанию с «Казахстаном» меняются на общие, свой текст остаётся. */
+    public function test_country_free_texts_migration(): void
+    {
+        $migration = require database_path('migrations/2026_11_29_018500_drop_country_from_site_texts.php');
+        Setting::query()->updateOrCreate(['key' => 'site.tagline'], ['value' => 'Banq of Bank — всё о банках Казахстана']);
+        Setting::query()->updateOrCreate(['key' => 'site.description'], ['value' => 'Ставки по депозитам, карты, кредиты, рейтинги и новости банков Казахстана.']);
+        $migration->up();
+        $this->assertSame('Всё о банках, про банки и иже с ними', Setting::query()->where('key', 'site.tagline')->first()->value);
+        $this->assertStringNotContainsString('Казахстан', Setting::query()->where('key', 'site.description')->first()->value);
+
+        Setting::query()->where('key', 'site.tagline')->update(['value' => json_encode('Свой слоган')]);
+        $migration->up();
+        $this->assertSame('Свой слоган', Setting::query()->where('key', 'site.tagline')->first()->value);
+    }
+
     public function test_tagline_migration_replaces_only_old_default(): void
     {
         $migration = require database_path('migrations/2026_11_28_005600_update_default_tagline.php');

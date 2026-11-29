@@ -2,7 +2,7 @@
 @php use App\Enums\RatingKind; @endphp
 @extends('layouts.app', [
     'title' => 'Банки '.(country()?->genitive() ?? '').' — ставки, рейтинги, отзывы',
-    'description' => 'Все банки '.(country()?->genitive() ?? '').': лучшие ставки по вкладам, объективный, народный и авторский рейтинг, отзывы клиентов.',
+    'description' => 'Все банки '.(country()?->genitive() ?? '').': вклады, карты и кредиты, объективный, народный и авторский рейтинг, отзывы клиентов.',
 ])
 
 @section('content')

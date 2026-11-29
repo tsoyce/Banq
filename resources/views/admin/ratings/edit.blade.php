@@ -24,8 +24,8 @@
         <div class="card p-6 space-y-4">
             <h2 class="font-display font-bold text-xl">Данные для объективного</h2>
             <div class="grid grid-cols-2 gap-3">
-                <label class="field"><span>Активы, млрд ₸</span><input name="assets_bn" type="number" step="0.1" min="0" class="input tabular" value="{{ old('assets_bn', $bank->assets_bn) }}"></label>
-                <label class="field"><span>Капитал, млрд ₸</span><input name="capital_bn" type="number" step="0.1" min="0" class="input tabular" value="{{ old('capital_bn', $bank->capital_bn) }}"></label>
+                <label class="field"><span>Активы, млрд {{ $bank->country?->symbol() ?? currency_symbol() }}</span><input name="assets_bn" type="number" step="0.1" min="0" class="input tabular" value="{{ old('assets_bn', $bank->assets_bn) }}"></label>
+                <label class="field"><span>Капитал, млрд {{ $bank->country?->symbol() ?? currency_symbol() }}</span><input name="capital_bn" type="number" step="0.1" min="0" class="input tabular" value="{{ old('capital_bn', $bank->capital_bn) }}"></label>
                 <label class="field"><span>Данные на дату</span><input name="financials_at" type="date" class="input" value="{{ old('financials_at', $bank->financials_at?->toDateString()) }}"></label>
                 <label class="field"><span>Год основания</span><input name="founded_year" type="number" min="1850" max="{{ date('Y') }}" class="input tabular" value="{{ old('founded_year', $bank->founded_year) }}"></label>
             </div>

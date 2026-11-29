@@ -1,6 +1,6 @@
 {{-- A13 · Макет витрины v2: тёмная лента-тикер, шапка с пилюлями, левое меню, контент. --}}
 <!DOCTYPE html>
-<html lang="ru" data-theme="{{ settings('theme.default', 'light') }}" data-currency="{{ currency_symbol() }}" data-compare="{{ app(\App\Services\Compare\CompareRegistry::class)->forRequest(request())->key() }}">
+<html lang="ru" data-theme="{{ settings('theme.default', 'light') }}" data-currency="{{ currency_symbol() }}" style="--cur-sym: '{{ currency_symbol() }}'" data-compare="{{ app(\App\Services\Compare\CompareRegistry::class)->forRequest(request())->key() }}">
 <head>
     @include('partials.head')
     @stack('head'){{-- A37 · RSS, Open Graph публикации --}}
