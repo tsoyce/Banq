@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/comparisons', [Account\AccountController::class, 'comparisons'])->name('comparisons');
         Route::get('/settings', [Account\AccountController::class, 'settings'])->name('settings');
         Route::put('/settings/profile', [Account\SettingsController::class, 'profile'])->middleware('throttle:20,1')->name('settings.profile');
+        Route::put('/settings/personal', [Account\SettingsController::class, 'personal'])->middleware('throttle:20,1')->name('settings.personal'); // A213
         Route::delete('/settings/avatar', [Account\SettingsController::class, 'destroyAvatar'])->name('settings.avatar.destroy');
         Route::put('/settings/email', [Account\SettingsController::class, 'email'])->middleware('throttle:6,1')->name('settings.email');
         Route::put('/settings/password', [Account\SettingsController::class, 'password'])->middleware('throttle:6,1')->name('settings.password');
