@@ -93,7 +93,7 @@
             </button>
             <div x-show="more" x-cloak x-transition class="space-y-4">
                 @if ($criteria)
-                    <div class="space-y-2.5">
+                    <div class="space-y-2.5" x-show="action === self">{{-- критерии вида; у продукта из списка банка — без них --}}
                         @foreach ($criteria as $key => $label)
                             @php $cv = (int) old('criteria.'.$key, $mine?->criteria[$key] ?? 0); @endphp
                             <div class="rv-crit-pick" x-data="{ v: {{ $cv }}, h: 0 }">
