@@ -1,0 +1,44 @@
+{
+  "_note": "A105 · Карты банков Казахстана с официальных страниц (кроме ForteBlue — по агрегатору bank.kz, на сайте банка не сверено). Собрано 29.11.2026. Сверьте цифры перед «Применить»: у #картакарта и #TravelCard часть условий — из тарифов внизу страницы, у Kaspi Gold кэшбэк до 15% — только в акциях Kaspi QR.",
+  "_checked": "2026-11-29",
+  "_sources": [
+    "https://guide.kaspi.kz/client/ru/gold/conditions/q47",
+    "https://guide.kaspi.kz/client/ru/gold/conditions/q1451",
+    "https://guide.kaspi.kz/client/ru/gold/conditions/q1635",
+    "https://www.bcc.kz/personal/cards/kartakarta/",
+    "https://www.bcc.kz/personal/cards/travelcard/",
+    "https://bank.kz/debit-cards/blue/"
+  ],
+  "cards": [
+    {
+      "country": "KZ", "bank": "KASPI", "slug": "kaspi-gold", "name": "Kaspi Gold", "kind": "debit", "audience": "personal", "currencies": ["KZT"],
+      "annual_fee": 1995, "fee_note": "первый год 0 ₸, дальше 1 995 ₸ в год — только если по карте были операции",
+      "cashback_max": 15, "cashback_note": "Kaspi Бонусы до 15% за покупки по Kaspi QR во время акций",
+      "free_cash_limit": 300000, "cash_fee": "зарплатные деньги — 0 ₸ в любом банкомате; остальное до 300 000 ₸ в месяц — 0 ₸, сверх — 0,95%",
+      "transfer_fee": "на карты других банков РК и за рубеж — 0,95%, мин. 200 ₸",
+      "online_opening": true, "source_url": "https://guide.kaspi.kz/client/ru/gold/conditions/q47"
+    },
+    {
+      "country": "KZ", "bank": "BCC", "slug": "bcc-kartakarta", "name": "#картакарта", "kind": "credit", "audience": "personal",
+      "issue_fee": 0, "annual_fee": 0, "monthly_fee": 0, "fee_note": "выпуск и обслуживание бесплатно, без условий",
+      "cashback_max": 10, "cashback_note": "до 10% в трёх категориях на выбор каждый месяц, до 20% у партнёров",
+      "credit_limit_max": 7000000, "credit_rate": 26.99, "credit_rate_effective": 31.1,
+      "conditions": {"Льготный период": "0% до 25 числа следующего месяца", "Ставка для зарплатных клиентов": "24,99% (ГЭСВ 28,5%)"},
+      "online_opening": true, "source_url": "https://www.bcc.kz/personal/cards/kartakarta/"
+    },
+    {
+      "country": "KZ", "bank": "BCC", "slug": "bcc-travelcard", "name": "#TravelCard", "kind": "debit", "audience": "personal", "networks": ["VISA:signature"],
+      "currencies": ["KZT", "USD", "EUR", "GBP", "AED"],
+      "issue_fee": 10000, "monthly_fee": 5000, "fee_note": "бесплатно при покупках от 500 000 ₸ в месяц, остатке или депозите от 3 млн ₸; цифровая — выпуск 5 000 ₸",
+      "cashback_max": 7, "cashback_base": 1.5, "cashback_note": "7% на путешествия по Казахстану, 4% — за рубежом; 1,5% на всё при остатке от 500 000 ₸ и оплате телефоном",
+      "free_cash_limit": 1500000, "online_opening": true, "source_url": "https://www.bcc.kz/personal/cards/travelcard/"
+    },
+    {
+      "country": "KZ", "bank": "FORTE", "slug": "forte-blue", "name": "ForteBlue", "kind": "debit", "audience": "personal", "currencies": ["KZT"],
+      "annual_fee": 2000, "fee_note": "первый год бесплатно, со второго — 2 000 ₸ в год",
+      "cashback_max": 20, "cashback_note": "повышенный кэшбэк в категории месяца; до 30 000 ₸ в месяц",
+      "free_cash_limit": 500000, "cash_fee": "сверх 500 000 ₸ в месяц — 0,99% в Казахстане, 1,5% за рубежом",
+      "delivery": true, "source_url": "https://bank.kz/debit-cards/blue/"
+    }
+  ]
+}

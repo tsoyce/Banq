@@ -65,6 +65,7 @@ Route::get('/packages/{package:slug}', [ServicePackageController::class, 'show']
 
 // A102 · Новости рынка: лента из источников и переход на оригинал (со счётчиком)
 Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+Route::view('/bot', 'news.bot')->name('bot'); // A100 · страница о сборщике BanqBot (ссылка в User-Agent)
 Route::get('/news/go/{item}', [NewsController::class, 'go'])->whereNumber('item')->middleware('throttle:120,1')->name('news.go');
 
 // A18 · Банки, рейтинги, отзывы
