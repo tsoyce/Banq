@@ -60,7 +60,7 @@
                     <div class="post-byline-facts">
                         @if ($post->published_at)<span><span class="cell-label">Дата</span><time datetime="{{ $post->published_at->toIso8601String() }}">{{ $post->published_at->translatedFormat('j F Y') }}</time></span>@endif
                         <span><span class="cell-label">Чтение</span>{{ $post->reading_minutes }} мин</span>
-                        <span><span class="cell-label">Просмотры</span><span class="tabular">{{ number_format($post->views, 0, ',', ' ') }}</span></span>
+                        @if ($post->publicViews())<span><span class="cell-label">Просмотры</span><span class="tabular">{{ number_format($post->publicViews(), 0, ',', ' ') }}</span></span>@endif
                     </div>
                 </div>
             </header>
