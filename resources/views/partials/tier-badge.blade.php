@@ -1,4 +1,4 @@
-{{-- A54 · Значок уровня карты: загруженный в админке (badge) или нейтральный SVG «мини-карта» — металл по уровню, подпись (A200: без шкалы из шести точек).
+{{-- A54 · Значок уровня карты: загруженный в админке (badge) или нейтральный SVG «мини-карта» — металл по уровню, подпись (A220: без шкалы из шести точек).
      Не копирует фирменные логотипы систем: только буквы марки из справочника. $tier — CardTier, $c — классы размера (по умолчанию w-16). --}}
 @php
     $ps = $tier->paymentSystem;
@@ -18,7 +18,7 @@
     $fs = round(min(17, 128 / ($len * 0.6)), 1);
 @endphp
 @if ($url)
-    {{-- A200 · картинка с сайта системы может не загрузиться — тогда показываем свой SVG ниже --}}
+    {{-- A220 · картинка с сайта системы может не загрузиться — тогда показываем свой SVG ниже --}}
     <img src="{{ $url }}" alt="{{ $tier->name }}" loading="lazy" referrerpolicy="no-referrer" class="tier-badge is-img {{ $c ?? 'w-16' }}" onerror="this.nextElementSibling.style.display='';this.remove()">
 @endif
     <svg class="tier-badge {{ $c ?? 'w-16' }}" @if ($url) style="display:none" @endif viewBox="0 0 160 101" role="img" aria-label="{{ $tier->name }}">

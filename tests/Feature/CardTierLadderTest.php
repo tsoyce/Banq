@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** A200 · Полные линейки уровней карт, ранг без потолка, синхронизация без дублей, страница системы. */
+/** A220 · Полные линейки уровней карт, ранг без потолка, синхронизация без дублей, страница системы. */
 class CardTierLadderTest extends TestCase
 {
     use RefreshDatabase;

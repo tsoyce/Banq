@@ -72,7 +72,7 @@ class CardAudienceTest extends TestCase
         $this->importDemo();
         $this->get('/payment-systems/visa')->assertOk()
             ->assertSee('data-audience="business"', false)->assertSee('data-audience="personal"', false)
-            ->assertSee('?from=ps:visa', false)->assertSee('Бизнесу')->assertSee('tier-badge', false); // A200: вкладки уровней «Физлицам / Бизнесу»
+            ->assertSee('?from=ps:visa', false)->assertSee('Бизнесу')->assertSee('tier-badge', false); // A220: вкладки уровней «Физлицам / Бизнесу»
 
         $bank = Bank::where('code', 'BCC')->first();
         $this->get('/banks/'.$bank->slug)->assertOk()->assertSee('?from=bank', false)->assertSee('data-kind="credit"', false);

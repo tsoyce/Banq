@@ -7,7 +7,7 @@ use App\Models\PaymentSystem;
 use App\Services\Cards\CardCatalog;
 use Illuminate\View\View;
 
-/** A33 · Каталог платёжных систем и страница системы: уровни карт с привилегиями, карты банков текущей страны. A200 — лестница и матрица уровней. */
+/** A33 · Каталог платёжных систем и страница системы: уровни карт с привилегиями, карты банков текущей страны. A220 — лестница и матрица уровней. */
 class PaymentSystemController extends Controller
 {
     public function __construct(private CardCatalog $catalog) {}
@@ -32,7 +32,7 @@ class PaymentSystemController extends Controller
         $cards = $this->catalog->all()->filter(fn ($c) => $c->paymentSystems->contains('id', $system->id))->values();
         $offers = $this->catalog->sort($cards->map(fn ($c) => $this->catalog->offer($c)), 'score')->values();
 
-        // A200 · по уровню — сколько карт и какие банки их выпускают
+        // A220 · по уровню — сколько карт и какие банки их выпускают
         $byTier = [];
         foreach ($cards as $c) {
             foreach ($c->tiers->where('payment_system_id', $system->id) as $t) {
@@ -41,7 +41,7 @@ class PaymentSystemController extends Controller
             }
         }
 
-        // A200 · лестницы физлиц и бизнеса: уровни по месту в линейке и матрица привилегий «строка × уровень»
+        // A220 · лестницы физлиц и бизнеса: уровни по месту в линейке и матрица привилегий «строка × уровень»
         $ladders = $system->tiers->where('is_active', true)
             ->each(fn ($t) => $t->setRelation('paymentSystem', $system))
             ->groupBy(fn ($t) => $t->isBusiness() ? 'business' : 'personal')

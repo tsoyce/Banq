@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
-/** A30 · Уровень карты платёжной системы (Visa Gold, Mastercard World Elite): level — место в линейке системы (A200: без потолка), сегмент, привилегии. */
+/** A30 · Уровень карты платёжной системы (Visa Gold, Mastercard World Elite): level — место в линейке системы (A220: без потолка), сегмент, привилегии. */
 class CardTier extends Model
 {
     public const SEGMENTS = ['mass' => 'Массовый', 'premium' => 'Премиальный', 'elite' => 'Элитный', 'business' => 'Бизнес', 'virtual' => 'Виртуальный'];
@@ -79,7 +79,7 @@ class CardTier extends Model
         }
         $c = (string) $this->code;
 
-        // A200 · место в линейке не ограничено шестью ступенями — металл берём по коду, затем по сегменту
+        // A220 · место в линейке не ограничено шестью ступенями — металл берём по коду, затем по сегменту
         return match (true) {
             $this->isBusiness() || str_contains($c, 'business') || str_contains($c, 'corporate') => 'business',
             str_contains($c, 'green') => 'green',
@@ -91,13 +91,13 @@ class CardTier extends Model
         };
     }
 
-    /** A200 · Ссылка на страницу уровня на официальном сайте системы (meta.source). */
+    /** A220 · Ссылка на страницу уровня на официальном сайте системы (meta.source). */
     public function sourceUrl(): ?string
     {
         return $this->meta['source'] ?? null;
     }
 
-    /** A200 · Привилегия «Название: подробность» → [название, подробность|null] — для матрицы уровней. */
+    /** A220 · Привилегия «Название: подробность» → [название, подробность|null] — для матрицы уровней. */
     public static function splitPrivilege(string $p): array
     {
         $parts = explode(': ', $p, 2);

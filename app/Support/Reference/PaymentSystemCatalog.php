@@ -7,7 +7,7 @@ use Database\Seeders\PaymentSystemSeeder;
 /**
  * A181 · Справочник платёжных систем и уровней карт для автозаполнения в админке.
  * Основа — справочник сидера (A30, PaymentSystemSeeder::data()), сверху — системы, которых в базе по умолчанию нет.
- * Уровни — полные линейки из CardTierLadders (A200).
+ * Уровни — полные линейки из CardTierLadders (A220).
  */
 final class PaymentSystemCatalog
 {
@@ -43,7 +43,7 @@ final class PaymentSystemCatalog
         }
         foreach ([...PaymentSystemSeeder::data(), ...self::EXTRA] as $ps) {
             $ps += ['slug' => strtolower($ps['code']), 'short_name' => null, 'countries' => null, 'aliases' => null];
-            $ps['tiers'] = collect(CardTierLadders::for($ps['code']))->keyBy('code')->all(); // A200 · полные линейки
+            $ps['tiers'] = collect(CardTierLadders::for($ps['code']))->keyBy('code')->all(); // A220 · полные линейки
             $all[$ps['code']] = $ps;
         }
 
