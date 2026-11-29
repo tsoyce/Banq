@@ -3,6 +3,14 @@
    ui.shadcn.com (сдержанная нейтральная тёмная тема, pill-кнопки), бенто-сетки с крупными цифрами,
    tsoy.in (фирменный градиент фиолет → циан).
    Токены → база → компоненты (@layer components) → анимации. Темы: [data-theme=light|dark]. */
+/* A216 · шрифты со своего сервера (не Google Fonts: без VPN в РФ/КЗ блокировали отрисовку). Подмножества по unicode-range — грузится только нужное. */
+@import '@fontsource/onest/400.css';
+@import '@fontsource/onest/500.css';
+@import '@fontsource/onest/600.css';
+@import '@fontsource/onest/700.css';
+@import '@fontsource/onest/800.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/700.css';
 @import 'tailwindcss';
 @import './blog.css'; /* A37 · журнал и редактор */
 @import './ads.css'; /* A51 · рекламные места */

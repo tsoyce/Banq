@@ -11,7 +11,7 @@
 <title>@yield('title') · {{ $site }}</title>
 <link rel="icon" href="/images/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap" rel="stylesheet">
+{{-- A216 · без Google Fonts: страница ошибки не должна зависеть от чужих серверов; Onest, если уже в кеше, иначе системный --}}
 <script>try { var t = localStorage.getItem('banq.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
     :root { --bg: #efeff1; --card: #fff; --text: #0a0a0b; --muted: #6b6b75; --line: #e4e4e8; color-scheme: light; }
