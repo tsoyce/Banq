@@ -151,7 +151,7 @@ class WidgetData
                 'best' => $best,
                 'fx' => $fx, 'fxItem' => $usd, 'fxItems' => $fxItems,
                 'banks' => Bank::query()->active()->inCountry()->count(),
-                'products' => $rates->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count()
+                'products' => $this->market->allRates()->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count()
                     + app(LoanCatalog::class)->all()->count(), // A84: + кредиты
                 'cards' => $cards->count(),
                 'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,

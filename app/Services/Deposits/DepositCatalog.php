@@ -2,7 +2,9 @@
 
 namespace App\Services\Deposits;
 
+use App\Enums\DepositKind;
 use App\Enums\DepositType;
+use App\Support\DepositTerms;
 use App\Models\Bank;
 use App\Models\DepositProduct;
 use App\Models\DepositRate;
@@ -33,7 +35,8 @@ class DepositCatalog
                 return null;
             }
             // Без суммы в фильтре доход считаем «с 1 млн ₸ за год» — чтобы сортировка по доходу работала всегда
-            $income = Income::calc($f->amount ?? 1_000_000, $f->term ?? 12, (float) $best->rate, $best->effective_rate === null ? null : (float) $best->effective_rate);
+            $income = Income::calc($f->amount ?? 1_000_000, $f->term ?? 12, (float) $best->rate, $best->effective_rate === null ? null : (float) $best->effective_rate,
+                period: $p->interest_period, capitalize: $p->capitalized() ?? true); // A205 · по порядку выплаты процентов
 
             return new DepositOffer($p, $best, $p->currentRates->count(), $income);
         })->filter();
@@ -67,13 +70,24 @@ class DepositCatalog
         return array_values(array_unique([$country->currency(), ...array_intersect($order, $have), ...$have]));
     }
 
-    /** Сколько вкладов каждого типа — для подписей в фильтре. */
-    public function typeCounts(): array
+    /** Сколько вкладов каждого типа — для подписей в фильтре. A205: внутри выбранного вида. */
+    public function typeCounts(?DepositKind $kind = null): array
     {
         $counts = DepositProduct::query()->active()->whereHas('currentRates')->whereHas('bank', fn ($b) => $b->inCountry())
+            ->when($kind, fn ($q) => $q->where('kind', $kind->value))
             ->selectRaw('type, count(*) as c')->groupBy('type')->pluck('c', 'type');
 
         return collect(DepositType::cases())->mapWithKeys(fn ($t) => [$t->value => (int) ($counts[$t->value] ?? 0)])->all();
+    }
+
+    /** A205 · Сколько вкладов каждого вида (для вкладок каталога): только виды, где что-то есть; обычные — всегда. */
+    public function kindCounts(): array
+    {
+        $counts = DepositProduct::query()->active()->whereHas('currentRates')->whereHas('bank', fn ($b) => $b->active()->inCountry())
+            ->selectRaw('kind, count(*) as c')->groupBy('kind')->pluck('c', 'kind');
+
+        return collect(DepositKind::cases())->mapWithKeys(fn ($k) => [$k->value => (int) ($counts[$k->value] ?? 0)])
+            ->filter(fn ($c, $k) => $c > 0 || $k === DepositKind::Standard->value)->all();
     }
 
     /**
@@ -119,7 +133,7 @@ class DepositCatalog
     /** Похожие вклады: тот же тип, другие банки, лучшие ставки. */
     public function similar(DepositProduct $product, int $limit = 4): Collection
     {
-        return $this->search(new DepositFilters(types: [$product->type]))
+        return $this->search(new DepositFilters(types: [$product->type], kind: $product->kindEnum()))
             ->reject(fn (DepositOffer $o) => $o->product->bank_id === $product->bank_id)
             ->unique(fn (DepositOffer $o) => $o->product->bank_id)
             ->take($limit)->values();
@@ -134,6 +148,10 @@ class DepositCatalog
             ->when($f->replenish, fn ($q) => $q->where('can_replenish', true))
             ->when($f->withdraw, fn ($q) => $q->where('can_withdraw', true))
             ->when($f->online, fn ($q) => $q->where('online_opening', true))
+            ->when($f->kind, fn ($q) => $q->where('kind', $f->kind->value)) // A205
+            ->when($f->interest, fn ($q) => $q->where('interest_period', $f->interest))
+            ->when($f->capitalized, fn ($q) => $q->where('interest_to', 'deposit'))
+            ->when($f->noPenalty, fn ($q) => $q->whereIn('early_withdrawal', DepositTerms::NO_PENALTY))
             ->when($f->amount, fn ($q) => $q
                 ->where(fn ($w) => $w->whereNull('min_amount')->orWhere('min_amount', '<=', $f->amount))
                 ->where(fn ($w) => $w->whereNull('max_amount')->orWhere('max_amount', '>=', $f->amount)))
