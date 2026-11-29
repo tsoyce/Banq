@@ -28,6 +28,22 @@
         </div>
     </section>
 
+    {{-- A205 · Виды вкладов — вкладками: образовательные, жилстройсбережения, ПДС не смешиваются с обычными вкладами --}}
+    @if (count($kindCounts) > 1)
+        @php $kindNow = $filters->kind; @endphp
+        <x-hscroll label="Вид вклада" class="hscroll-end" data-reveal>
+            @foreach ($kindCounts as $k => $c)
+                @php $kk = \App\Enums\DepositKind::from($k); @endphp
+                <a href="{{ route('deposits.index', $filters->query(['kind' => $kk === \App\Enums\DepositKind::Standard ? null : $k, 'type' => null])) }}" title="{{ $kk->hint() }}"
+                   class="pill whitespace-nowrap {{ $kindNow === $kk ? 'is-active' : '' }}">{{ $kk->tab() }} <span class="count">{{ $c }}</span></a>
+            @endforeach
+            <a href="{{ route('deposits.index', $filters->query(['kind' => 'all', 'type' => null])) }}" class="pill whitespace-nowrap {{ $kindNow === null ? 'is-active' : '' }}">Все <span class="count">{{ array_sum($kindCounts) }}</span></a>
+        </x-hscroll>
+        @if ($kindNow?->isSpecial())
+            <p class="plate px-5 py-4 text-sm flex gap-3 items-start" data-reveal>@include('partials.icon', ['i' => 'info', 'c' => 'w-4 h-4 mt-0.5 flex-none text-[var(--brand-1)]']) <span><b>{{ $kindNow->label() }}.</b> {{ $kindNow->hint() }}. Сравнивайте такие вклады между собой — с обычными по одной ставке их не сравнить.</span></p>
+        @endif
+    @endif
+
     <div class="grid lg:grid-cols-[290px_minmax(0,1fr)] gap-5 items-start">
         {{-- ===== Фильтры ===== --}}
         <aside class="lg:sticky lg:top-[88px]">
@@ -114,6 +130,20 @@
                     </fieldset>
                 @endif
 
+                {{-- A205 · проценты и досрочное изъятие --}}
+                <fieldset>
+                    <legend class="label mb-2.5">Проценты начисляют</legend>
+                    <div class="seg">
+                        <label><input type="radio" name="interest" value="" class="sr-only" @checked(! $filters->interest) data-default>Все</label>
+                        @foreach (['daily' => 'Каждый день', 'monthly' => 'Ежемес.', 'end' => 'В конце'] as $v => $l)
+                            <label class="whitespace-nowrap"><input type="radio" name="interest" value="{{ $v }}" class="sr-only" @checked($filters->interest === $v)>{{ $l }}</label>
+                        @endforeach
+                    </div>
+                    <label class="switch mt-2">Капитализация — на вклад<input type="checkbox" name="cap" value="1" class="sr-only" @checked($filters->capitalized)><i></i></label>
+                    <label class="switch" title="Досрочно можно забрать без штрафной комиссии — теряется максимум доход">Без штрафа за досрочное<input type="checkbox" name="nopenalty" value="1" class="sr-only" @checked($filters->noPenalty)><i></i></label>
+                </fieldset>
+
+                <input type="hidden" name="kind" value="{{ $filters->query()['kind'] ?? 'standard' }}">
                 <input type="hidden" name="sort" value="{{ $filters->sort }}" x-ref="sort">
 
                 <div class="flex gap-2 pt-1">

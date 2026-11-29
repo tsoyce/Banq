@@ -13,7 +13,11 @@ app/
 │         Resources/{Card,ServicePackage,PaymentSystem,CardTier}Resource   A32 (раздел меню «Карты»)
 │         Resources/LoanResource   A83 (Каталог → Кредиты)
 ├─ Console/Commands/ banq:import, banq:export, banq:schema, banq:token   A22 A23
-├─ Enums/DepositType.php ............ A07 типы вкладов КФГД + подписи из Excel
+├─ Enums/DepositType.php ............ A07 типы вкладов КФГД + подписи из Excel (режим операций)
+├─ Enums/DepositKind.php ............ A200 вид вклада: standard / education / housing / long_term (ПДС) / islamic / other; особые не смешиваются с обычными
+├─ Enums/BankKind.php ............... A200 тип организации: universal / housing (Отбасы) / development (ДОМ.РФ, БРК) / islamic / digital / specialized; typicalFeatures()
+├─ Enums/BankFeature.php ............ A200 возможности банка (banks.features): accounts, cards, salary, deposits, loans, mortgage, transfers, business
+├─ Support/DepositTerms.php ......... A201 справочники: PERIODS (daily…end), TO (deposit/account/choice), EARLY (keep_rate…forbidden), NO_PENALTY; подписи словами
 ├─ Enums/RatingKind.php ............. A18 вид рейтинга: author / objective / people (подпись, иконка, цвет серии)
 ├─ Http/
 │  ├─ Middleware/EnsureInstalled.php  A03 глобальный: .env/APP_KEY, редирект на /install
@@ -270,8 +274,8 @@ HTTP запрос
 |---|---|---|---|
 | `settings` | key (unique), value json, group | Settings::set (установка, админка) | Support\Settings → все шаблоны |
 | `users` | + role: admin/editor/user | установка, (этап 3: регистрация) | Auth, EnsureAdmin |
-| `banks` | code (unique), slug, aliases json, brand_color, status | BankSeeder, BankController, импорт | Home, админка, импорт |
-| `deposit_products` | bank_id, type, name, slug, can_replenish/withdraw, online_opening, min/max_amount, term_min/max | импорт (firstOrCreate) | Home, каталог (A14) |
+| `banks` | code (unique), slug, aliases json, brand_color, status, **kind** (BankKind), **is_state**, **features** json (BankFeature) — A200 | BankSeeder, BankController, импорт | Home, админка, импорт |
+| `deposit_products` | bank_id, type, **kind** (DepositKind), state_support, insured, name, slug, can_replenish/withdraw, online_opening, min/max_amount, term_min/max, **interest_period / interest_to** (вместо capitalization), **early_withdrawal, early_rate, penalty_days, penalty_fee, early_note** — A200 | импорт (firstOrCreate) | Home, каталог (A14) |
 | `deposit_rates` | product_id, currency, term_months, amount_from/to, rate, effective_rate, valid_from, **valid_to (null = текущая)**, source, import_id | импорт | Home, каталог: null в term_months/amount_from = «любой срок/сумма» |
 | `imports` | filename, path, rows_*, log json | DepositImporter | админка |
 | `banks` (+A18) | assets_bn, capital_bn (млрд ₸), financials_at | админка → Рейтинги → «Оценить» | ObjectiveRating, страница банка |
@@ -573,3 +577,13 @@ HTTP запрос
 - Проверка: шаг «Запись в журнале изменений» в `.github/workflows/tests.yml` (только pull_request; пропуск — Dependabot и метка `no-changelog`) + `tests/Feature/ChangelogTest.php` (все файлы разбираются).
 - Где видно: `footer-ver` в подвале (точка — выпуск за 3 дня), низ меню админки, «Система» в обзоре админки, мастер установки; `/changelog`; админка → Сайт → «Версии».
 - Что на сервере: `deploy.sh` пишет `storage/app/release.json` (`sha`, `deployed_at`); если `.git/HEAD` другой (откат) — показывается HEAD.
+
+## 16. Типы организаций и виды вкладов — A200–A207
+
+- **Банк**: `kind` (BankKind), `is_state`, `features` (список BankFeature). Новый банк без `features` получает `BankKind::typicalFeatures()`. Витрина: `/banks?kind=housing&can[]=cards` (BankController), чип типа и «что можно сделать» на `/banks/{slug}`, группа «Организация» в сравнении банков (`BankCompare`). Справочник формы — `BankResource::presets()` (типы + `BankResource::SPECIAL`: Отбасы, БРК, Al Hilal, Заман, Банк ДОМ.РФ, ВЭБ.РФ).
+- **Вклад**: `kind` (DepositKind) — программа, `type` (DepositType) — режим операций. Каталог `/deposits` по умолчанию показывает `kind=standard`; вкладки видов (`DepositCatalog::kindCounts()`), `?kind=all` — все. Фильтры `interest=daily|monthly|end`, `cap=1` (на вклад), `nopenalty=1` (DepositTerms::NO_PENALTY).
+- `Market::rates()` — только обычные вклады (лучшая ставка, бегущая строка, объективный рейтинг); `Market::allRates()` — все виды (счётчики, справочник банков).
+- `Income::calc(..., capitalize, period)` — сложный процент по периоду начисления, `end` и выплата на счёт — простой.
+- Шаблоны условий вклада — `DepositProductResource::templates()` (образовательный, жилстройсбережения, ПДС, исламский, ежедневная капитализация, штраф за досрочное…).
+- Обмен данными: `banks.kind/is_state/features`, `deposit_products.kind/state_support/insured/interest_period/interest_to/early_*/penalty_*`; старое `capitalization` принимается при импорте и раскладывается на два поля, в экспорт не попадает.
+- Новый вид вклада/тип организации — case в enum (label, hint, fromLabel); если нужен шаблон — строка в `templates()` / `SPECIAL`.

@@ -7,7 +7,8 @@
     $money = fn ($v) => number_format((float) $v, 0, ',', ' ').' '.currency_symbol(); // A21 · знак валюты страны
     $termLabel = fn (?int $m) => $m === null ? 'любой срок' : $m.' мес';
     $amountLabel = fn (?float $a) => $a === null ? 'любая сумма' : 'от '.number_format($a, 0, ',', ' ');
-    $capLabel = ['monthly' => 'ежемесячно', 'end' => 'в конце срока', 'none' => 'нет'][$product->capitalization] ?? null;
+    $kind = $product->kindEnum(); // A206 · вид вклада, проценты, досрочное изъятие
+    $early = $product->earlyLabel();
 @endphp
 @extends('layouts.app', [
     'title' => $product->name.' — '.$bank->displayName(),
@@ -29,11 +30,11 @@
                 <span class="bank-mark !w-14 !h-14 !text-[0.8rem]" style="--c: {{ $color }}">{{ $code }}</span>
                 <div>
                     <p class="font-semibold">{{ $bank->displayName() }}</p>
-                    <p class="text-sm muted">@if ($bank->deposit_insured)@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 inline -mt-0.5 text-[var(--ok)]']) участник {{ $bank->country?->guaranteeName() ?? 'системы гарантирования' }} @else вклады не застрахованы @endif</p>
+                    <p class="text-sm muted">@if (! $bank->isRegular()){{ $bank->kindEnum()->label() }} · @endif{{-- A206 --}}@if ($bank->deposit_insured)@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 inline -mt-0.5 text-[var(--ok)]']) участник {{ $bank->country?->guaranteeName() ?? 'системы гарантирования' }} @else вклады не застрахованы @endif</p>
                 </div>
             </div>
             <div>
-                <div class="flex flex-wrap gap-2 mb-4"><span class="chip">{{ $product->type->label() }} · {{ mb_strtolower($product->type->hint()) }}</span>@include('reviews._badge', ['target' => $product]){{-- A90 --}}</div>
+                <div class="flex flex-wrap gap-2 mb-4">@if ($kind->isSpecial())<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)]" title="{{ $kind->hint() }}">{{ $kind->label() }}</span>@endif{{-- A206 --}}<span class="chip">{{ $product->type->label() }} · {{ mb_strtolower($product->type->hint()) }}</span>@include('reviews._badge', ['target' => $product]){{-- A90 --}}</div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $product->name }}</h1>
                 @if ($product->description)<p class="muted mt-4 max-w-2xl">{{ $product->description }}</p>@endif
             </div>
@@ -144,6 +145,8 @@
                 <h2 class="font-display font-bold text-2xl mb-3">Условия</h2>
                 <dl class="grid sm:grid-cols-2 gap-x-8">
                     @foreach (array_filter([
+                        $kind->isSpecial() ? ['Вид вклада', $kind->label()] : null,
+                        $product->state_support ? ['Господдержка', $product->state_support] : null,
                         ['Тип вклада', $product->type->label()],
                         ['Валюта', implode(', ', array_keys($matrix) ?: ($product->currencies ?? [$bank->country?->currency ?? 'KZT']))],
                         ['Пополнение', $product->can_replenish ? 'да' : 'нет'],
@@ -151,13 +154,19 @@
                         ['Минимальная сумма', $product->min_amount ? $money($product->min_amount) : 'не указана'],
                         $product->max_amount ? ['Максимальная сумма', $money($product->max_amount)] : null,
                         ['Срок', $product->term_min || $product->term_max ? trim(($product->term_min ? 'от '.$product->term_min.' ' : '').($product->term_max ? 'до '.$product->term_max.' ' : '')).' мес' : 'не указан'],
-                        $capLabel ? ['Капитализация', $capLabel] : null,
+                        $product->interestLabel() ? ['Проценты', \Illuminate\Support\Str::ucfirst($product->interestLabel())] : null,
+                        $product->capitalized() !== null ? ['Капитализация', $product->capitalized() ? 'да' : 'нет, выплата'] : null,
+                        $early ? ['Если забрать досрочно', \Illuminate\Support\Str::ucfirst($early)] : null,
                         ['Открытие онлайн', $product->online_opening ? 'да' : 'в отделении'],
                         ['Гарантия '.($bank->country?->guaranteeName() ?? 'вклада'), $kdifLimit ? 'до '.$money($kdifLimit) : 'нет'],
                     ]) as [$k, $v])
                         <div class="list-row !py-3 justify-between sm:[&:nth-child(2)]:border-t-0"><dt class="muted text-sm">{{ $k }}</dt><dd class="font-semibold text-right">{{ $v }}</dd></div>
                     @endforeach
                 </dl>
+                @if ($product->hasPenalty() || $product->early_note)
+                    <p class="text-sm mt-4 flex gap-2 {{ $product->hasPenalty() ? 'text-[var(--warn)]' : 'muted' }}">@include('partials.icon', ['i' => 'info', 'c' => 'w-4 h-4 mt-0.5 flex-none'])
+                        <span>{{ $product->hasPenalty() ? 'Досрочное изъятие: '.$early.'.' : '' }} {{ $product->early_note }}</span></p>
+                @endif
                 @foreach ((array) $product->conditions as $c)
                     <p class="text-sm mt-3 flex gap-2">@include('partials.icon', ['i' => 'check', 'c' => 'w-4 h-4 mt-0.5 text-[var(--ok)] flex-none']) {{ is_array($c) ? implode(' — ', $c) : $c }}</p>
                 @endforeach
