@@ -11,6 +11,7 @@ app/
 ├─ Admin/ Navigation (A70 карта админки: группы меню, крошки, ⌘K, быстрые действия), Resource (A24 описание ресурса: колонки, поля, фильтры, массовые действия; A70 applySearch), ResourceRegistry,
 │         Resources/{Country,Bank,DepositProduct,DepositRate,User}Resource   A24
 │         Resources/{Card,ServicePackage,PaymentSystem,CardTier}Resource   A32 (раздел меню «Карты»)
+│         Resources/LoanResource   A83 (Каталог → Кредиты)
 ├─ Console/Commands/ banq:import, banq:export, banq:schema, banq:token   A22 A23
 ├─ Enums/DepositType.php ............ A07 типы вкладов КФГД + подписи из Excel
 ├─ Enums/RatingKind.php ............. A18 вид рейтинга: author / objective / people (подпись, иконка, цвет серии)
@@ -56,8 +57,12 @@ app/
 ├─ Http/Controllers/Admin/{Ticker,Currency}Controller   A40 /admin/ticker, /admin/currency
 ├─ views: partials/ticker (лента), partials/fx-card (карточка на главной), admin/ticker/edit, admin/currency/index   A40
 ├─ Services/Cards/ CardCatalog (scoped), CardFilters, CardScore (оценка 1–5 к рынку), CardOffer  A33
+├─ Models/Loan · Enums/LoanKind (A80: 8 видов, аудитория по умолчанию, сумма/срок калькулятора, fromLabel)
+├─ Services/Loans/ LoanCatalog (scoped), LoanFilters (URL ⇄ фильтры + сумма/срок), LoanScore (оценка 1–5 к программам того же вида), LoanOffer (+ платёж, переплата), LoanMath (аннуитет, дифф., график)  A81
+├─ Http/Controllers/LoanController (каталог, страница кредита)  A84 · Services/Exchange/Entities/LoanEntity  A82 · Compare/Types/LoanCompare  A86
+├─ views: loans/{index,_results,_offer,show}, blog/embeds/loan · css/loans.css  A84 A87
 ├─ Services/Compare/ CompareRegistry (TYPES, SOON, forRequest), CompareType (items, head, rows, url, stored),
-│                    Types/{Deposit,Card,Package,Bank,PaymentSystem}Compare   A53 универсальное сравнение
+│                    Types/{Deposit,Card,Package,Bank,PaymentSystem}Compare   A53 универсальное сравнение; LoanCompare — A86
 ├─ views: compare/{index,show,_tabs}, partials/compare-toggle ($type, $item, $wide, $class)   A53
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
@@ -114,6 +119,7 @@ app/
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
 database/migrations/2026_11_27_003000_create_card_tables  A30 карты, пакеты, платёжные системы (+ PaymentSystemSeeder: 10 систем, 32 уровня)
+database/migrations/2026_11_29_008000_create_loans_table  A80 кредиты
 database/migrations/2026_11_27_* .... countries + banks.country_id/deposit_insured (A21), api_tokens (A23), поля imports (A22)
 lang/ru/validation.php .............. A22 русские сообщения валидации
 routes/api.php ...................... A23 /api/v1
@@ -155,7 +161,7 @@ tests/ .............................. Unit: парсер Excel · Feature: ус�
                                        обмен данными + API (A22 A23: DataExchangeTest), ресурсы админки и страны на витрине (A24: AdminResourceTest)
 public/uploads/avatars/ ............. A28 фото пользователей (в git не попадают)
 public/uploads/blog/wp/ГГГГ/ММ/ ...... A43 файлы, перенесённые с WordPress (в git не попадают)
-tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18), профиль и кабинет (A28), карты (A33: CardCatalogTest; fixtures/cards-demo.json — вымышленные условия; A54: CardAudienceTest)
+tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18), профиль и кабинет (A28), карты (A33: CardCatalogTest; fixtures/cards-demo.json — вымышленные условия; A54: CardAudienceTest), кредиты (A80–A87: LoanCatalogTest; fixtures/loans-demo.json)
 routes/console.php .................. A18 команда banq:ratings-snapshot + расписание 03:10
 deploy.sh ........................... A11 деплой на BrainyCP; A19: автопоиск PHP, кеши только очищаются (ARTISAN_CACHE=1 — строить); A29: путь SQLite из chroot; A35: DEPLOY_SKIP_PULL
 deploy/banq-deploy .................. A35 принудительная команда ключа выкладки (копия в /usr/local/sbin): бэкап базы, deploy.sh от tsoy, проверка, откат
@@ -255,20 +261,21 @@ HTTP запрос
 | `imports` (+A22) | api_token_id, format (json/ndjson/xml/yaml/csv/tsv/xlsx/grid/matrix/form; A39), rows_updated включает удалённые (A39), source (admin/cli/api), mode, rows_failed, stats json; kind = список сущностей | DataExchange, DepositImporter | админка (история, журнал), API |
 | `users` (+A28) | username (unique, /u/…), avatar (путь в public), city, country_code ISO-2, bio ≤280, is_public, notify json {review_status, review_reply, rate_changes}, last_seen_at | регистрация (username — хук creating), кабинет → настройки | шапка, кабинет, профиль, отзывы |
 | `users` (+A46) | **admin_countries** json — id стран сотрудника (null — все); ставит только админ без ограничений | админка → Пользователи | AdminScope: списки, правка, выгрузки, таблица, импорт по умолчанию |
-| `favorites` | user_id, favoritable_type (`deposit`\|`bank`\|`card` A30), favoritable_id; unique тройка | FavoriteController | кабинет, кнопки-сердца (User::hasFavorite) |
+| `favorites` | user_id, favoritable_type (`deposit`\|`bank`\|`card` A30\|`loan` A85), favoritable_id; unique тройка | FavoriteController | кабинет, кнопки-сердца (User::hasFavorite) |
 | `payment_systems` (A30) | code (unique), slug, name, short_name, aliases json, scope international/regional/national, home_country, countries json, color, color_2, logo, logo_alt (A54: второй вариант знака), website, founded_year, headquarters, wallets json, description, meta, is_active, sort | миграция (сидер), админка, обмен | /payment-systems, карты |
 | `card_tiers` (A30) | payment_system_id, code, slug (unique), name, level 1–6, segment, description, privileges json, badge (A54: свой значок), badge_text (A54: подпись, «MIR Privilege»), meta (A54: tone — металл значка); unique(payment_system_id, code) | сидер, админка, обмен | карточка карты, страница системы |
 | `cards` (A30) | bank_id, kind (CardKind), audience (A54: CardAudience personal/business, индекс), name, slug, segment (без business — с A54 это audience), format, currencies, issue/annual/monthly fee, fee_note, cashback_max/base/note, balance_rate, credit_limit_max, grace_days, credit_rate(_effective), min_payment, cash_fee, free_cash_limit, transfer_fee, online_opening, delivery, validity_years, age_from, features json, color, color_2, image, description, conditions json, source_url, is_active, sort | админка, обмен | /cards, банк, главная, избранное |
 | `card_networks` (A30) | card_id, payment_system_id, card_tier_id nullable | CardEntity (networks), CardResource (флажки) | Card::networks() |
+| `loans` (A80) | bank_id, kind (LoanKind), audience (personal/business, индекс), name, slug (unique), currencies json, amount_min/max, term_min/max (мес.), rate_from/to, effective_rate_from/to (ГЭСВ), issue_fee (%), fee_note, down_payment (%), collateral (none/optional/required), collateral_note, guarantor, income_proof, age_from/to, repayment (annuity/differentiated/both), early_repayment, insurance, decision_time, online, program, features json, description, conditions json, color, source_url, is_active, sort | админка, обмен | /loans, банк, главная, избранное, сравнение, журнал |
 | `service_packages` (A30) + `card_service_package` | bank_id, name, slug, segment, monthly/annual fee, fee_note, perks json, conditions, description, color, source_url, is_active, sort | админка, обмен | /packages, карточка карты, банк |
-| `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
+| `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems; A86: loans), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
 | `currency_rates` (A40) | country_id, currency ISO, name, nominal (курс за N единиц), rate, change (к прошлому курсу по источнику), date, source (nbrk/cbu/cbr); unique(country_id, currency, date) | CurrencyRates::sync (cron `banq:fx-sync`, заход посетителя, админка) | карточка курсов, лента, админка → Курсы валют |
 | `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion) | миграция, админка, обмен | лента, рубрики |
 | `posts` (A37) | country_id?, category_id?, author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
 | `posts` + A42 | **type** post/page, **in_feed** (страница в ленте), **nav** aside/footer/null, **nav_sort**; meta.wp_key / meta.wp — откуда перенесено (A43) | PageResource, WpImporter | Post — глобальный скоуп `type` (публикации + страницы in_feed), Page — только страницы; /{slug} |
 | `redirects` (A42) | from_path (нормализованный, кириллица как есть), from_hash (sha256, уникальный), to_url, status 301/302, source wp/manual, note, hits, last_hit_at | RedirectResource, WpImporter | PageController (fallback), 404 на маршрутах, /?p= на главной |
 | `tags`, `post_tag` (A37) | slug, name · post_id + tag_id | Tag::idsFor (редактор, обмен) | /blog/tag/{slug} |
-| `postables` (A37) | post_id, postable_type (morph: bank, deposit, card, package, payment_system, card_tier), postable_id, **is_primary** (выбрано автором; false — добавлено каскадом) | Post::syncLinks | Post::about(), блок «О ком материал» |
+| `postables` (A37) | post_id, postable_type (morph: bank, deposit, card, package, payment_system, card_tier; A87: loan), postable_id, **is_primary** (выбрано автором; false — добавлено каскадом) | Post::syncLinks | Post::about(), блок «О ком материал» |
 | `post_reactions` (A37) | post_id, user_id, kind (like/fire/think/money); unique тройка | BlogController::react | реакции |
 | `code_snippets` (A50) | name, provider gtag/gtm/metrika/adsense/custom, tracking_id (проверяется по CodeSnippet::ID_PATTERNS), code (custom), placement head/body_start/body_end, countries json, skip_staff, is_active, sort | Коды и счётчики (admin); миграция из `site.counters` | Snippets → layouts/app, /ads.txt |
 | `ad_slots` (A51) | key (unique, стоит в шаблоне), name, description, formats json (image/native/html), width/height, m_width/m_height (пропорции резерва), fallback_code (код сети, только admin), is_active, sort; сидер: home-wide, sidebar, feed-native, article-inline | Реклама → Места | AdServer::pick, ads/slot |
@@ -349,7 +356,7 @@ HTTP запрос
 | GET, POST, GET/PUT | `/admin/ratings`, `/admin/ratings/snapshot`, `/admin/ratings/{bank}/edit` | admin.ratings.* | admin, editor (A18) |
 | GET, PUT, DELETE | `/admin/reviews?status=`, `/admin/reviews/{review}` (action=approve\|reject\|reply) | admin.reviews.* | admin, editor (A18) |
 | любой | все публичные страницы `?country=kz` | — | A21: выбрать страну (запоминается в cookie `banq_country`) |
-| GET, GET, POST, POST, GET, PUT, DELETE | `/admin/{key}`, `/{key}/create`, `/{key}`, `/{key}/bulk`, `/{key}/{id}/edit`, `/{key}/{id}` — key: countries\|banks\|deposits\|rates\|users\|cards\|packages\|payment-systems\|card-tiers (A32) | admin.resource.* | admin, editor; users — только admin (A24). Список: `q`, фильтры ресурса, `sort`, `dir`, `per` |
+| GET, GET, POST, POST, GET, PUT, DELETE | `/admin/{key}`, `/{key}/create`, `/{key}`, `/{key}/bulk`, `/{key}/{id}/edit`, `/{key}/{id}` — key: countries\|banks\|deposits\|rates\|users\|cards\|packages\|payment-systems\|card-tiers (A32)\|loans (A83) | admin.resource.* | admin, editor; users — только admin (A24). Список: `q`, фильтры ресурса, `sort`, `dir`, `per` |
 | GET | `/admin/search?q=` | admin.search | JSON для ⌘K (A24): записи всех ресурсов, доступных роли (A70); разделы и действия — на клиенте |
 | GET, POST, POST, POST | `/admin/database`, `/database/test`, `/database/switch`, `/database/restore` | admin.database.* | только admin (A34); switch/restore — throttle 5/мин, switch требует `confirm` |
 | GET, POST, POST, GET, GET, GET, GET | `/admin/exchange?tab=`, `/exchange/check`, `/exchange/apply`, `/exchange/export`, `/exchange/schema`, `/exchange/template/{entity}/{format}`, `/exchange/history/{import}` | admin.exchange.* | admin, editor (A22) |
@@ -360,6 +367,7 @@ HTTP запрос
 | POST, DELETE | `/api/v1/{entity}` | api.entity.upsert, api.entity.destroy | write; DELETE — ещё право delete (A39) |
 | GET, GET, GET, POST | `/admin/exchange/grid`, `/exchange/grid/{entity}`, `/exchange/grid/{entity}/rows`, `/exchange/grid/{entity}` | admin.exchange.grid* | admin, editor — табличный редактор (A39) |
 | GET | `/cards?audience=&kind=&system=&bank=&currency=&segment=&feat[]=&free=&sort=` (A54: audience по умолчанию personal, `business`, `all`), `/cards/compare?ids=`, `/cards/{card:slug}?from=ps:{slug}|bank` (A54: хлебные крошки назад) | cards.index, cards.compare, cards.show | все (A33); список — частичный ответ при `X-Requested-With` |
+| GET | `/loans?audience=&kind[]=&bank[]=&feature[]=&currency=&amount=&term=&nocollateral=&noincome=&online=&program=&sort=&q=` (audience по умолчанию personal, `business`, `all`), `/loans/{loan:slug}?amount=&term=&from=bank` | loans.index, loans.show | все (A84); список — частичный ответ при `X-Partial: results`; сравнение — `/compare/loans?ids=&amount=&term=` (A86) |
 | GET | `/payment-systems`, `/payment-systems/{system:slug}` | payment-systems.* | все (A33) |
 | GET | `/packages`, `/packages/{package:slug}` | packages.* | все (A33) |
 | GET, PUT | `/admin/ticker` | admin.ticker.* | admin, editor (A40) |
@@ -393,6 +401,7 @@ HTTP запрос
 - A28: классы `.avatar.is-gen` (буква на градиенте, `--h` — оттенок пользователя), `.avatar-xl`, `.fav-btn(.is-on, .btn-like)`, `.pop` (меню в шапке), `.tabs` (вкладки кабинета), `.toast` (session status), `.level`, `.status-{approved,pending,rejected}` + `.status-dot`, `.cells.cols-4`, `.empty`. Alpine `favorite(on)` — переключение избранного fetch'ем. Иконки: heart bell camera trash pin grid calendar link.
 - A33: `$store.cardCompare` (localStorage `banq.cardCompare`, та же фабрика `compareStore`), `cardFilters` (общий `catalogFilters` с вкладами), директива `x-tilt` (наклон и блик). Классы `.plastic*`, `.mini-card`, `.ps-*`, `.ps-tile`, `.level-dots`, `.card-offer`, `.key-nums`, `.perk`, `.score-bar`, `.ps-card`, `.tier-step`. Иконки: gift percent wifi plane coins cash layers crown.
 - A53: хранилища сравнения по видам — `COMPARE_TYPES` в app.js: `$store.compare` (вклады), `cardCompare`, `packageCompare`, `bankCompare`, `systemCompare` (ключи `banq.*.compare`); `$store.compareAll` (`count` по всем видам, `of(type)`, `current` — вид для панели: последний тронутый → `<html data-compare>` раздела → первый непустой; `banq.compare.last`). У хранилища `word(n)` — склонение. Классы `.cmp-tabs .cmp-count .cmp-group .cmp-sub .cmp-tile .ps-cmp`.
+- A84 кредиты (`resources/css/loans.css`): Alpine `loanFilters` (общий `catalogFilters`, список `#loan-results`), `loanCalc(opts)` (amount, months, rate, method annuity|differentiated, min/max/tmin/tmax → `calc` {first, last, interest, total, years[]}, `fits`, `share`, `years(n)`), `$store.loanCompare` (`banq.loans.compare`, A86). Классы `.loan-calc-bar .loan-calc-note .loan-offer(.is-first|.is-off) .loan-mark .loan-kind-ico .loan-pay .loan-pay-label .loan-actions .loan-split`. Иконка `car`. Хелпер `money_short()`.
 - A70: админка — `adminNav(current)` (группы меню сворачиваются, режим «только иконки»; localStorage `banq.admin.compact`, `banq.admin.closed`), `adminPalette(endpoint, pages, actions)` (разделы и действия фильтруются на клиенте, записи — `/admin/search`). Классы `.admin-shell(.is-compact) .admin-side-* .admin-link(.is-on .is-soon) .admin-group* .admin-badge .admin-crumbs .dash-tile .dash-{brand,ink,plain} .dash-go .dash-row`. Макет: `crumbTail` — последняя крошка у страниц правки.
 - A54: `.aud-tabs` (переключатель «Физлицам / Бизнесу / Все»; A65 — на экране до 480px делит ширину поровну), `.tier-badge` (`.is-img`), `.ps-logo`. Поле админки `type => 'image'` (`Resource::absorbUploads` → `public/uploads/{ключ ресурса}/`, SVG проверяется `Resource::safeSvg`; рядом остаётся поле пути/URL).
 - A36: Blade-компонент `<x-hscroll label="…">` (resources/views/components/hscroll.blade.php, Alpine `hscroll`) — горизонтальная лента без скроллбара с фейдом и стрелками (`.hscroll`, `.hscroll-end`); `partials.catalog-soon` ($title, $text, $items, $links, $class) — пустой каталог; классы `.qs-bar .qs-field .qs-label .qs-chevron .qs-submit` (быстрый подбор на главной), `.hero-title .hero-rate` (кегль в `cqi`), `.ink-plate`, `.offers` (контейнер) + области `.offer-head/-rate/-feats/-actions`. `partials.fav`: параметр `$wide` вместо `$label`. `CardKind::genitivePlural()`; `.cmp-scroll` (закреплённая колонка сравнения), `.cb-short/.cb-long` (панель сравнения на телефоне). Глобально: `text-wrap: balance` у заголовков, `pretty` у абзацев, тонкие скроллбары.
@@ -446,6 +455,7 @@ HTTP запрос
 | `typograph` | A36: вкл/выкл неразрывных пробелов (env `BANQ_TYPOGRAPH`) | Middleware Typography |
 | `cards.compare_limit` | до 4 карт в сравнении | $store.cardCompare (A33) |
 | `cards.score.debit`, `cards.score.credit` | веса «Оценки Banq» | CardScore (A33) |
+| `loans.features`, `loans.compare_limit`, `loans.default_amount` (по валюте, `*` — прочие), `loans.score` (rate, effective, amount, term, ease) | A80 A81 особенности кредитов, сумма по умолчанию в калькуляторе каталога, веса «Оценки Banq» | фильтры, админка, LoanFilters, LoanScore |
 | `fx.providers` | A40: код страны → класс RateProvider (KZ → НБРК, UZ → ЦБ РУз, RU → ЦБ РФ) | CurrencyRates::provider() |
 | `fx.defaults`, `fx.auto_refresh` (env `BANQ_FX_AUTO_REFRESH`), `fx.retry_minutes`, `fx.trend_days` | A40: валюты по умолчанию, обновление при заходе, пауза между попытками (30 мин), глубина спарклайна (30 дн.) | CurrencyRates |
 | `ticker.sources` | A40: типы контента ленты (ключ → TickerSource) | Ticker, админка → Бегущая строка |
@@ -460,7 +470,7 @@ HTTP запрос
 3. Ресурс админки `App\Admin\Resources\XxxResource` + строка в `ResourceRegistry` → список, фильтры, форма, массовые действия; пункт меню — в `layouts/admin`.
 4. Витрина: выборки через `Bank::inCountry()`, суммы — `currency_symbol()`, национальные названия — из `country()`.
 
-Пример раздела по этой схеме — «Карты» (A30–A33): `Card` + `CardEntity` + `CardResource` + `CardCatalog`. Международная сущность без страны — `PaymentSystem` (`home_country`, `countries`), карты страны выбираются через банк.
+Пример раздела по этой схеме — «Карты» (A30–A33): `Card` + `CardEntity` + `CardResource` + `CardCatalog`; «Кредиты» (A80–A87): `Loan` + `LoanEntity` + `LoanResource` + `LoanCatalog` + `LoanCompare` — самый свежий и компактный образец. Международная сущность без страны — `PaymentSystem` (`home_country`, `countries`), карты страны выбираются через банк.
 
 ## 11. Курсы валют и бегущая строка — A40
 

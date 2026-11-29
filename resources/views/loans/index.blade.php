@@ -21,7 +21,7 @@
             </nav>
             <div>
                 <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">{{ $kindTitle }} @if ($filters->audience){{ $filters->audience->forWhom() }} @endif<span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
-                <p class="muted mt-3">{{ $filters->kind()?->hint().'.' ?? ($isBiz ? 'Оборотные и инвестиционные кредиты, овердрафты, ипотека и авто для юрлиц и ИП.' : 'Наличными, ипотека, авто, рефинансирование и под залог.') }} Платёж и переплата считаются сразу под вашу сумму и срок; «Оценка Banq» — из данных, относительно рынка.</p>
+                <p class="muted mt-3">{{ $filters->kind() ? $filters->kind()->hint().'.' : ($isBiz ? 'Оборотные и инвестиционные кредиты, овердрафты, ипотека и авто для юрлиц и ИП.' : 'Наличными, ипотека, авто, рефинансирование и под залог.') }} Платёж и переплата считаются сразу под вашу сумму и срок; «Оценка Banq» — из данных, относительно рынка.</p>
                 <nav class="aud-tabs mt-5" aria-label="Для кого">
                     @foreach (\App\Enums\CardAudience::cases() as $a)
                         <a href="{{ route('loans.index', array_filter(['audience' => $filters->audienceParam($a)])) }}" @class(['is-active' => $filters->audience === $a])
@@ -108,6 +108,7 @@
                     <legend class="label mb-2.5">Вид кредита</legend>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($kinds as $k)
+                            @continue(! ($kindCounts[$k->value] ?? 0) && ! $filters->hasKind($k))
                             <label class="check-pill" title="{{ $k->hint() }}">
                                 <input type="checkbox" name="kind[]" value="{{ $k->value }}" class="sr-only" @checked($filters->hasKind($k))>
                                 {{ $k->label() }} <span class="count">{{ $kindCounts[$k->value] ?? 0 }}</span>
