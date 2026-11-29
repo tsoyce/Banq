@@ -3,6 +3,12 @@
     <h2 class="font-display font-bold text-lg">Модерация</h2>
     <p class="muted text-sm">{{ $item->sourceName() }} · {{ $item->published_at?->translatedFormat('j F Y, H:i') }} · сейчас: <b>{{ \App\Models\NewsItem::STATUSES[$item->status] }}</b>
         @if ($item->moderated_at)<span class="block faint text-xs">решение {{ $item->moderated_at->diffForHumans() }}</span>@endif</p>
+    @if ($item->flags || $item->topic_score !== null){{-- A232 · почему на проверке --}}
+        <div class="text-sm space-y-1">
+            @if ($labels = $item->flagLabels())<p><b>Почему на проверке:</b> {{ implode(', ', $labels) }}</p>@endif
+            @if ($item->topic_score !== null)<p class="faint text-xs">Очки темы «банки и финансы»: {{ $item->topic_score }} (по теме — от {{ config('banq.news.topic_publish') }})</p>@endif
+        </div>
+    @endif
     <div class="flex flex-wrap gap-2">
         @foreach (['published' => ['На сайт', 'btn-primary'], 'rejected' => ['Отклонить', 'btn-ghost']] as $st => [$label, $cls])
             @if ($item->status !== $st)
