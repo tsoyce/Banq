@@ -75,4 +75,16 @@ class CardTierLadderTest extends TestCase
         $this->assertStringNotContainsString('Карт в каталоге', $html);      // карт нет — цифру не показываем
         $this->assertStringNotContainsString('От базового до топового', $html);
     }
+
+    /** A223 · значки серии Infinite — свои файлы, они есть в public */
+    public function test_visa_infinite_series_badges_are_local_files(): void
+    {
+        $visa = PaymentSystem::where('code', 'VISA')->first();
+        foreach (['infinite', 'infinite_privilege', 'infinite_private'] as $code) {
+            $badge = $visa->tiers()->where('code', $code)->value('badge');
+            $this->assertStringStartsWith('/images/tiers/', $badge);
+            $this->assertFileExists(public_path($badge));
+        }
+        $this->assertStringContainsString('/images/tiers/visa-infinite-privilege.webp', $this->get(route('payment-systems.show', $visa))->getContent());
+    }
 }
