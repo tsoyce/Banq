@@ -258,6 +258,13 @@ body {
         grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'head rate' 'feats feats' 'actions actions';
     }
     .offer-head { grid-area: head; }
+    /* A165 · узкая карточка (телефон): «Сберегательный» не влезал рядом со ставкой и наезжал на неё — значок и ставка компактнее, длинное слово переносится */
+    @container (max-width: 440px) {
+        .offer { gap: 1rem 0.9rem; }
+        .offer-head { gap: 0.75rem; hyphens: auto; }
+        .offer-head .bank-mark { width: 2.5rem !important; height: 2.5rem !important; }
+        .offer .rate-big { font-size: 2.05rem !important; }
+    }
     .offer-rate { grid-area: rate; }
     .offer-feats { grid-area: feats; padding-top: 0.9rem; border-top: 1px solid var(--line); }
     .offer-actions { grid-area: actions; display: flex; align-items: center; gap: 0.5rem; }
@@ -462,6 +469,9 @@ body {
 /* ---------- A36 · Полировка: типографика, герой главной, сегментная форма ---------- */
 /* Заголовки переносятся сбалансированно (без «вдовы» в последней строке), абзацы — без висячего короткого слова */
 h1, h2, h3, h4, .font-display { text-wrap: balance; }
+/* A163 · заголовки без межстрочного «провала»: text-[22px] не задаёт интерлиньяж и брал 1.5 от body — двухстрочный h2 разваливался.
+   В слое base: утилиты text-xl/leading-* и .prose-banq переопределяют. */
+@layer base { h1, h2, h3 { line-height: 1.2; } }
 p, li, dd, figcaption, blockquote { text-wrap: pretty; }
 
 @layer components {
@@ -564,7 +574,12 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
     .aud-tabs > .is-active { background: var(--ink); color: var(--ink-text); box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5); }
     .aud-tabs .count { font-size: 0.78em; opacity: 0.6; font-variant-numeric: tabular-nums; }
     /* A65 · на узком экране вкладки делят ширину поровну, а не уходят за край */
-    @media (max-width: 479px) { .aud-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; } .aud-tabs > a, .aud-tabs > button { justify-content: center; padding-inline: 0.5rem; } }
+    /* A164 · на телефоне — во всю ширину; равные колонки обрезали «Все 7», поэтому ширина по содержимому и без иконок */
+    @media (max-width: 479px) {
+        .aud-tabs { display: flex; width: 100%; }
+        .aud-tabs > a, .aud-tabs > button { flex: 1 1 auto; justify-content: center; padding-inline: 0.55rem; gap: 0.3rem; font-size: 0.88rem; }
+        .aud-tabs svg { display: none; }
+    }
 
     /* Строка каталога карт: пластик · описание · ключевые цифры · действия */
     .card-offer { display: grid; gap: 1rem 1.25rem; align-items: start; /* A36: на телефоне карта — у заголовка, а не в середине высоты */ grid-template-columns: 104px minmax(0, 1fr); padding: 1.1rem 1.2rem; }
