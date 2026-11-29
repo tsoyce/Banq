@@ -4,6 +4,7 @@ namespace App\Admin\Resources;
 
 use App\Admin\Resource;
 use App\Models\PaymentSystem;
+use App\Support\Reference\PaymentSystemCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -75,6 +76,25 @@ class PaymentSystemResource extends Resource
             ['key' => 'cards', 'label' => 'Карт', 'sort' => 'cards_count', 'render' => fn (PaymentSystem $p) => self::html('<span class="tabular">'.$p->cards_count.'</span>')],
             ['key' => 'sort', 'label' => 'Порядок', 'sort' => 'sort', 'render' => fn (PaymentSystem $p) => self::html('<span class="faint tabular">'.$p->sort.'</span>')],
             ['key' => 'is_active', 'label' => 'На сайте', 'sort' => 'is_active', 'render' => fn (PaymentSystem $p) => self::yesNo($p->is_active)],
+        ];
+    }
+
+    /** A181 · Выбрал систему из справочника — подставились код, охват, страна, цвета, сайт, год, штаб-квартира, кошельки, описание. */
+    public function presets(?Model $m = null): ?array
+    {
+        $taken = PaymentSystem::query()->pluck('code')->map(fn ($c) => strtoupper($c))->flip();
+
+        return [
+            'label' => 'Выбрать систему из справочника',
+            'placeholder' => 'Visa, UnionPay, Мир, Humo…',
+            'help' => 'Подставятся код, охват, страна, фирменные цвета, сайт, год основания, штаб-квартира, кошельки и описание. Знак системы загрузите сами.',
+            'items' => collect(PaymentSystemCatalog::all())->map(fn (array $ps, string $code) => [
+                'label' => $ps['name'],
+                'hint' => (PaymentSystem::SCOPES[$ps['scope']] ?? $ps['scope']).($ps['home_country'] ? ' · '.$ps['home_country'] : ''),
+                'search' => implode(' ', [$ps['short_name'] ?? '', ...($ps['aliases'] ?? [])]),
+                'taken' => strtoupper((string) $m?->code) !== $code && $taken->has($code),
+                'values' => collect($ps)->except('tiers')->all(),
+            ])->all(),
         ];
     }
 

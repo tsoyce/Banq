@@ -5,6 +5,7 @@ namespace App\Admin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -155,6 +156,76 @@ abstract class Resource
         return [];
     }
 
+    /**
+     * A180 · Автозаполнение из справочника: над формой — поиск «Заполнить из справочника», выбор подставляет значения полей.
+     * null — у ресурса справочника нет. Формат: ['label', 'placeholder', 'help',
+     *   'clears' => [атрибуты, которые очищаются, если у выбранного значения нет],
+     *   'items' => [ключ => ['label', 'hint', 'search' => доп. слова для поиска, 'taken' => bool (уже есть в базе), 'values' => [атрибут => значение]]]].
+     * Значения — как атрибуты модели (вложенные массивы для полей с точкой: regulator => [short, url]); в вид формы их переводит presetPayload().
+     */
+    public function presets(?Model $m = null): ?array
+    {
+        return null;
+    }
+
+    /**
+     * A182 · Подстановка по значению поля (сайт, название, БИН): кнопка под полем → запрос на сервер → заполняются пустые поля формы.
+     * key => ['field' => поле-источник, 'label' => текст кнопки, 'run' => fn (string $value, Request, ?Model) => ['values' => [атрибут => значение], 'message']].
+     * Значения — как у presets(): атрибуты модели; ошибка источника — исключение с понятным текстом.
+     */
+    public function lookups(): array
+    {
+        return [];
+    }
+
+    /** A182 · Ответ подстановки в виде формы: [имя поля ввода => значение] только для полей ресурса. */
+    public function lookupPayload(array $values, ?Model $m = null): array
+    {
+        $out = [];
+        foreach ($this->fields($m) as $f) {
+            if (($f['virtual'] ?? false) || ($f['type'] ?? '') === 'password' || ! Arr::has($values, $f['name'])) {
+                continue;
+            }
+            $out[self::inputName($f['name'])] = $this->formValue($f, data_get($values, $f['name']));
+        }
+
+        return $out;
+    }
+
+    /** A180 · Справочник для формы: значения разложены по именам полей ввода (regulator[short]) и приведены к виду формы. */
+    public function presetPayload(?Model $m = null): ?array
+    {
+        $p = $this->presets($m);
+        if (! $p || empty($p['items'])) {
+            return null;
+        }
+        $fields = collect($this->fields($m))->reject(fn ($f) => ($f['virtual'] ?? false) || ($f['type'] ?? '') === 'password');
+        // 'clears' => [атрибуты]: поля, которые справочник очищает, если у выбранной записи значения нет (лимиты прошлой страны не остаются)
+        $clears = (array) ($p['clears'] ?? []);
+        $p['items'] = collect($p['items'])->map(function (array $it, $key) use ($fields, $clears) {
+            $values = [];
+            foreach ($fields as $f) {
+                $v = data_get($it['values'], $f['name']);
+                if ($v === null && ! Arr::has($it['values'], $f['name'])
+                    && ! collect($clears)->contains(fn ($c) => $f['name'] === $c || str_starts_with($f['name'], $c.'.'))) {
+                    continue;
+                }
+                $values[self::inputName($f['name'])] = $this->formValue($f, $v);
+            }
+
+            return ['key' => (string) $key, 'label' => $it['label'], 'hint' => $it['hint'] ?? '', 'taken' => (bool) ($it['taken'] ?? false),
+                'search' => mb_strtolower($it['label'].' '.$key.' '.($it['search'] ?? '')), 'values' => $values];
+        })->values()->all();
+
+        return $p;
+    }
+
+    /** A180 · Имя поля ввода: regulator.short → regulator[short]. */
+    public static function inputName(string $dot): string
+    {
+        return str_contains($dot, '.') ? preg_replace('/\.([^.]+)/', '[$1]', $dot) : $dot;
+    }
+
     /** Перед сохранением: можно поправить данные / модель. */
     public function saving(Model $m, array $data, Request $request): void {}
 
@@ -270,6 +341,13 @@ abstract class Resource
             return isset($f['value']) ? ($f['value'])($m) : null;
         }
         $v = $m ? data_get($m, $f['name']) : ($defaults[$f['name']] ?? ($f['default'] ?? null));
+
+        return $this->formValue($f, $v);
+    }
+
+    /** A180 · Значение атрибута → вид поля формы (список строкой, JSON текстом). */
+    public function formValue(array $f, mixed $v): mixed
+    {
         $v = $v instanceof \BackedEnum ? $v->value : $v;
         $v = $v instanceof \DateTimeInterface ? $v->format(($f['type'] ?? '') === 'datetime' ? 'Y-m-d\TH:i' : 'Y-m-d') : $v; // A37: datetime
 
@@ -277,7 +355,9 @@ abstract class Resource
             'list' => is_array($v) ? implode("\n", $v) : $v,
             'json' => $v === null ? '' : (is_string($v) ? $v : json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)),
             'password' => '',
-            default => $v,
+            'bool' => (bool) $v,
+            'checks' => array_map('strval', (array) $v),
+            default => is_array($v) ? null : $v,
         };
     }
 
