@@ -35,8 +35,9 @@ class CardCatalogTest extends TestCase
     {
         $this->assertSame(10, PaymentSystem::count());
         $visa = PaymentSystem::where('code', 'VISA')->firstOrFail();
-        $this->assertSame(['classic', 'gold', 'business', 'platinum', 'signature', 'infinite'], $visa->tiers->pluck('code')->all());
-        $this->assertSame(5, CardTier::where('slug', 'visa-infinite')->value('level'));
+        $this->assertSame(['instant', 'electron', 'classic', 'rewards', 'gold', 'platinum', 'signature', 'infinite', 'infinite_privilege', 'infinite_private',
+            'business', 'corporate', 'platinum_business', 'signature_business', 'infinite_business'], $visa->tiers->pluck('code')->all()); // A220
+        $this->assertSame(8, CardTier::where('slug', 'visa-infinite')->value('level'));
         $this->assertSame(['KG'], PaymentSystem::where('code', 'ELCART')->value('countries') ? PaymentSystem::where('code', 'ELCART')->first()->countries : null);
     }
 
