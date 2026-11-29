@@ -130,7 +130,7 @@ class JournalSectionsTest extends TestCase
         $this->get('/blog/n1')->assertOk()->assertSee('nav-sub-link is-active', false);
     }
 
-    /** A160 · подменю сворачивается: пункты в одной обёртке, внутри журнала раскрыто, вне — по запомненному состоянию. */
+    /** A170 · подменю сворачивается: пункты в одной обёртке, внутри журнала раскрыто, вне — по запомненному состоянию. */
     public function test_journal_submenu_is_collapsible(): void
     {
         $this->makePost('n1', ['section_id' => $this->section('news')->id]);
