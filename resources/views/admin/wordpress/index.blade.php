@@ -123,7 +123,7 @@
                 <p class="text-sm muted tabular">На месте {{ $cv->where('status', 'ok')->count() }} из {{ $cv->count() }} · потеряно {{ $cvBad->count() }} · не было и на WordPress {{ $cvNone->count() }}@if ($n = $cv->where('status', 'not_imported')->count()) · не перенесено {{ $n }}@endif</p>
             </div>
             @foreach (['lost', 'no_file', 'none', 'not_imported'] as $st)
-                @php($group = $cv->where('status', $st))
+                @php $group = $cv->where('status', $st); @endphp
                 @continue($group->isEmpty())
                 <details @if ($st !== 'none') open @endif>
                     <summary class="cursor-pointer font-semibold text-sm">{{ ucfirst($cvLabels[$st]) }} · {{ $group->count() }}</summary>

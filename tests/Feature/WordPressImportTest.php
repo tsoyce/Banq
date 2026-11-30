@@ -532,11 +532,11 @@ XML;
         $this->assertSame(2, $p['fixed']);
         $this->assertFileExists(public_path(ltrim($post->refresh()->cover, '/')));
         $this->assertStringStartsWith('/uploads/blog/wp/2022/01/inline-', Post::query()->where('slug', 'third')->value('cover'));
-        $this->assertSame([], collect($imp->coverAudit())->where('status', '!=', 'ok')->pluck('key')->all());
+        $this->assertSame(['page:3001' => 'none'], collect($imp->coverAudit())->where('status', '!=', 'ok')->pluck('status', 'key')->all()); // у оферты обложки не было
 
         // админка: блок «Обложки» и шаг через маршрут
         $admin = User::query()->where('role', 'admin')->first();
-        $this->actingAs($admin)->get(route('admin.wordpress.index'))->assertOk()->assertSee('Обложки')->assertSee('На месте 3 из 3');
+        $this->actingAs($admin)->get(route('admin.wordpress.index'))->assertOk()->assertSee('Обложки')->assertSee('На месте 3 из 4');
         $this->actingAs($admin)->postJson(route('admin.wordpress.covers'), ['mirror' => 'https://mirror.example'])->assertOk()->assertJsonPath('finished', true);
     }
 }
