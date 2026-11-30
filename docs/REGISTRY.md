@@ -83,13 +83,15 @@ app/
 ├─ Services/Exchange/Entities/ PostCategoryEntity, PostEntity (tags, links «type:slug», body или body_markdown)  A37; A136 PostSectionEntity (`post_sections`), поле `section` у публикаций и рубрик
 ├─ Models/Page (posts.type = page; nav(), кеш pages.nav), Models/Redirect (normalize, match, remember)  A42
 ├─ Admin/Resources/{Page,Redirect}Resource  A42 (Page — тот же редактор admin.posts.editor с $isPage; Redirect — Сайт → Редиректы)
+├─ Http/Controllers/SitemapController  A251 /sitemap.xml (view seo/sitemap, кеш 1 ч); /robots.txt — замыкание в routes/web.php
 ├─ Http/Controllers/PageController .. A42 Route::fallback: страница /{slug} → редирект со старого адреса → 404; redirectFor() — и для 404 на маршрутах (bootstrap/app.php)
 ├─ Services/WordPress/ WpSource (REST API → снимок), WxrReader (файл экспорта WXR → тот же снимок), WpContent (scan — проверка на взлом,
 │                     transform — HTML WordPress → журнал), WpMedia (проверка по сигнатуре, код внутри, перекодирование GD без EXIF, ≤ 2400px),
 │                     WpImporter (scan/plan → step по бюджету времени → report; состояние storage/app/wordpress/{state,snapshot}.json)  A43; переименованные оригиналы «-scaled-1» — A44;
-│                     fillMissing(mirror) — пропавшие свои картинки с запасной копии сайта (old.tsoy.in), опция mirror — A52
-├─ Console/Commands/WordPressImportCommand  A43 banq:wp-import --url= | --file= [--dry-run] [--resume] [--update] [--no-external] [--author=] [--mirror=]; --fill-missing --mirror=https://old.tsoy.in (A52)
-├─ Http/Controllers/Admin/WordPressController  A43 /admin/wordpress (только admin): scan, step (JSON), report (JSON-файл), reset; fill (A52, JSON)
+│                     fillMissing(mirror) — пропавшие свои картинки с запасной копии сайта (old.tsoy.in), опция mirror — A52;
+│                     wpCover/coverAudit/fillCovers(mirror, firstImage) — сверка и возврат обложек, меняется только cover — A250
+├─ Console/Commands/WordPressImportCommand  A43 banq:wp-import --url= | --file= [--dry-run] [--resume] [--update] [--no-external] [--author=] [--mirror=]; --fill-missing --mirror=https://old.tsoy.in (A52); --covers [--dry-run] [--mirror=] [--first-image] (A250)
+├─ Http/Controllers/Admin/WordPressController  A43 /admin/wordpress (только admin): scan, step (JSON), report (JSON-файл), reset; fill (A52, JSON); covers (A250, JSON)
 ├─ Models/CodeSnippet · Services/Ads/Snippets  A50 коды счётчиков и сетей (gtag, gtm, metrika, adsense, свой HTML) → layouts/app: head, body_start, body_end; adsTxtLines()
 ├─ Models/{AdSlot,AdCampaign,AdCreative,AdStat} · Services/Ads/AdServer  A51 своя реклама: pick(слот) → объявление/код сети, inject() в статью, sign/verify меток, record() показов и кликов, частота и «скрыть» (cookie)
 ├─ Http/Controllers/AdController ... A51 POST /ads/e (показы, «скрыть»), GET /ads/c/{метка} (клик → 302); A50 GET /ads.txt
@@ -437,6 +439,8 @@ HTTP запрос
 | GET, PUT, POST | `/admin/currency`, `/admin/currency/{country}/sync` (`days=30` — история) | admin.currency.* | admin, editor (A40); sync — throttle 10/мин |
 | GET, POST, POST, GET, POST | `/admin/wordpress`, `/wordpress/scan`, `/wordpress/step`, `/wordpress/report`, `/wordpress/reset` | admin.wordpress.* | только admin (A43); scan — throttle 10/мин |
 | POST | `/admin/wordpress/fill` (`mirror`) | admin.wordpress.fill | только admin (A52): шаг «дотянуть пропавшие картинки с копии», throttle 120/мин |
+| POST | `/admin/wordpress/covers` (`mirror?`, `first_image?`) | admin.wordpress.covers | только admin (A250): шаг «вернуть обложки», throttle 120/мин |
+| GET | `/sitemap.xml`, `/robots.txt` | sitemap, robots | все (A251) |
 | POST | `/ads/e` ({v: [метки], h: метка}) | ads.event | все; без CSRF (метки HMAC), throttle 120/мин (A51) |
 | GET | `/ads/c/{метка}` | ads.click | все; 302 на адрес объявления, throttle 60/мин (A51) |
 | GET | `/ads.txt` | ads.txt | все (A50) |

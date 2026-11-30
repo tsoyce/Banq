@@ -217,6 +217,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::post('/scan', 'scan')->middleware('throttle:10,1')->name('scan');
         Route::post('/step', 'step')->middleware('throttle:120,1')->name('step');
         Route::post('/fill', 'fill')->middleware('throttle:120,1')->name('fill'); // A52 · пропавшие файлы с запасной копии
+        Route::post('/covers', 'covers')->middleware('throttle:120,1')->name('covers'); // A250 · потерянные обложки
         Route::get('/report', 'report')->name('report');
         Route::post('/reset', 'reset')->name('reset');
     });
@@ -284,6 +285,12 @@ Route::get('/site.webmanifest', function () {
         ],
     ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 })->name('manifest');
+
+// A251 · Карта сайта и robots.txt — адреса от APP_URL (после переезда на tsoy.in меняются сами)
+Route::get('/sitemap.xml', App\Http\Controllers\SitemapController::class)->name('sitemap');
+Route::get('/robots.txt', fn () => response(implode("\n", [
+    'User-agent: *', 'Disallow: /admin', 'Disallow: /account', 'Disallow: /install', 'Disallow: /news/go/', '', 'Sitemap: '.route('sitemap'), '',
+]), 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->name('robots');
 
 // A42 · Страницы по адресу /{slug} и редиректы со старых адресов (WordPress tsoy.in, A43) — после всех маршрутов
 Route::fallback(PageController::class)->name('page.fallback');

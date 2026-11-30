@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 /**
  * A43 · php artisan banq:wp-import --url=https://tsoy.in [--dry-run] [--file=export.xml|snapshot.json] [--update] [--no-external] [--author=1] [--mirror=https://old.tsoy.in] [--json]
  * A52 · php artisan banq:wp-import --fill-missing --mirror=https://old.tsoy.in — пропавшие картинки с запасной копии.
+ * A250 · php artisan banq:wp-import --covers [--dry-run] [--mirror=https://old.tsoy.in] [--first-image] — сверка и возврат обложек.
  * Пробный прогон (--dry-run) показывает план и находки проверки, ничего не записывая. Без него — перенос целиком.
  */
 class WordPressImportCommand extends Command
@@ -23,6 +24,8 @@ class WordPressImportCommand extends Command
         {--author= : id пользователя-автора для всех записей}
         {--mirror= : запасная копия сайта для файлов, которых нет на основном (https://old.tsoy.in) — A52}
         {--fill-missing : только дотянуть пропавшие картинки с --mirror в уже перенесённые записи — A52}
+        {--covers : сверить обложки с WordPress и вернуть потерянные (с --dry-run — только сверка) — A250}
+        {--first-image : с --covers: где обложки не было и на WordPress — первая картинка из текста}
         {--json : отчёт в JSON}';
 
     protected $description = 'Перенос публикаций и страниц с WordPress (картинки, рубрики, теги, редиректы)';
@@ -30,6 +33,9 @@ class WordPressImportCommand extends Command
     public function handle(WpImporter $importer, WxrReader $wxr): int
     {
         try {
+            if ($this->option('covers')) { // A250
+                return $this->covers($importer);
+            }
             if ($this->option('fill-missing')) { // A52
                 if (! $this->option('mirror')) {
                     $this->error('Нужен --mirror=https://old.tsoy.in');
@@ -95,6 +101,34 @@ class WordPressImportCommand extends Command
             $this->error($e->getMessage());
 
             return self::FAILURE;
+        }
+
+        return self::SUCCESS;
+    }
+
+    /** A250 · Сверка обложек и возврат потерянных. */
+    private function covers(WpImporter $importer): int
+    {
+        $rows = collect($importer->coverAudit());
+        if ($rows->isEmpty()) {
+            $this->error('Нет снимка WordPress: сначала php artisan banq:wp-import --url=https://tsoy.in --dry-run');
+
+            return self::FAILURE;
+        }
+        $labels = ['ok' => 'на месте', 'lost' => 'потеряна', 'no_file' => 'нет файла', 'none' => 'не было', 'not_imported' => 'не перенесено'];
+        $this->info('Обложки: '.$rows->countBy('status')->map(fn ($n, $s) => ($labels[$s] ?? $s).' '.$n)->implode(', '));
+        $this->table(['Итог', 'Заголовок', 'На WordPress'], $rows->where('status', '!=', 'ok')->map(fn ($r) => [
+            $labels[$r['status']] ?? $r['status'], mb_strimwidth($r['title'], 0, 60, '…'), $r['wp_cover'] ? rawurldecode(basename((string) parse_url($r['wp_cover'], PHP_URL_PATH))) : ($r['first'] ? '(картинка в тексте)' : '—'),
+        ])->values()->all());
+        if ($this->option('dry-run')) {
+            return self::SUCCESS;
+        }
+        do {
+            $p = $importer->fillCovers($this->option('mirror') ?: null, (bool) $this->option('first-image'), 30);
+            $this->line("Записей {$p['done']} из {$p['total']}, обложек возвращено {$p['fixed']}");
+        } while (! $p['finished']);
+        foreach ($p['failed'] as $reason) {
+            $this->line('· '.$reason);
         }
 
         return self::SUCCESS;
