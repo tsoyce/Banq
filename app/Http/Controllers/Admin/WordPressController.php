@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  * 2) «Перенести» — браузер вызывает step() по очереди, каждый шаг ≤ 20 с (без очередей и cron), прогресс на странице.
  * 3) Отчёт — на странице и файлом JSON.
  * 4) A52 · «Дотянуть с копии» — записи с пропавшими картинками переносятся заново, файлы — с запасной копии (old.tsoy.in).
+ * 5) A250 · «Обложки» — сверка обложек с WordPress и возврат потерянных (меняется только обложка записи).
  */
 class WordPressController extends Controller
 {
@@ -35,6 +36,7 @@ class WordPressController extends Controller
         return view('admin.wordpress.index', [
             'state' => $state, 'report' => $state ? $this->importer->report() : null,
             'progress' => $state ? $this->importer->progress() : null,
+            'covers' => $state ? $this->importer->coverAudit() : [], // A250
         ]);
     }
 
@@ -88,6 +90,20 @@ class WordPressController extends Controller
         $data = $request->validate(['mirror' => ['required', 'url:http,https', 'max:255']], [], ['mirror' => 'адрес копии']);
         try {
             return response()->json($this->importer->fillMissing($data['mirror'], 20));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+    }
+
+    /** A250 · Вернуть потерянные обложки — шаг ≤ 20 с, браузер повторяет до finished. */
+    public function covers(Request $request): JsonResponse
+    {
+        $this->guard($request);
+        $data = $request->validate(['mirror' => ['nullable', 'url:http,https', 'max:255'], 'first_image' => ['nullable', 'boolean']], [], ['mirror' => 'адрес копии']);
+        try {
+            return response()->json($this->importer->fillCovers($data['mirror'] ?? null, $request->boolean('first_image'), 20));
         } catch (\Throwable $e) {
             report($e);
 

@@ -109,6 +109,50 @@
         </section>
     @endif
 
+    {{-- A250 · Обложки: сверка с WordPress и возврат потерянных --}}
+    @php
+        $cv = collect($covers ?? []);
+        $cvBad = $cv->whereIn('status', ['lost', 'no_file']);
+        $cvNone = $cv->where('status', 'none');
+        $cvLabels = ['lost' => 'обложка была на WordPress, у нас нет', 'no_file' => 'в записи указана, файла на диске нет', 'none' => 'не было и на WordPress', 'not_imported' => 'запись не перенесена'];
+    @endphp
+    @if ($cv->isNotEmpty())
+        <section class="glass p-6 mt-5 space-y-3" x-data="wpCovers(@js(['url' => route('admin.wordpress.covers'), 'mirror' => $state['covers']['mirror'] ?? ($state['options']['mirror'] ?? null)]))">
+            <div>
+                <p class="font-display font-bold text-xl">Обложки</p>
+                <p class="text-sm muted tabular">На месте {{ $cv->where('status', 'ok')->count() }} из {{ $cv->count() }} · потеряно {{ $cvBad->count() }} · не было и на WordPress {{ $cvNone->count() }}@if ($n = $cv->where('status', 'not_imported')->count()) · не перенесено {{ $n }}@endif</p>
+            </div>
+            @foreach (['lost', 'no_file', 'none', 'not_imported'] as $st)
+                @php($group = $cv->where('status', $st))
+                @continue($group->isEmpty())
+                <details @if ($st !== 'none') open @endif>
+                    <summary class="cursor-pointer font-semibold text-sm">{{ ucfirst($cvLabels[$st]) }} · {{ $group->count() }}</summary>
+                    <ul class="mt-2 text-sm space-y-1">
+                        @foreach ($group as $r)
+                            <li class="min-w-0">· <a href="{{ $r['url'] }}" target="_blank" class="underline underline-offset-4">{{ $r['title'] }}</a>
+                                @if ($r['wp_cover'])<a href="{{ $r['wp_cover'] }}" target="_blank" rel="noopener nofollow" class="font-mono text-xs faint break-all">{{ rawurldecode(basename(parse_url($r['wp_cover'], PHP_URL_PATH) ?? '')) }}</a>@endif
+                                @if ($r['first'])<span class="text-xs faint">· в тексте есть картинка</span>@endif
+                                @if ($r['error'])<span class="text-xs" style="color: var(--warn)">· {{ $r['error'] }}</span>@endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endforeach
+            @if ($cvBad->isNotEmpty() || $cvNone->whereNotNull('first')->isNotEmpty())
+                <p class="text-xs faint">Меняется только обложка: текст и правки после переноса остаются. Файл берётся с основного сайта, если его там нет — с копии.</p>
+                <div class="flex flex-wrap gap-3 items-center">
+                    <input type="url" x-model="mirror" class="input max-w-xs" placeholder="https://old.tsoy.in">
+                    @if ($cvNone->whereNotNull('first')->isNotEmpty())
+                        <label class="switch text-sm"><span>Где обложки не было — первая картинка из текста ({{ $cvNone->whereNotNull('first')->count() }})</span><input type="checkbox" x-model="first" class="sr-only"><i></i></label>
+                    @endif
+                    <button type="button" class="btn btn-brand" @click="run()" :disabled="running"><span x-show="!running">Вернуть обложки</span><span x-show="running" x-cloak>Скачиваю…</span></button>
+                </div>
+                <p class="text-xs faint tabular" x-show="p" x-cloak x-text="p ? (p.done + ' из ' + p.total + ' · вернул ' + p.fixed + (p.current ? ' · ' + p.current : '')) : ''"></p>
+                <p class="error" x-show="error" x-text="error" x-cloak></p>
+            @endif
+        </section>
+    @endif
+
     {{-- A52 · Дотянуть пропавшие картинки с запасной копии --}}
     @php $missingPosts = collect($report['items'] ?? [])->filter(fn ($i) => collect($i['result']['missing'] ?? [])->contains(fn ($u) => str_contains($u, '/wp-content/uploads/'))); @endphp
     @if ($phase === 'done' && ($missingPosts->isNotEmpty() || ! empty($state['fill'])))
@@ -166,7 +210,7 @@
                             <td class="py-2 pr-3 max-w-[16rem]">@if ($i['skip'])<span class="faint">—</span>@else<a href="{{ $res['url'] ?? url($i['new_url']) }}" target="_blank" class="font-mono text-xs truncate block {{ $res ? 'underline underline-offset-4' : '' }}">{{ $i['new_url'] }}</a>@endif</td>
                             <td class="py-2 pr-6 whitespace-nowrap text-xs">
                                 @if ($i['skip']) {{ $i['skip'] }}
-                                @elseif ($res) {{ ['created' => 'создано', 'updated' => 'обновлено', 'kept' => 'уже было, не тронуто', 'missing' => 'нет в снимке'][$res['action']] ?? $res['action'] }}@if (! empty($res['missing'])) · <span title="{{ implode("\n", $res['missing']) }}" style="color: var(--warn)">не скачано {{ count($res['missing']) }}</span>@endif
+                                @elseif ($res) {{ ['created' => 'создано', 'updated' => 'обновлено', 'kept' => 'уже было, не тронуто', 'missing' => 'нет в снимке'][$res['action']] ?? $res['action'] }}@if (! empty($res['missing'])) · <span title="{{ implode("\n", $res['missing']) }}" style="color: var(--warn)">не скачано {{ count($res['missing']) }}</span>@endif@if (! empty($res['cover_missing'])) · <span title="{{ $res['cover_missing'] }}" style="color: var(--warn)">без обложки</span>@endif
                                 @else {{ $i['exists'] ? 'уже перенесено' : 'будет создано' }} @endif
                             </td>
                         </tr>
@@ -179,6 +223,27 @@
 
 <script>
 document.addEventListener('alpine:init', () => {
+    // A250 · шаги «вернуть обложки»
+    Alpine.data('wpCovers', (cfg) => ({
+        mirror: cfg.mirror || 'https://old.tsoy.in', first: false, p: null, running: false, error: '',
+        async run() {
+            this.running = true; this.error = ''; this.p = null;
+            const token = document.querySelector('meta[name=csrf-token]')?.content;
+            let fails = 0;
+            while (!this.p?.finished) {
+                try {
+                    const r = await fetch(cfg.url, { method: 'POST', headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ mirror: this.mirror || null, first_image: this.first }) });
+                    const j = await r.json();
+                    if (!r.ok) throw new Error(j.error || j.message || ('Ошибка ' + r.status));
+                    this.p = j; fails = 0;
+                } catch (e) {
+                    if (++fails >= 3) { this.error = e.message; this.running = false; return; }
+                    await new Promise((res) => setTimeout(res, 3000));
+                }
+            }
+            location.reload();
+        },
+    }));
     // A52 · шаги «дотянуть с копии»
     Alpine.data('wpFill', (cfg) => ({
         mirror: cfg.fill?.mirror || 'https://old.tsoy.in', p: null, running: false, error: '',

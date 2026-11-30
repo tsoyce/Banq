@@ -476,4 +476,67 @@ XML;
         $editor = User::factory()->create(['role' => 'editor']);
         $this->actingAs($editor)->get(route('admin.wordpress.index'))->assertForbidden();
     }
+
+    /** A250 · Потерянные обложки: сверка и возврат с копии; текст и правки записи не трогаются; запасные источники обложки. */
+    public function test_lost_covers_are_audited_and_filled_from_mirror(): void
+    {
+        $this->seedCatalog();
+        $s = self::SITE;
+        $snap = $this->snapshot();
+        // второй записи обложку отдаёт только Jetpack, третьей — нет обложки, но в тексте есть картинка
+        $snap['posts'][1]['jetpack_featured_media_url'] = $s.'/wp-content/uploads/2023/03/jet.jpg';
+        $snap['posts'][] = ['id' => 2100, 'slug' => 'third', 'status' => 'publish', 'link' => $s.'/third/', 'date_gmt' => '2022-01-01T00:00:00',
+            'title' => ['rendered' => 'Третья'], 'content' => ['rendered' => '<p>Текст третьей записи.</p><p><img class="wp-image-31" src="'.$s.'/wp-content/uploads/2022/01/inline-1024x500.jpg" alt="Внутри"></p>'],
+            'excerpt' => ['rendered' => ''], 'author' => 1, 'featured_media' => 0, 'categories' => [9], 'tags' => []];
+        $snap['media'][] = ['id' => 31, 'source_url' => $s.'/wp-content/uploads/2022/01/inline.jpg', 'mime_type' => 'image/jpeg'];
+
+        // на основном сайте обложек нет (как у части записей tsoy.in)
+        Http::fake([$s.'/wp-content/uploads/2025/08/card.png' => Http::response($this->png()), '*' => Http::response('', 404)]);
+        $imp = app(WpImporter::class);
+        $imp->scan(snapshot: $snap, options: []);
+        for ($i = 0; $i < 20 && ! $imp->step(60)['finished']; $i++);
+
+        $post = Post::query()->where('slug', 'halyk-2025')->firstOrFail();
+        $this->assertNull($post->cover);
+        $this->assertSame($s.'/wp-content/uploads/2025/08/cover.jpg', collect($imp->report()['items'])->firstWhere('key', 'post:2506')['result']['cover_missing']);
+        $post->update(['body' => '<p>Правка после переноса</p>']);
+
+        $audit = collect($imp->coverAudit())->keyBy('key');
+        $this->assertSame('lost', $audit['post:2506']['status']);
+        $this->assertSame('lost', $audit['post:2099']['status']);
+        $this->assertSame('jetpack', $audit['post:2099']['from']);
+        $this->assertSame('none', $audit['post:2100']['status']);
+        $this->assertStringContainsString('inline-1024x500.jpg', $audit['post:2100']['first']);
+
+        // копия отдаёт файлы
+        Http::fake([
+            'https://mirror.example/wp-content/uploads/2025/08/cover.jpg' => Http::response($this->jpegWithExif()),
+            'https://mirror.example/wp-content/uploads/2023/03/jet.jpg' => Http::response($this->jpegWithExif()),
+            'https://mirror.example/wp-content/uploads/2022/01/inline.jpg' => Http::response($this->jpegWithExif()),
+            '*' => Http::response('', 404),
+        ]);
+        for ($i = 0; $i < 10 && ! ($p = $imp->fillCovers('https://mirror.example', false, 60))['finished']; $i++);
+        $this->assertSame(2, $p['fixed']);
+
+        $post->refresh();
+        $this->assertStringStartsWith('/uploads/blog/wp/2025/08/cover-', $post->cover);
+        $this->assertFileExists(public_path(ltrim($post->cover, '/')));
+        $this->assertSame('<p>Правка после переноса</p>', $post->body);
+        $this->assertStringStartsWith('/uploads/blog/wp/2023/03/jet-', Post::query()->where('slug', 'vtoraya')->value('cover'));
+        $this->assertNull(Post::query()->where('slug', 'third')->value('cover'));
+
+        // по желанию — первая картинка текста; файл обложки пропал с диска — сверка видит и качает снова
+        File::delete(public_path(ltrim($post->cover, '/')));
+        $this->assertSame('no_file', collect($imp->coverAudit())->firstWhere('key', 'post:2506')['status']);
+        for ($i = 0; $i < 10 && ! ($p = $imp->fillCovers('https://mirror.example', true, 60))['finished']; $i++);
+        $this->assertSame(2, $p['fixed']);
+        $this->assertFileExists(public_path(ltrim($post->refresh()->cover, '/')));
+        $this->assertStringStartsWith('/uploads/blog/wp/2022/01/inline-', Post::query()->where('slug', 'third')->value('cover'));
+        $this->assertSame([], collect($imp->coverAudit())->where('status', '!=', 'ok')->pluck('key')->all());
+
+        // админка: блок «Обложки» и шаг через маршрут
+        $admin = User::query()->where('role', 'admin')->first();
+        $this->actingAs($admin)->get(route('admin.wordpress.index'))->assertOk()->assertSee('Обложки')->assertSee('На месте 3 из 3');
+        $this->actingAs($admin)->postJson(route('admin.wordpress.covers'), ['mirror' => 'https://mirror.example'])->assertOk()->assertJsonPath('finished', true);
+    }
 }
