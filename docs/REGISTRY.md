@@ -102,7 +102,7 @@ app/
 ├─ Widgets/WidgetRegistry .......... A60 виджеты: зоны (header, sidebar, home_top, home_main, home_aside, A178 blog_aside), виды с полями, набор по умолчанию, for(зона) — кэш `widgets.v`, фильтр по стране
 ├─ Widgets/WidgetData ............. A61 данные виджетов главной (scoped на запрос): hero, news, trending, journal, pulse, deposits, products, ratings, fx, calc, tags, html; показанное выше не повторяется; A135 journal_sections (разделы журнала плитками), у news и journal — настройка «Раздел журнала» (slug)
 ├─ Models/Widget · Http/Controllers/Admin/WidgetController  A60 A63 админка → Контент → Виджеты: зона целиком (порядок = порядок строк), сброс к набору по умолчанию; 403 сотруднику с ограничением по странам
-├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,pulse,news,trending,journal,journal_sections,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
+├─ views: home (A61 главная из виджетов), widgets/{_item,_head,hero,author (A262),pulse,news,trending,journal,journal_sections,banner,deposits,products,ratings,fx,actions,calc,tags,ad,html}, admin/widgets/index · css/home.css   A62 A63
 ├─ Support/Founder ................. A55 основатель (settings author.user_id, иначе первый админ): user(), is(), urlFor() — подпись автора ведёт на /author
 ├─ Services/Crawl/ Fetcher (A100: вежливый загрузчик — свой UA, robots.txt (RobotsTxt, кеш сутки), Crawl-delay/пауза на сайт, ETag/Last-Modified, лимит размера, запрет внутренних адресов), FetchResult, CrawlBlocked
 ├─ Services/News/ NewsCollector (A100: run/preview/runDue/ensureFresh → defer/prune/toDraft), FeedParser (RSS 2.0, RDF, Atom, JSON Feed, HTML по CSS-селекторам; русские даты), EntityLinker (банки страны и МПС по названию/алиасам/коду), NewsTriage (A230: очки темы «банки и финансы», причины спорности, вердикт publish/review/drop, рубрика THEMES; retriage)
@@ -141,12 +141,13 @@ config/banq.php ..................... версия, путь lock-файла, в
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
 database/migrations/2026_11_27_003000_create_card_tables  A30 карты, пакеты, платёжные системы (+ PaymentSystemSeeder: 10 систем, 32 уровня)
 database/migrations/2026_11_29_008000_create_loans_table  A80 кредиты
+database/migrations/2026_11_30_026000_add_author_widget  A262 «От автора» после Hero в настроенной зоне home_top
 database/migrations/2026_11_27_* .... countries + banks.country_id/deposit_insured (A21), api_tokens (A23), поля imports (A22)
 lang/ru/validation.php .............. A22 русские сообщения валидации
 routes/api.php ...................... A23 /api/v1
 database/seeders/BankSeeder.php ..... 18 банков РК с алиасами (черновик, сверить с АРРФР)
 resources/
-├─ css/app.css ...................... A13 дизайн-система v2 «Bento» (токены, карточки, пилюли, темы)
+├─ css/app.css ...................... A13 дизайн-система v2 «Bento» (токены, карточки, пилюли, темы); A260 градиент знака TA: --ta-pink/violet/blue/cyan → --grad, --grad-warm, --grad-soft
 ├─ js/app.js ........................ A04 Alpine: тема, x-count, калькулятор, reveal
 ├─ js/sheet.js ...................... A39 табличный редактор: класс Grid (виртуальная отрисовка, выделение, правка, буфер TSV, отмена) + Alpine.data('sheet')
 ├─ css/blog.css ..................... A37 журнал: лента, обложки, статья (.prose-banq), реакции, комментарии, вставки .embed, редактор .ed-*; A177 шапка .jpulse («Свежее»), темы .jtags

@@ -171,10 +171,14 @@
                 </ul>
             </div>
         </div>
+        {{-- A261 · Словесный знак T·S·O·Y плитками (айдентика 2020) и «My Unlimited Story»; плитка по наведению заливается градиентом TA --}}
+        <a href="{{ route('author') }}" class="footer-tiles" aria-label="TSOY · My Unlimited Story">
+            <span class="footer-tiles-row">@foreach (['T', 'S', 'O', 'Y'] as $i => $ch)<span style="--i: {{ $i }}" aria-hidden="true">{{ $ch }}</span>@endforeach</span>
+            <em aria-hidden="true">My Unlimited Story</em>
+        </a>
         <div class="footer-bottom">
             <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif <a href="{{ route('changelog') }}" class="footer-ver ml-1.5" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}</p>
             @if (settings('site.footer_text'))<p class="max-w-xl lg:text-center">{{ settings('site.footer_text') }}</p>@endif
-            <span class="footer-sign" title="My Unlimited Story"><img src="{{ asset('images/brand/unlimited-story.png') }}" alt="TA · Unlimited Story" width="68" height="26" loading="lazy"></span>
         </div>
     </div>
 </footer>

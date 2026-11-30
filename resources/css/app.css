@@ -81,13 +81,19 @@
 :root {
     --radius: 26px;
     --radius-sm: 14px;
-    --grad: linear-gradient(115deg, var(--brand-1), var(--brand-2));
-    --grad-soft: linear-gradient(135deg, #d9ccff 0%, #c7e9ff 55%, #e8f7ff 100%);
-    --grad-warm: linear-gradient(135deg, #3b2bd9 0%, #6d4bff 45%, #f97316 120%);
+    /* A260 · градиент знака TA (logo-ta-500.png): розово-фиолетовый → фиолет → синий → циан.
+       --grad — акценты (полоски, текст, рамки), --grad-warm — «фирменные» карточки с белым текстом (темнее, для контраста). */
+    --ta-pink: #c93fb8;
+    --ta-violet: #9a4ae0;
+    --ta-blue: #4a7fd8;
+    --ta-cyan: #4ab3c6;
+    --grad: linear-gradient(115deg, var(--ta-pink) 0%, var(--ta-violet) 38%, var(--ta-blue) 78%, var(--ta-cyan) 100%);
+    --grad-soft: linear-gradient(135deg, #f1d6f0 0%, #ded2fb 40%, #d1e1fa 75%, #d6f1f5 100%);
+    --grad-warm: linear-gradient(125deg, #8a2a9e 0%, #6d33c9 42%, #3a55c4 82%, #2f7fa8 120%);
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 [data-theme='dark'] {
-    --grad-soft: linear-gradient(135deg, #2a1f55 0%, #12324a 60%, #0f2533 100%);
+    --grad-soft: linear-gradient(135deg, #3a1a45 0%, #2a1f55 40%, #142a50 75%, #0f2a33 100%);
 }
 
 /* ---------- База ---------- */
@@ -231,7 +237,7 @@ body {
 
     /* Верхняя тёмная лента с бегущей строкой (как у vibecoding) */
     .topline { background: #000; color: #e4e4e7; position: relative; overflow-x: clip; /* A21: меню стран выпадает вниз */ z-index: 45; }
-    .topline::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--brand-1), var(--brand-2), #4ade80, var(--brand-3), var(--brand-1)); background-size: 200% 100%; animation: flow 8s linear infinite; }
+    .topline::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--ta-pink), var(--ta-violet), var(--ta-blue), var(--ta-cyan), var(--ta-pink)); background-size: 200% 100%; /* A260 */ animation: flow 8s linear infinite; }
     .ticker { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); overflow: hidden; }
     .ticker-track { display: flex; gap: 2rem; width: max-content; animation: marquee 50s linear infinite; }
     .ticker:hover .ticker-track { animation-play-state: paused; }
