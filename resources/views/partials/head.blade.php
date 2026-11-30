@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{{ isset($title) ? $title.' · ' : '' }}{{ settings('site.name') }}</title>
+@isset($robots)<meta name="robots" content="{{ $robots }}">{{-- A273 · страница поиска не индексируется --}}@endisset
 <meta name="description" content="{{ $description ?? settings('site.description') }}">
 <meta property="og:title" content="{{ $title ?? settings('site.name') }}">
 <meta property="og:description" content="{{ $description ?? settings('site.description') }}">
