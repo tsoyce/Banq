@@ -210,7 +210,7 @@
                             <td class="py-2 pr-3 max-w-[16rem]">@if ($i['skip'])<span class="faint">—</span>@else<a href="{{ $res['url'] ?? url($i['new_url']) }}" target="_blank" class="font-mono text-xs truncate block {{ $res ? 'underline underline-offset-4' : '' }}">{{ $i['new_url'] }}</a>@endif</td>
                             <td class="py-2 pr-6 whitespace-nowrap text-xs">
                                 @if ($i['skip']) {{ $i['skip'] }}
-                                @elseif ($res) {{ ['created' => 'создано', 'updated' => 'обновлено', 'kept' => 'уже было, не тронуто', 'missing' => 'нет в снимке'][$res['action']] ?? $res['action'] }}@if (! empty($res['missing'])) · <span title="{{ implode("\n", $res['missing']) }}" style="color: var(--warn)">не скачано {{ count($res['missing']) }}</span>@endif@if (! empty($res['cover_missing'])) · <span title="{{ $res['cover_missing'] }}" style="color: var(--warn)">без обложки</span>@endif
+                                @elseif ($res) {{ ['created' => 'создано', 'updated' => 'обновлено', 'kept' => 'уже было, не тронуто', 'missing' => 'нет в снимке'][$res['action']] ?? $res['action'] }}@if (! empty($res['missing'])) · <span title="{{ implode("\n", $res['missing']) }}" style="color: var(--warn)">не скачано {{ count($res['missing']) }}</span>@endif @if (! empty($res['cover_missing'])) · <span title="{{ $res['cover_missing'] }}" style="color: var(--warn)">без обложки</span>@endif
                                 @else {{ $i['exists'] ? 'уже перенесено' : 'будет создано' }} @endif
                             </td>
                         </tr>

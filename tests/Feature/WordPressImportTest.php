@@ -490,8 +490,14 @@ XML;
             'excerpt' => ['rendered' => ''], 'author' => 1, 'featured_media' => 0, 'categories' => [9], 'tags' => []];
         $snap['media'][] = ['id' => 31, 'source_url' => $s.'/wp-content/uploads/2022/01/inline.jpg', 'mime_type' => 'image/jpeg'];
 
-        // на основном сайте обложек нет (как у части записей tsoy.in)
-        Http::fake([$s.'/wp-content/uploads/2025/08/card.png' => Http::response($this->png()), '*' => Http::response('', 404)]);
+        // на основном сайте обложек нет (как у части записей tsoy.in), на копии — есть
+        Http::fake([
+            $s.'/wp-content/uploads/2025/08/card.png' => Http::response($this->png()),
+            'https://mirror.example/wp-content/uploads/2025/08/cover.jpg' => Http::response($this->jpegWithExif()),
+            'https://mirror.example/wp-content/uploads/2023/03/jet.jpg' => Http::response($this->jpegWithExif()),
+            'https://mirror.example/wp-content/uploads/2022/01/inline.jpg' => Http::response($this->jpegWithExif()),
+            '*' => Http::response('', 404),
+        ]);
         $imp = app(WpImporter::class);
         $imp->scan(snapshot: $snap, options: []);
         for ($i = 0; $i < 20 && ! $imp->step(60)['finished']; $i++);
@@ -509,12 +515,6 @@ XML;
         $this->assertStringContainsString('inline-1024x500.jpg', $audit['post:2100']['first']);
 
         // копия отдаёт файлы
-        Http::fake([
-            'https://mirror.example/wp-content/uploads/2025/08/cover.jpg' => Http::response($this->jpegWithExif()),
-            'https://mirror.example/wp-content/uploads/2023/03/jet.jpg' => Http::response($this->jpegWithExif()),
-            'https://mirror.example/wp-content/uploads/2022/01/inline.jpg' => Http::response($this->jpegWithExif()),
-            '*' => Http::response('', 404),
-        ]);
         for ($i = 0; $i < 10 && ! ($p = $imp->fillCovers('https://mirror.example', false, 60))['finished']; $i++);
         $this->assertSame(2, $p['fixed']);
 
