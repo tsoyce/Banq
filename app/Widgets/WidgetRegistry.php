@@ -67,6 +67,10 @@ class WidgetRegistry
                 ['name' => 'interval', 'label' => 'Смена слайда, сек (0 — вручную)', 'type' => 'number', 'default' => 7, 'min' => 0, 'max' => 30],
                 ['name' => 'list', 'label' => 'Список «Главное» рядом', 'type' => 'bool', 'default' => true],
             ]],
+            'author' => ['От автора', 'user', 'home', 'Основатель: подпись, свежие статьи и обзоры (без новостей), авторский рейтинг банков.', [ // A262
+                $count(3, 6),
+                ['name' => 'rating', 'label' => 'Авторский рейтинг рядом', 'type' => 'bool', 'default' => true],
+            ]],
             'pulse' => ['Большие цифры', 'chart', 'home', 'Пульс рынка: лучшая ставка по вкладу, курс валюты, банки и продукты, кэшбэк.', []],
             'news' => ['Лента новостей', 'news', 'home', 'Свежие публикации строками со временем — как новостная лента.', [
                 $count(8, 20),
@@ -134,7 +138,7 @@ class WidgetRegistry
                 ...($g[0] ? [['heading', $g[0], []]] : []),
                 ...array_map($sec, $g[1]),
             ])->all(),
-            'home_top' => [['hero', null, []], ['pulse', null, []]],
+            'home_top' => [['hero', null, []], ['author', null, []], ['pulse', null, []]], // A262 · автор сразу под главным
             'home_main' => [['news', 'Новости', []], ['market_news', 'Новости рынка', []], ['deposits', 'Вклады: лучшие ставки', []], ['ad', null, ['slot' => 'home-wide']], ['ratings', null, []], ['products', 'Продукты и сервисы', []], ['journal_sections', 'Разделы журнала', []], ['journal', 'Обзоры', ['section' => 'reviews']]], // A135
             'home_aside' => [['fx', null, []], ['trending', 'Актуальное', []], ['reviews', 'Свежие отзывы', ['count' => 3]], ['ad', null, ['slot' => 'sidebar']], ['actions', 'Что можно у нас', []], ['calc', null, []], ['tags', 'Темы', []]],
             // A178 · журнал: самое читаемое, рейтинг, курс, отзывы, реклама — чтобы колонка не пустовала рядом с лентой

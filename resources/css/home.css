@@ -319,3 +319,33 @@
     .wg-type:hover { background: var(--card-2); }
 }
 @layer components { .wg-panel .input { background: var(--card); } }
+
+/* A262 · «От автора»: подпись основателя слева, свежие материалы справа, авторский рейтинг строкой снизу. */
+@layer components {
+    .author-w { display: grid; gap: 1.4rem; padding: 1.4rem; overflow: hidden; isolation: isolate; grid-template-columns: minmax(0, 1fr); }
+    .author-w::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--grad); }
+    @media (min-width: 1024px) { .author-w:not(.is-narrow) { grid-template-columns: 290px minmax(0, 1fr); padding: 1.75rem 1.9rem; gap: 2rem; } }
+    .author-w-mark { position: absolute; left: -18px; bottom: -26px; width: 210px; opacity: 0.07; z-index: -1; pointer-events: none; user-select: none; }
+    .author-w-who { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+    .author-w-person { display: flex; align-items: center; gap: 0.9rem; }
+    .author-w-ava { width: 62px; height: 62px; flex: none; border-radius: 20px; padding: 2px; background: var(--grad); }
+    .author-w-ava img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; background: var(--card); }
+    .author-w-ava img.is-mono { object-fit: contain; padding: 12px; }
+    .author-w-name { display: block; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.08; letter-spacing: -0.035em; }
+    .author-w-person:hover .author-w-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--brand-1); }
+    .author-w-slogan { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; line-height: 1.2; letter-spacing: -0.025em; }
+    .author-w-posts { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); counter-reset: aw; }
+    @media (min-width: 640px) { .author-w:not(.is-narrow) .author-w-posts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .author-w-post { display: grid; gap: 0.7rem; }
+    .author-w-cover { display: block; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; container-type: inline-size; background: var(--card-2); }
+    .author-w-cover > * { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out); }
+    .author-w-post:hover .author-w-cover > * { transform: scale(1.04); }
+    .author-w-title { display: block; margin-top: 0.25rem; font-weight: 700; font-size: 1.02rem; line-height: 1.25; letter-spacing: -0.015em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .author-w-post:hover .author-w-title { color: var(--brand-1); }
+    .author-w.is-narrow .author-w-post { grid-template-columns: 88px minmax(0, 1fr); align-items: start; }
+    .author-w.is-narrow .author-w-cover { aspect-ratio: 4 / 3; border-radius: 12px; }
+    @media (max-width: 639px) { .author-w-post { grid-template-columns: 96px minmax(0, 1fr); align-items: start; } .author-w-cover { aspect-ratio: 4 / 3; border-radius: 12px; } }
+    .author-w-rating { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 0.92rem; }
+    .author-w-rank { display: inline-flex; align-items: baseline; gap: 0.4rem; font-weight: 600; }
+    .author-w-rank b { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+}

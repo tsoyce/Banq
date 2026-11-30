@@ -145,9 +145,20 @@
     .footer-col a { color: var(--muted); transition: color 0.2s; }
     .footer-col a:hover { color: var(--text); }
     .footer-bottom { position: relative; margin-top: 2.25rem; padding-top: 1.2rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; font-size: 0.82rem; color: var(--faint); }
-    .footer-sign { display: inline-flex; align-items: center; gap: 0.6rem; }
-    .footer-sign img { height: 36px; width: auto; opacity: 0.85; }
-    [data-theme='dark'] .footer-sign img { filter: invert(1) hue-rotate(180deg); }
+
+    /* A261 · T·S·O·Y плитками: серые квадраты как в знаке 2020 года, буква Onest; наведение — градиент TA волной */
+    .footer-tiles { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.25rem; margin-top: 2.25rem; width: fit-content; }
+    .footer-tiles-row { display: grid; grid-template-columns: repeat(4, clamp(52px, 13vw, 92px)); gap: clamp(5px, 0.9vw, 9px); }
+    .footer-tiles-row > span { aspect-ratio: 1; display: grid; place-items: center; border-radius: clamp(10px, 1.4vw, 16px); background: #e8e8eb; color: var(--card);
+        font-family: var(--font-display); font-weight: 600; font-size: clamp(1.9rem, 6vw, 3.4rem); line-height: 1; letter-spacing: 0; position: relative; overflow: hidden; isolation: isolate;
+        transition: color 0.4s var(--ease-out) calc(var(--i) * 60ms), transform 0.5s var(--ease-out) calc(var(--i) * 60ms); }
+    [data-theme='dark'] .footer-tiles-row > span { color: var(--card); background: #26262b; }
+    .footer-tiles-row > span::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--grad); background-size: 400% 100%; background-position: calc(var(--i) * 33.3%) 0; opacity: 0; transition: opacity 0.45s var(--ease-out) calc(var(--i) * 60ms); }
+    .footer-tiles:hover .footer-tiles-row > span { color: #fff; transform: translateY(-3px); }
+    .footer-tiles:hover .footer-tiles-row > span::before { opacity: 1; }
+    .footer-tiles em { font-style: normal; font-size: 1.05rem; font-weight: 500; color: var(--faint); letter-spacing: 0.01em; padding-bottom: 0.15rem; transition: color 0.3s; }
+    .footer-tiles:hover em { color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { .footer-tiles-row > span, .footer-tiles-row > span::before { transition: none; } .footer-tiles:hover .footer-tiles-row > span { transform: none; } }
 }
 
 /* A140 · Плашка «beta» у логотипа: градиентная рамка фирменного градиента, подсказка по наведению и тапу */
