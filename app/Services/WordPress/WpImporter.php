@@ -60,6 +60,9 @@ class WpImporter
     /** A52 · запасная копия старого сайта (https://old.tsoy.in): откуда брать файлы, которых нет на основном. */
     private ?string $mirror = null;
 
+    /** @var array<string, int>|null A250 · og:image → сколько записей её делят */
+    private ?array $ogCounts = null;
+
     /** @var array<int, ?int> автор WordPress → пользователь */
     private array $authors = [];
 
@@ -72,6 +75,7 @@ class WpImporter
     {
         $snapshot ??= $this->source->snapshot($url ?? throw new RuntimeException('Нужен адрес сайта или файл снимка.'));
         $this->snapshot = $snapshot;
+        $this->ogCounts = null;
         $plan = $this->plan($snapshot, $options);
 
         // A44 · повторный пробный прогон того же сайта не качает заново уже перенесённые файлы
@@ -373,6 +377,186 @@ class WpImporter
         return $this->mirror.implode('/', array_map(fn ($seg) => rawurlencode(rawurldecode($seg)), explode('/', $path)));
     }
 
+    // ── A250 · Обложки: сверка с WordPress и «дотянуть» ─────
+
+    /**
+     * Обложка записи на WordPress: featured_media из библиотеки → jetpack_featured_media_url → _embedded wp:featuredmedia →
+     * og:image Yoast (только своя загрузка и только если эта картинка не общая для многих записей — общая это заглушка сайта).
+     *
+     * @return array{url: string, id: ?int, alt: string, from: string}|null
+     */
+    public function wpCover(array $wp): ?array
+    {
+        $this->snapshot ?: $this->loadSnapshot();
+        if (($id = (int) ($wp['featured_media'] ?? 0)) && ($m = collect($this->snapshot['media'] ?? [])->firstWhere('id', $id)) && ! empty($m['source_url'])) {
+            return ['url' => $m['source_url'], 'id' => $id, 'alt' => $this->text($m['alt_text'] ?? '') ?: $this->text($m['title']['rendered'] ?? ''), 'from' => 'featured'];
+        }
+        if (! empty($wp['jetpack_featured_media_url']) && is_string($wp['jetpack_featured_media_url'])) {
+            return ['url' => $wp['jetpack_featured_media_url'], 'id' => $id ?: null, 'alt' => '', 'from' => 'jetpack'];
+        }
+        $emb = $wp['_embedded']['wp:featuredmedia'][0] ?? null;
+        if (is_array($emb) && ! empty($emb['source_url'])) {
+            return ['url' => $emb['source_url'], 'id' => $emb['id'] ?? null, 'alt' => $this->text($emb['alt_text'] ?? ''), 'from' => 'embedded'];
+        }
+        $og = $wp['yoast_head_json']['og_image'][0]['url'] ?? null;
+        if (is_string($og) && $this->isOwnUpload($og) && $this->ogShared($og) <= 2) {
+            return ['url' => $og, 'id' => null, 'alt' => '', 'from' => 'yoast'];
+        }
+
+        return null;
+    }
+
+    /** Сколько записей снимка делят одну og:image. */
+    private function ogShared(string $url): int
+    {
+        $this->ogCounts ??= collect([...($this->snapshot['posts'] ?? []), ...($this->snapshot['pages'] ?? [])])
+            ->map(fn ($w) => $w['yoast_head_json']['og_image'][0]['url'] ?? null)->filter()->countBy()->all();
+
+        return $this->ogCounts[$url] ?? 0;
+    }
+
+    /** Первая своя картинка в тексте записи WordPress (кандидат в обложку, если обложки не было). */
+    public function firstImage(array $wp): ?array
+    {
+        if (! preg_match_all('#<img\b[^>]*>#i', (string) ($wp['content']['rendered'] ?? ''), $tags)) {
+            return null;
+        }
+        foreach ($tags[0] as $tag) {
+            if (! preg_match('#\ssrc=["\']([^"\']+)["\']#i', $tag, $src)) {
+                continue;
+            }
+            $url = html_entity_decode($src[1], ENT_QUOTES | ENT_HTML5);
+            if (preg_match('#^(?:https?:)?//i\d\.wp\.com/([^/?]+)(/[^?]*)#', $url, $jp)) {
+                $url = 'https://'.$jp[1].$jp[2];
+            }
+            if (! $this->isOwnUpload($url) || preg_match('#\.(svg|gif)(\?|$)#i', $url)) {
+                continue;
+            }
+            preg_match('#wp-image-(\d+)#', $tag, $att);
+            preg_match('#\salt=["\']([^"\']*)["\']#i', $tag, $alt);
+
+            return ['url' => $url, 'id' => isset($att[1]) ? (int) $att[1] : null, 'alt' => $this->text($alt[1] ?? ''), 'from' => 'text'];
+        }
+
+        return null;
+    }
+
+    /**
+     * Сверка обложек: каждая перенесённая запись против снимка WordPress.
+     * status: ok — обложка на месте; no_file — в записи путь есть, файла на диске нет; lost — на WordPress обложка была, у нас нет;
+     * none — обложки не было и там (first — первая картинка текста, если есть); not_imported — записи нет в базе.
+     */
+    public function coverAudit(): array
+    {
+        $this->load();
+        if (! ($this->state['plan']['items'] ?? null)) {
+            return [];
+        }
+        $this->snapshot ?: $this->loadSnapshot();
+        $models = Post::withoutGlobalScopes()->whereNotNull('meta->wp_key')->get()->keyBy(fn ($p) => $p->meta['wp_key'] ?? '');
+        $rows = [];
+        foreach ($this->state['plan']['items'] as $item) {
+            if ($item['skip']) {
+                continue;
+            }
+            $wp = collect($this->snapshot[$item['type'] === 'page' ? 'pages' : 'posts'] ?? [])->firstWhere('id', $item['wp_id']) ?? [];
+            $model = $models[$item['key']] ?? null;
+            $cover = $this->wpCover($wp);
+            $here = $model?->cover;
+            $fileOk = $here && (preg_match('#^https?://#i', $here) || is_file(public_path(ltrim($here, '/'))));
+            $status = match (true) {
+                ! $model => 'not_imported',
+                $here && $fileOk => 'ok',
+                (bool) $here => 'no_file',
+                (bool) $cover => 'lost',
+                default => 'none',
+            };
+            $rows[] = [
+                'key' => $item['key'], 'type' => $item['type'], 'title' => $item['title'], 'id' => $model?->id,
+                'url' => $model?->url() ?? url($item['new_url']), 'old_url' => $item['old_url'],
+                'status' => $status, 'here' => $here, 'wp_cover' => $cover['url'] ?? null, 'from' => $cover['from'] ?? null,
+                'first' => $status === 'none' && $item['type'] === 'post' ? ($this->firstImage($wp)['url'] ?? null) : null,
+                'error' => $this->state['covers']['failed'][$item['key']] ?? null,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Вернуть обложки, которые потерялись при переносе: файл — с основного сайта, иначе с копии ($mirror).
+     * Меняется только cover/cover_alt записи — текст и правки после переноса не трогаются.
+     * $firstImage — записям, у которых обложки не было и на WordPress, поставить первую картинку из текста.
+     */
+    public function fillCovers(?string $mirror = null, bool $firstImage = false, float $budget = 20): array
+    {
+        $this->load();
+        if (! ($this->state['plan']['items'] ?? null)) {
+            throw new RuntimeException('Сначала пробный прогон (scan): нужен снимок WordPress.');
+        }
+        $mirror = $mirror ? rtrim($mirror, '/') : null;
+        if ($mirror && ! preg_match('#^https?://[a-z0-9.-]+(:\d+)?$#i', $mirror)) {
+            throw new RuntimeException('Адрес копии — только сайт, например https://old.tsoy.in');
+        }
+        $this->mirror = $mirror ?: (($this->state['options']['mirror'] ?? null) ?: null);
+        $this->snapshot ?: $this->loadSnapshot();
+        @set_time_limit((int) max(120, $budget * 4));
+        $this->deadline = microtime(true) + $budget;
+        $this->progressed = false;
+
+        $c = $this->state['covers'] ?? [];
+        if (($c['finished'] ?? true) || ($c['mirror'] ?? null) !== $this->mirror || ($c['first'] ?? false) !== $firstImage) {
+            $todo = collect($this->coverAudit())
+                ->filter(fn ($r) => in_array($r['status'], ['lost', 'no_file'], true) || ($firstImage && $r['status'] === 'none' && $r['first']))
+                ->pluck('key')->values()->all();
+            $c = ['mirror' => $this->mirror, 'first' => $firstImage, 'todo' => $todo, 'done' => [], 'fixed' => 0, 'failed' => [],
+                'started_at' => now()->toIso8601String(), 'finished' => false];
+        }
+        $items = collect($this->state['plan']['items'])->keyBy('key');
+
+        try {
+            foreach ($c['todo'] as $key) {
+                if (in_array($key, $c['done'], true) || ! $items->has($key)) {
+                    continue;
+                }
+                $this->checkTime();
+                $item = $items[$key];
+                $this->state['current'] = $item['title'];
+                $wp = collect($this->snapshot[$item['type'] === 'page' ? 'pages' : 'posts'] ?? [])->firstWhere('id', $item['wp_id']) ?? [];
+                $model = $this->existing($item['type'], (int) $item['wp_id']);
+                $src = $this->wpCover($wp) ?? ($firstImage ? $this->firstImage($wp) : null);
+                if ($model && $src) {
+                    $path = $this->localMedia($src['url'], $src['id']);
+                    if ($path) {
+                        $model->timestamps = false;
+                        $model->forceFill(['cover' => $path, 'cover_alt' => $model->cover_alt ?: (Str::limit($src['alt'], 195, '') ?: null)])->saveQuietly();
+                        $c['fixed']++;
+                        unset($c['failed'][$key]);
+                    } else {
+                        $m = $this->state['media'][$this->mediaKey($src['url'], $src['id'])] ?? [];
+                        $c['failed'][$key] = rawurldecode($src['url']).' — '.($m['reason'] ?? 'не скачалось').($this->mirror ? ', на копии тоже нет' : '');
+                    }
+                } else {
+                    $c['failed'][$key] = $model ? 'на WordPress нет обложки' : 'записи нет в базе';
+                }
+                $c['done'][] = $key;
+                $this->progressed = true;
+                $this->state['covers'] = $c;
+                $this->save();
+            }
+            $c['finished'] = true;
+            $c['finished_at'] = now()->toIso8601String();
+            $this->state['current'] = null;
+        } catch (WpImportPaused) {
+            // продолжим следующим шагом
+        }
+        $this->state['covers'] = $c;
+        $this->save();
+
+        return ['done' => count($c['done']), 'total' => count($c['todo']), 'fixed' => $c['fixed'], 'failed' => $c['failed'],
+            'finished' => $c['finished'], 'current' => $this->state['current'] ?? null, 'mirror' => $this->mirror];
+    }
+
     // ── Внутреннее ─────────────────────────────────────────
 
     private function importCategories(): void
@@ -410,9 +594,11 @@ class WpImporter
 
         $cover = null;
         $coverAlt = null;
-        if (($wp['featured_media'] ?? 0) && ($m = collect($this->snapshot['media'] ?? [])->firstWhere('id', $wp['featured_media']))) {
-            $cover = $this->localMedia($m['source_url'], $m['id']);
-            $coverAlt = Str::limit($this->text($m['alt_text'] ?? '') ?: $this->text($m['title']['rendered'] ?? ''), 195, '');
+        $coverMissing = null;
+        if ($src = $this->wpCover($wp)) { // A250 · не только featured_media: Jetpack, _embedded, og:image
+            $cover = $this->localMedia($src['url'], $src['id']);
+            $coverAlt = Str::limit($src['alt'], 195, '');
+            $coverMissing = $cover ? null : $src['url'];
         }
         $date = $item['date'] ? Carbon::parse($item['date'], 'UTC')->setTimezone(config('app.timezone')) : now();
 
@@ -442,33 +628,23 @@ class WpImporter
         }
 
         return ['action' => $existing ? 'updated' : 'created', 'id' => $model->id, 'url' => $model->url(),
-            'findings' => $content->findings, 'missing' => array_values(array_unique($content->missing))];
+            'findings' => $content->findings, 'missing' => array_values(array_unique($content->missing)), 'cover_missing' => $coverMissing];
     }
 
     /** Локальная копия файла WordPress (с кешем в состоянии). Оригинал вместо уменьшенной копии «-1024x576». */
     private function localMedia(string $url, ?int $attachment): ?string
     {
-        $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5);
-        // A44 · Jetpack Photon: i2.wp.com/tsoy.in/wp-content/… → сам файл на своём сайте
-        if (preg_match('#^(?:https?:)?//i\d\.wp\.com/([^/?]+)(/[^?]*)#', $url, $jp) && in_array(strtolower($jp[1]), $this->state['plan']['own_hosts'] ?? [], true)) {
-            $url = 'https://'.$jp[1].$jp[2];
-        }
-        $mediaList = collect($this->snapshot['media'] ?? []);
-        $orig = null;
-        if ($attachment && ($m = $mediaList->firstWhere('id', $attachment)) && $this->sameUpload($m['source_url'], $url)) {
-            $orig = $m;
-        }
-        if (! $orig && preg_match('#^(.*)-\d{2,5}x\d{2,5}(\.\w{3,4})$#', strtok($url, '?'), $mm)) {
-            $orig = $mediaList->first(fn ($m) => strtok($m['source_url'], '?') === $mm[1].$mm[2] || preg_replace('#^https?:#', '', strtok($m['source_url'], '?')) === preg_replace('#^https?:#', '', $mm[1].$mm[2]));
-        }
-        $orig ??= $mediaList->first(fn ($m) => preg_replace('#^https?:#', '', strtok($m['source_url'], '?')) === preg_replace('#^https?:#', '', strtok($url, '?')));
-        $orig ??= $this->renamedOriginal($mediaList, $url);
-        $key = $orig['source_url'] ?? $url;
+        $url = $this->cleanUrl($url);
+        $key = $this->mediaKey($url, $attachment);
 
+        // A250 · файл когда-то скачали, но на диске его нет — качаем заново
+        if (($this->state['media'][$key]['ok'] ?? false) && ! is_file(public_path(ltrim($this->state['media'][$key]['path'], '/')))) {
+            unset($this->state['media'][$key]);
+        }
         if (! isset($this->state['media'][$key])) {
             $this->checkTime();
             $r = $this->media->fetch($key);
-            $r['wp_id'] = $orig['id'] ?? null;
+            $r['wp_id'] = collect($this->snapshot['media'] ?? [])->firstWhere('source_url', $key)['id'] ?? null;
             $r['variants'] = [];
             $this->state['media'][$key] = $r;
             $this->progressed = true;
@@ -496,6 +672,35 @@ class WpImporter
         }
 
         return $this->state['media'][$key]['ok'] ? $this->state['media'][$key]['path'] : null;
+    }
+
+    /** A250 · HTML-сущности и Jetpack Photon (i2.wp.com/tsoy.in/wp-content/… → сам файл на своём сайте, A44). */
+    private function cleanUrl(string $url): string
+    {
+        $url = html_entity_decode($url, ENT_QUOTES | ENT_HTML5);
+        if (preg_match('#^(?:https?:)?//i\d\.wp\.com/([^/?]+)(/[^?]*)#', $url, $jp) && in_array(strtolower($jp[1]), $this->state['plan']['own_hosts'] ?? [], true)) {
+            $url = 'https://'.$jp[1].$jp[2];
+        }
+
+        return $url;
+    }
+
+    /** Ключ файла в состоянии: адрес оригинала из библиотеки WordPress (а не уменьшенной копии). */
+    private function mediaKey(string $url, ?int $attachment): string
+    {
+        $url = $this->cleanUrl($url);
+        $mediaList = collect($this->snapshot['media'] ?? []);
+        $orig = null;
+        if ($attachment && ($m = $mediaList->firstWhere('id', $attachment)) && $this->sameUpload($m['source_url'], $url)) {
+            $orig = $m;
+        }
+        if (! $orig && preg_match('#^(.*)-\d{2,5}x\d{2,5}(\.\w{3,4})$#', strtok($url, '?'), $mm)) {
+            $orig = $mediaList->first(fn ($m) => strtok($m['source_url'], '?') === $mm[1].$mm[2] || preg_replace('#^https?:#', '', strtok($m['source_url'], '?')) === preg_replace('#^https?:#', '', $mm[1].$mm[2]));
+        }
+        $orig ??= $mediaList->first(fn ($m) => preg_replace('#^https?:#', '', strtok($m['source_url'], '?')) === preg_replace('#^https?:#', '', strtok($url, '?')));
+        $orig ??= $this->renamedOriginal($mediaList, $url);
+
+        return $orig['source_url'] ?? $url;
     }
 
     /**
