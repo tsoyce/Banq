@@ -26,6 +26,7 @@ use App\Http\Controllers\PaymentSystemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServicePackageController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Services\Compare\CompareRegistry;
@@ -73,6 +74,10 @@ Route::get('/packages/{package:slug}', [ServicePackageController::class, 'show']
 Route::get('/news', [NewsController::class, 'index'])->name('news.index');
 Route::view('/bot', 'news.bot')->name('bot'); // A100 · страница о сборщике BanqBot (ссылка в User-Agent)
 Route::get('/news/go/{item}', [NewsController::class, 'go'])->whereNumber('item')->middleware('throttle:120,1')->name('news.go');
+
+// A271 · Поиск по сайту: страница результатов и подсказки для окна поиска в шапке
+Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1')->name('search');
+Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:120,1')->name('search.suggest');
 
 // A18 · Банки, рейтинги, отзывы
 Route::get('/banks', [BankController::class, 'index'])->name('banks.index');

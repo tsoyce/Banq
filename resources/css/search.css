@@ -1,0 +1,69 @@
+/* A272 · Поиск по сайту: кнопка в шапке, окно поиска (⌘K, «/»), страница /search. Токены — app.css. */
+@layer components {
+    /* Кнопка в шапке: на ПК — поле-подсказка с ⌘K, на телефоне — круглая кнопка */
+    .search-trigger { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 999px; background: var(--card-2); color: var(--muted); padding: 0.62rem; transition: background .2s; }
+    .search-trigger:hover { background: color-mix(in oklab, var(--card-2) 80%, var(--text) 8%); color: var(--text); }
+    .search-trigger .search-trigger-text, .search-trigger kbd { display: none; }
+    @media (min-width: 1280px) {
+        .search-trigger { padding: 0.55rem 0.6rem 0.55rem 0.9rem; min-width: 12.5rem; font-size: 0.9rem; }
+        .search-trigger .search-trigger-text { display: inline; }
+        .search-trigger kbd { display: inline-flex; margin-left: auto; }
+    }
+    .search-trigger kbd, .search-box kbd { font: 600 11px/1 var(--font-mono); padding: 0.3rem 0.45rem; border-radius: 6px; background: var(--card); color: var(--faint); box-shadow: inset 0 0 0 1px var(--line); }
+
+    /* Окно поиска */
+    .search-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 10vh 1rem 1rem;
+        background: color-mix(in oklab, var(--bg) 55%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .search-box { width: 100%; max-width: 40rem; max-height: 78vh; display: flex; flex-direction: column; background: var(--card); border-radius: 1.4rem;
+        box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.35), inset 0 0 0 1px var(--line); overflow: hidden; }
+    .search-input-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 1rem; border-bottom: 1px solid var(--line); }
+    .search-input-row input { flex: 1; min-width: 0; background: transparent; outline: none; padding: 0.9rem 0; font-size: 1.05rem; }
+    .search-input-row input::-webkit-search-cancel-button { display: none; }
+    .search-spin { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--brand-1); animation: search-spin .7s linear infinite; }
+    @keyframes search-spin { to { transform: rotate(360deg); } }
+    .search-body { overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem; }
+    .search-group + .search-group { margin-top: 0.35rem; }
+    .search-group-head { display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.75rem 0.3rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+    .search-group-head a { text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: var(--muted); }
+    .search-group-head a:hover { color: var(--text); }
+    .search-hit { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; border-radius: 0.9rem; min-width: 0; }
+    .search-hit.is-active { background: var(--card-2); }
+    .search-hit .icon-tile { width: 36px; height: 36px; border-radius: 10px; color: var(--muted); }
+    .search-hit .bank-mark { flex: none; }
+    .search-hit-title { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-hit-sub { display: block; font-size: 0.8rem; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-hit .search-go { margin-left: auto; flex: none; color: var(--faint); opacity: 0; transition: opacity .15s; }
+    .search-hit.is-active .search-go { opacity: 1; }
+    .search-foot { display: flex; gap: 1rem; align-items: center; padding: 0.6rem 1rem; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--faint); }
+    .search-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0.3rem 0.75rem 0.6rem; }
+    .search-chips button, .search-chips a { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; border-radius: 999px; background: var(--card-2); font-size: 0.85rem; font-weight: 500; }
+    .search-chips button:hover, .search-chips a:hover { background: color-mix(in oklab, var(--card-2) 80%, var(--text) 8%); }
+
+    /* Совпадение в тексте */
+    mark { background: color-mix(in oklab, var(--brand-1) 22%, transparent); color: inherit; border-radius: 4px; padding: 0 1px; }
+
+    /* Телефон: окно во весь экран, поле сверху */
+    @media (max-width: 639px) {
+        .search-overlay { padding: 0; background: var(--card); backdrop-filter: none; }
+        .search-box { max-width: none; max-height: none; height: 100dvh; border-radius: 0; box-shadow: none; }
+        .search-input-row { padding-top: max(0.35rem, env(safe-area-inset-top)); }
+        .search-input-row input { font-size: 16px; } /* iOS не приближает поле */
+        .search-foot { display: none; }
+        .search-hit .search-go { display: none; }
+    }
+
+    /* Страница /search */
+    .search-page-form { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.4rem 0.4rem 1.1rem; border-radius: 999px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
+    .search-page-form:focus-within { box-shadow: inset 0 0 0 1px var(--text), 0 0 0 3px color-mix(in oklab, var(--text) 10%, transparent); }
+    .search-page-form input { flex: 1; min-width: 0; background: transparent; outline: none; font-size: 1.1rem; padding: 0.55rem 0; }
+    .search-tabs { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin-inline: -0.25rem; padding: 0.25rem; }
+    .search-tabs::-webkit-scrollbar { display: none; }
+    .search-tabs .pill { white-space: nowrap; }
+    .search-tabs .count { font-size: 0.8em; opacity: 0.6; font-variant-numeric: tabular-nums; }
+    .search-result { display: flex; gap: 0.9rem; padding: 0.9rem 0; border-top: 1px solid var(--line); min-width: 0; }
+    .search-result:first-child { border-top: 0; }
+    .search-result-title { font-weight: 600; font-size: 1.02rem; }
+    .search-result:hover .search-result-title { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--faint); }
+    .search-result-cover { width: 92px; aspect-ratio: 16 / 10; flex: none; object-fit: cover; border-radius: 0.7rem; background: var(--card-2); margin-left: auto; }
+    @media (max-width: 479px) { .search-result-cover { width: 72px; } }
+}

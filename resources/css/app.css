@@ -20,6 +20,7 @@
 @import './changelog.css'; /* A110 · журнал изменений, версия в подвале */
 @import './loans.css'; /* A84 · кредиты: строка каталога, калькулятор */
 @import './reviews.css'; /* A90 · народный рейтинг: отзывы, сводка, модерация */
+@import './search.css'; /* A272 · поиск по сайту: окно в шапке и страница /search */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';

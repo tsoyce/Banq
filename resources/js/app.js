@@ -437,6 +437,56 @@ Alpine.data('adminPalette', (endpoint, pages = [], actions = []) => ({
     go() { const it = this.items[this.active]; if (it) location.href = it.url; },
 }));
 
+// A272 · Поиск по сайту: окно из шапки (кнопка, ⌘K / Ctrl+K, «/»). Подсказки — /search/suggest,
+// Enter без выбора — страница /search. Недавние запросы — в localStorage (может быть недоступен).
+Alpine.data('sitePalette', (endpoint, page, icons = {}) => {
+    const KEY = 'banq.search.recent';
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+    return {
+        open: false, q: '', res: null, active: -1, loading: false, ctrl: null, recent: read(), icons,
+        show(q = null) {
+            this.open = true; if (q !== null) { this.q = q; this.search(); }
+            this.$nextTick(() => { this.$refs.q.focus(); this.$refs.q.select(); });
+        },
+        hide() { this.open = false; },
+        hotkey(e) { // «/» — только когда фокус не в поле ввода
+            const t = e.target; if (this.open || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+            e.preventDefault(); this.show();
+        },
+        get flat() { return (this.res?.groups || []).flatMap((g) => g.items); },
+        get pageUrl() { return `${page}?q=${encodeURIComponent(this.q.trim())}`; },
+        async search() {
+            const q = this.q.trim(); this.active = -1;
+            if (q.length < 2) { this.res = null; this.ctrl?.abort(); this.loading = false; return; }
+            this.ctrl?.abort(); this.ctrl = new AbortController(); this.loading = true;
+            try {
+                const r = await fetch(`${endpoint}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, signal: this.ctrl.signal });
+                if (r.ok) { this.res = await r.json(); this.active = this.flat.length ? 0 : -1; }
+                this.loading = false;
+            } catch (e) { /* отменён — пришёл новый запрос */ }
+        },
+        idx(item) { return this.flat.indexOf(item); },
+        move(d) {
+            const n = this.flat.length; if (!n) return;
+            this.active = (this.active + d + n) % n;
+            this.$nextTick(() => this.$root.querySelector('.search-hit.is-active')?.scrollIntoView({ block: 'nearest' }));
+        },
+        remember(q = this.q) {
+            q = q.trim(); if (q.length < 2) return;
+            this.recent = [q, ...this.recent.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
+            try { localStorage.setItem(KEY, JSON.stringify(this.recent)); } catch (e) { /* приватное окно */ }
+        },
+        forget() { this.recent = []; try { localStorage.removeItem(KEY); } catch (e) { /* ничего */ } },
+        go(e) {
+            const it = this.flat[this.active];
+            const url = it ? it.url : (this.q.trim().length ? this.pageUrl : null);
+            if (!url) return;
+            this.remember();
+            if (it?.external || e?.metaKey || e?.ctrlKey) window.open(url, '_blank', 'noopener'); else location.href = url;
+        },
+    };
+});
+
 // A70 · Админка: меню — группы сворачиваются, режим «только иконки»; состояние в localStorage (может быть недоступен)
 Alpine.data('adminNav', (current = null) => {
     const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };

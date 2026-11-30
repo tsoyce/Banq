@@ -41,7 +41,8 @@
             @endforeach
         </nav>
         <div class="ml-auto flex items-center gap-2">
-            <button class="btn btn-ghost !p-2.5" aria-label="Поиск">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px]'])</button>
+            {{-- A272 · поиск: без JS — ссылка на /search, с JS — окно поиска --}}
+            <a href="{{ route('search') }}" class="search-trigger" aria-label="Поиск по сайту" title="Поиск · ⌘K или /" @click.prevent="$dispatch('search-open')">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px] shrink-0'])<span class="search-trigger-text">Поиск</span><kbd x-text="/Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘K' : 'Ctrl K'">⌘K</kbd></a>
             @include('partials.theme-toggle')
             @auth
                 @php($me = auth()->user())
@@ -93,6 +94,8 @@
         @yield('content')
     </main>
 </div>
+
+@include('partials.search-palette'){{-- A272 --}}
 
 {{-- A57 · Выезжающее меню --}}
 <template x-teleport="body">
