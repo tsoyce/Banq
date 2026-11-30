@@ -145,6 +145,7 @@ class Navigation
                 ['route' => 'admin.currency.index', 'match' => 'admin.currency.*', 'label' => 'Курсы валют', 'icon' => 'coins', 'roles' => $both, 'keywords' => 'нацбанк usd eur'],
                 ['route' => 'admin.flags.index', 'match' => 'admin.flags.*', 'label' => 'Флаги', 'icon' => 'globe', 'roles' => $both, 'keywords' => 'страны значки'],
                 ['route' => 'admin.wordpress.index', 'match' => 'admin.wordpress.*', 'label' => 'Перенос с WordPress', 'icon' => 'download', 'roles' => $admin, 'keywords' => 'wp tsoy.in миграция картинки'],
+                ['route' => 'admin.broken-images.index', 'match' => 'admin.broken-images.*', 'label' => 'Недостающие картинки', 'icon' => 'image', 'roles' => $both, 'keywords' => 'onedrive дзен битые картинки фото'], // A253
             ]],
             ['key' => 'ads', 'label' => 'Реклама', 'icon' => 'chart', 'items' => [
                 ['route' => 'admin.ads.index', 'match' => 'admin.ads.*', 'label' => 'Обзор рекламы', 'icon' => 'chart', 'roles' => $both, 'keywords' => 'статистика показы клики ads.txt'],

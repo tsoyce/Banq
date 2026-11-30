@@ -210,6 +210,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/blog/upload', [Admin\BlogController::class, 'upload'])->middleware('throttle:60,1')->name('blog.upload');
     Route::get('/blog/lookup', [Admin\BlogController::class, 'lookup'])->name('blog.lookup');
     Route::get('/blog/embed', [Admin\BlogController::class, 'embed'])->name('blog.embed');
+    // A253 · Недостающие картинки: чужие картинки в текстах → свой файл
+    Route::get('/blog/broken-images', [Admin\BrokenImagesController::class, 'index'])->name('broken-images.index');
+    Route::post('/blog/broken-images/{post}/upload', [Admin\BrokenImagesController::class, 'upload'])->whereNumber('post')->middleware('throttle:60,1')->name('broken-images.upload');
+    Route::post('/blog/broken-images/{post}/fetch', [Admin\BrokenImagesController::class, 'fetch'])->whereNumber('post')->middleware('throttle:30,1')->name('broken-images.fetch');
 
     // A43 · Перенос с WordPress: пробный прогон, шаги переноса, отчёт (только admin — проверка в контроллере)
     Route::prefix('wordpress')->name('wordpress.')->controller(Admin\WordPressController::class)->group(function () {
