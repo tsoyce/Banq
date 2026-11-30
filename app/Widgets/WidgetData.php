@@ -184,6 +184,27 @@ class WidgetData
         ];
     }
 
+    /** A262 · «От автора»: основатель, его свежие материалы (кроме новостей) и авторский рейтинг банков. */
+    private function typeAuthor(array $s): array
+    {
+        $user = app(\App\Support\Founder::class)->user();
+        if (! $user) {
+            return [];
+        }
+        $n = max(1, min(6, (int) ($s['count'] ?? 3)));
+        $mine = fn ($q) => $q->where('author_id', $user->id)->where('kind', '!=', 'news');
+        $posts = $this->posts($n, $mine);
+        if ($posts->isEmpty()) { // всё авторское уже в Hero — повторяем, чем оставить главную без автора
+            $posts = $mine(Post::query()->feed())->limit($n)->get();
+        }
+
+        return [
+            'user' => $user, 'posts' => $posts,
+            'total' => Post::query()->published()->forCountry()->where('author_id', $user->id)->count(),
+            'top' => ($s['rating'] ?? true) ? app(RatingBoard::class)->top(RatingKind::Author, 3) : collect(),
+        ];
+    }
+
     private function typeRatings(array $s): array
     {
         $board = app(RatingBoard::class);
