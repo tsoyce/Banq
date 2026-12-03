@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     name: PHP 8.3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # A110 · Каждый PR — новая версия сайта: нужен файл changelog/<номер PR>.md (что нового простыми словами).
       # Метка no-changelog — для PR, которые не меняют сайт (Dependabot пропускается сам).
       - name: Запись в журнале изменений
@@ -33,7 +33,7 @@ jobs:
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: php artisan test
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci && npm run build
