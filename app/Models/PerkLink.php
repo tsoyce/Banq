@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-/** A295 · Где есть плюшка и на каких условиях: карта, пакет, уровень карты, платёжная система или банк. */
+/** A305 · Где есть плюшка и на каких условиях: карта, пакет, уровень карты, платёжная система или банк. */
 class PerkLink extends Model
 {
     protected $guarded = ['id'];

@@ -14,7 +14,7 @@ use Database\Seeders\BankSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A290–A299 · Авторские рейтинги с критериями и плюшки (бизнес-залы, страховки) со связями. */
+/** A300–A309 · Авторские рейтинги с критериями и плюшки (бизнес-залы, страховки) со связями. */
 class AuthorRatingsPerksTest extends TestCase
 {
     use RefreshDatabase;

@@ -624,7 +624,7 @@ Alpine.data('slugPreview', (sources = [], map = {}) => ({
     },
 }));
 
-// A293/A298 · Поиск предмета для таблиц админки: тот же ответ, что у связей публикаций (/admin/blog/lookup?type=)
+// A303/A308 · Поиск предмета для таблиц админки: тот же ответ, что у связей публикаций (/admin/blog/lookup?type=)
 const entityLookup = (url, type) => ({
     q: '', found: [], open: false, active: 0, busy: false,
     async search() {
@@ -644,7 +644,7 @@ const entityLookup = (url, type) => ({
     move(d) { const n = this.found.length; if (n) this.active = (this.active + d + n) % n; },
 });
 
-// A293 · Таблица баллов авторского рейтинга: итог и место считаются сразу (та же формула, что AuthorRating::score)
+// A303 · Таблица баллов авторского рейтинга: итог и место считаются сразу (та же формула, что AuthorRating::score)
 Alpine.data('ratingGrid', (rows = [], criteria = [], scale = 10, url = '', type = 'bank') => ({
     ...entityLookup(url, type),
     rows: rows.map((r) => ({ ...r, scores: { ...r.scores }, openNote: false })), criteria, scale, dirty: false,
@@ -682,7 +682,7 @@ Alpine.data('ratingGrid', (rows = [], criteria = [], scale = 10, url = '', type 
     },
 }));
 
-// A298 · Где есть плюшка: карты, пакеты, уровни, системы и банки с условиями
+// A308 · Где есть плюшка: карты, пакеты, уровни, системы и банки с условиями
 Alpine.data('perkLinks', (rows = [], url = '', allowed = []) => ({
     ...entityLookup(url, null), allowed,
     rows, dirty: false,

@@ -1,4 +1,4 @@
-{{-- A291 · Знак предмета авторского рейтинга: банк, карта, продукт банка, платёжная система или плюшка. $m, $c — классы размера. --}}
+{{-- A301 · Знак предмета авторского рейтинга: банк, карта, продукт банка, платёжная система или плюшка. $m, $c — классы размера. --}}
 @switch(true)
     @case($m instanceof \App\Models\Bank){{ $m->markHtml($c ?? '') }}@break
     @case($m instanceof \App\Models\Card)<span class="perk-plastic {{ $c ?? '' }}" style="background: {{ $m->swatch() }}"></span>@break

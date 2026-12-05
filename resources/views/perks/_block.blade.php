@@ -1,4 +1,4 @@
-{{-- A296 · «Плюшки» на странице карты, пакета, банка, платёжной системы: свои и через уровень/систему/карты (PerkFinder::forModel).
+{{-- A306 · «Плюшки» на странице карты, пакета, банка, платёжной системы: свои и через уровень/систему/карты (PerkFinder::forModel).
      $about — модель; $title — заголовок. Пусто — блока нет. --}}
 @php($perkRows = app(\App\Services\Perks\PerkFinder::class)->forModel($about))
 @if ($perkRows->isNotEmpty())

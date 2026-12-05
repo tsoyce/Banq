@@ -1,4 +1,4 @@
-/* A291–A298 · Авторские рейтинги и плюшки: знаки, места, баллы, таблица оценок в админке. Токены — app.css. */
+/* A301–A308 · Авторские рейтинги и плюшки: знаки, места, баллы, таблица оценок в админке. Токены — app.css. */
 @layer components {
     /* Знак плюшки: логотип на белом круге или буквы на градиенте вида */
     .perk-mark { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; overflow: hidden;

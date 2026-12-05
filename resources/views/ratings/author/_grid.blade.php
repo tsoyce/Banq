@@ -1,4 +1,4 @@
-{{-- A291 · Карточки авторских рейтингов с топ-3 — на /ratings/author и /ratings. $ratings — с relation top. --}}
+{{-- A301 · Карточки авторских рейтингов с топ-3 — на /ratings/author и /ratings. $ratings — с relation top. --}}
 @use('App\Services\Ratings\AuthorSubjects')
 @if ($ratings->isEmpty())
     <div class="card p-10 text-center muted" data-reveal>Первый авторский рейтинг готовится.</div>

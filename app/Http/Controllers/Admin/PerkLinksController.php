@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** A298 · Где есть плюшка: список целиком из формы рядом с плюшкой — карты, пакеты, уровни, системы, банки с условиями. */
+/** A308 · Где есть плюшка: список целиком из формы рядом с плюшкой — карты, пакеты, уровни, системы, банки с условиями. */
 class PerkLinksController extends Controller
 {
     public function update(Request $request, Perk $perk): RedirectResponse

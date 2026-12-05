@@ -33,8 +33,8 @@ class Post extends Model
         'bank' => Bank::class, 'deposit' => DepositProduct::class, 'card' => Card::class,
         'package' => ServicePackage::class, 'payment_system' => PaymentSystem::class, 'card_tier' => CardTier::class,
         'loan' => Loan::class, // A87 · кредиты
-        'perk' => Perk::class, // A295 · плюшки: материал о Priority Pass выходит на странице программы
-        'author_rating' => AuthorRating::class, // A292 · материал к авторскому рейтингу выходит на его странице
+        'perk' => Perk::class, // A305 · плюшки: материал о Priority Pass выходит на странице программы
+        'author_rating' => AuthorRating::class, // A302 · материал к авторскому рейтингу выходит на его странице
     ];
 
     public const LINK_LABELS = ['bank' => 'Банк', 'deposit' => 'Вклад', 'card' => 'Карта', 'package' => 'Пакет услуг', 'payment_system' => 'Платёжная система', 'card_tier' => 'Уровень карты', 'loan' => 'Кредит', 'perk' => 'Плюшка', 'author_rating' => 'Авторский рейтинг'];
@@ -150,13 +150,13 @@ class Post extends Model
         return $this->morphedByMany(CardTier::class, 'postable')->withPivot('is_primary');
     }
 
-    /** A295 */
+    /** A305 */
     public function perks(): MorphToMany
     {
         return $this->morphedByMany(Perk::class, 'postable')->withPivot('is_primary');
     }
 
-    /** A292 */
+    /** A302 */
     public function authorRatings(): MorphToMany
     {
         return $this->morphedByMany(AuthorRating::class, 'postable')->withPivot('is_primary');
@@ -169,8 +169,8 @@ class Post extends Model
             'bank' => $this->banks(), 'deposit' => $this->deposits(), 'card' => $this->cards(),
             'package' => $this->packages(), 'payment_system' => $this->paymentSystems(), 'card_tier' => $this->cardTiers(),
             'loan' => $this->loans(), // A87
-            'perk' => $this->perks(), // A295
-            'author_rating' => $this->authorRatings(), // A292
+            'perk' => $this->perks(), // A305
+            'author_rating' => $this->authorRatings(), // A302
         };
     }
 

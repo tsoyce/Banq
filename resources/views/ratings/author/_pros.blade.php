@@ -1,4 +1,4 @@
-{{-- A291 · Плюсы и минусы строки рейтинга — раскрываются по щелчку. --}}
+{{-- A301 · Плюсы и минусы строки рейтинга — раскрываются по щелчку. --}}
 @if ($e->pros || $e->cons)
     <details class="author-pros mt-2">
         <summary class="text-sm font-semibold muted">Плюсы и минусы</summary>

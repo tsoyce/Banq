@@ -88,10 +88,10 @@ Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware(
 Route::get('/banks', [BankController::class, 'index'])->name('banks.index');
 Route::get('/banks/{bank:slug}', [BankController::class, 'show'])->name('banks.show');
 Route::get('/ratings', RatingController::class)->name('ratings');
-// A291 · Авторские рейтинги: критерии и баллы задаёт автор в админке
+// A301 · Авторские рейтинги: критерии и баллы задаёт автор в админке
 Route::get('/ratings/author', [AuthorRatingController::class, 'index'])->name('ratings.author');
 Route::get('/ratings/author/{rating:slug}', [AuthorRatingController::class, 'show'])->name('ratings.author.show');
-// A297 · Плюшки: бизнес-залы, страховки, fast track, консьерж
+// A307 · Плюшки: бизнес-залы, страховки, fast track, консьерж
 Route::get('/perks', [PerkController::class, 'index'])->name('perks.index');
 Route::get('/perks/{perk:slug}', [PerkController::class, 'show'])->name('perks.show');
 // A90 · Народный рейтинг любых предметов: лента отзывов, рейтинг по виду, отзыв о банке/вкладе/карте/пакете/МПС, жалоба
@@ -181,7 +181,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/ratings/snapshot', [Admin\RatingController::class, 'snapshot'])->name('ratings.snapshot');
     Route::get('/ratings/{bank}/edit', [Admin\RatingController::class, 'edit'])->name('ratings.edit');
     Route::put('/ratings/{bank}', [Admin\RatingController::class, 'update'])->name('ratings.update');
-    // A293 · Авторские рейтинги: настройки (критерии, шкала, текст) и таблица баллов
+    // A303 · Авторские рейтинги: настройки (критерии, шкала, текст) и таблица баллов
     Route::prefix('author-ratings')->name('author-ratings.')->controller(Admin\AuthorRatingController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
@@ -192,7 +192,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::put('/{rating:id}', 'update')->name('update');
         Route::delete('/{rating:id}', 'destroy')->name('destroy');
     });
-    Route::put('/perks/{perk:id}/links', [Admin\PerkLinksController::class, 'update'])->name('perks.links'); // A298
+    Route::put('/perks/{perk:id}/links', [Admin\PerkLinksController::class, 'update'])->name('perks.links'); // A308
     Route::get('/reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
     Route::post('/reviews/bulk', [Admin\ReviewController::class, 'bulk'])->name('reviews.bulk'); // A90
     Route::put('/reviews/{review}', [Admin\ReviewController::class, 'update'])->name('reviews.update');

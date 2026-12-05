@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
- * A295 · Плюшка: программа бизнес-залов, страховка, fast track, консьерж. Где есть — PerkLink (карта, пакет, банк,
+ * A305 · Плюшка: программа бизнес-залов, страховка, fast track, консьерж. Где есть — PerkLink (карта, пакет, банк,
  * платёжная система, уровень карты) с условиями. Страница — /perks/{slug}, блок на страницах связанных сущностей —
  * perks._block (App\Services\Perks\PerkFinder).
  */
