@@ -131,9 +131,9 @@ class Navigation
                 ['resource' => 'loans', 'keywords' => 'займы ипотека автокредит рефинансирование овердрафт'], // A83
                 ['resource' => 'payment-systems', 'keywords' => 'мпс visa mastercard мир'],
                 ['resource' => 'card-tiers', 'keywords' => 'classic gold platinum значки'],
-                ['resource' => 'perks', 'keywords' => 'бизнес-залы lounge priority pass loungekey dragonpass страховка fast track консьерж'], // A288
+                ['resource' => 'perks', 'keywords' => 'бизнес-залы lounge priority pass loungekey dragonpass страховка fast track консьерж'], // A298
                 ['route' => 'admin.ratings.index', 'match' => 'admin.ratings.*', 'label' => 'Рейтинги', 'icon' => 'star', 'roles' => $both, 'keywords' => 'оценки места'],
-                ['route' => 'admin.author-ratings.index', 'match' => 'admin.author-ratings.*', 'label' => 'Авторские рейтинги', 'icon' => 'crown', 'roles' => $both, 'keywords' => 'мой рейтинг цифровизация критерии баллы'], // A283
+                ['route' => 'admin.author-ratings.index', 'match' => 'admin.author-ratings.*', 'label' => 'Авторские рейтинги', 'icon' => 'crown', 'roles' => $both, 'keywords' => 'мой рейтинг цифровизация критерии баллы'], // A293
             ]],
             ['key' => 'data', 'label' => 'Данные', 'icon' => 'swap', 'items' => [
                 ['route' => 'admin.exchange.index', 'match' => ['admin.exchange.index', 'admin.exchange.check', 'admin.exchange.show'], 'label' => 'Экспорт / Импорт', 'icon' => 'swap', 'roles' => $both,

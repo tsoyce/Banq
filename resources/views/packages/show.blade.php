@@ -65,8 +65,8 @@
         </section>
     </div>
 
-    @include('perks._block', ['about' => $package]) {{-- A286 --}}
-    @include('ratings._author_places', ['about' => $package]) {{-- A282 --}}
+    @include('perks._block', ['about' => $package]) {{-- A296 --}}
+    @include('ratings._author_places', ['about' => $package]) {{-- A292 --}}
 
     @include('reviews._block', ['target' => $package]){{-- A90 --}}
 

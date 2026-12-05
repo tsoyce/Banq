@@ -8,7 +8,7 @@ use App\Support\Founder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** A281 · Авторские рейтинги на витрине: список /ratings/author и рейтинг /ratings/author/{slug}. */
+/** A291 · Авторские рейтинги на витрине: список /ratings/author и рейтинг /ratings/author/{slug}. */
 class AuthorRatingController extends Controller
 {
     public function index(): View

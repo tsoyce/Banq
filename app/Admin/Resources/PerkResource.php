@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
-/** A288 · Плюшки в админке: программы бизнес-залов, страховки, fast track, консьерж. Справа — где есть плюшка и на каких условиях. */
+/** A298 · Плюшки в админке: программы бизнес-залов, страховки, fast track, консьерж. Справа — где есть плюшка и на каких условиях. */
 class PerkResource extends Resource
 {
     public function key(): string

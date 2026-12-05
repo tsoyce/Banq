@@ -22,7 +22,7 @@ class RatingController extends Controller
 
         return view('ratings.index', [
             'by' => $by,
-            // A281 · авторские рейтинги — первыми: мнение автора первично
+            // A291 · авторские рейтинги — первыми: мнение автора первично
             'authorRatings' => AuthorRating::query()->published()->forCountry()->ordered()->take(3)->get()
                 ->each(fn (AuthorRating $r) => $r->setRelation('top', $r->ranked()->take(3))),
             'authorRatingsTotal' => AuthorRating::query()->published()->forCountry()->count(),

@@ -258,8 +258,8 @@
                     </div>
                 </section>
             @endif
-            @include('perks._block', ['about' => $card]) {{-- A286 --}}
-            @include('ratings._author_places', ['about' => $card]) {{-- A282 --}}
+            @include('perks._block', ['about' => $card]) {{-- A296 --}}
+            @include('ratings._author_places', ['about' => $card]) {{-- A292 --}}
             @include('blog._about', ['about' => $card, 'title' => 'О карте в журнале']) {{-- A37 --}}
         </aside>
     </div>

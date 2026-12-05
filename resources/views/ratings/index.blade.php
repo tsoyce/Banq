@@ -16,7 +16,7 @@
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Рейтинг <span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
     </header>
 
-    {{-- A281 · Авторские рейтинги — первыми --}}
+    {{-- A291 · Авторские рейтинги — первыми --}}
     @if ($authorRatings->isNotEmpty())
         <section class="space-y-3" data-reveal>
             <div class="flex items-end justify-between gap-3 px-1 flex-wrap">

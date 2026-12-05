@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
- * A280 · Авторский рейтинг: заголовок, вид предмета, критерии с весами, шкала, оценки (AuthorRatingEntry).
+ * A290 · Авторский рейтинг: заголовок, вид предмета, критерии с весами, шкала, оценки (AuthorRatingEntry).
  * Итог строки — взвешенное среднее заполненных критериев (score()), место — по итогу.
  */
 class AuthorRating extends Model

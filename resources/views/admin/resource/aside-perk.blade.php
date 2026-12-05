@@ -1,4 +1,4 @@
-{{-- A288 · Справа от формы плюшки: где она есть и на каких условиях. Отдельная форма — сохраняется своей кнопкой. --}}
+{{-- A298 · Справа от формы плюшки: где она есть и на каких условиях. Отдельная форма — сохраняется своей кнопкой. --}}
 <section class="card p-5" x-data="perkLinks(@js($rows), @js(route('admin.blog.lookup')), @js(\App\Models\Perk::LINKABLE))">
     <form method="POST" action="{{ route('admin.perks.links', $perk) }}" @input="dirty = true">
         @csrf @method('PUT')

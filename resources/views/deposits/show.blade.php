@@ -207,7 +207,7 @@
                     @endforeach
                 </section>
             @endif
-            @include('ratings._author_places', ['about' => $product]) {{-- A282 --}}
+            @include('ratings._author_places', ['about' => $product]) {{-- A292 --}}
             @include('blog._about', ['about' => $product, 'title' => 'О вкладе в журнале']) {{-- A37 --}}
         </aside>
     </div>

@@ -8,7 +8,7 @@ use App\Services\Ratings\AuthorPlaces;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** A287 · Плюшки на витрине: каталог /perks (вкладки по видам) и страница программы /perks/{slug} — у каких карт, пакетов и банков есть. */
+/** A297 · Плюшки на витрине: каталог /perks (вкладки по видам) и страница программы /perks/{slug} — у каких карт, пакетов и банков есть. */
 class PerkController extends Controller
 {
     public function __construct(private PerkFinder $finder) {}

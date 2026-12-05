@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * A285 · Плюшки: бизнес-залы (Priority Pass, LoungeKey, DragonPass…), страховки, fast track, консьерж.
+ * A295 · Плюшки: бизнес-залы (Priority Pass, LoungeKey, DragonPass…), страховки, fast track, консьерж.
  * Плюшка — отдельная сущность; где она есть — perk_links: карта, пакет, банк, платёжная система или уровень карты
  * с условиями («2 прохода в год», «безлимит»). country_id = null — программа для всех стран.
  */

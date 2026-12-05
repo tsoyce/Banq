@@ -330,10 +330,10 @@ HTTP запрос
 | `news_item_links` (A100) | news_item_id, linkable_type (morph map: bank, payment_system…), linkable_id, is_auto | EntityLinker, NewsItemResource | NewsItem::about() |
 | `harvest_sources` (A103) | country_id?, bank_id?, name, kind bundle/table/file, url (адрес или путь в database/data), entity (для table), config json (selector, columns, constants, percent, skip_empty, format), frequency manual/daily/weekly, is_active, respect_robots, terms_note, last_run_at, last_status, last_error | админка → Данные → Источники данных | HarvestManager::run (cron `banq:harvest`, кнопка) |
 | `harvests` (A103) | harvest_source_id?, country_id?, title, status pending/applied/rejected/failed, bundle (JSON пакета обмена), bundle_hash, report json (dry-run: totals, stats, rows с изменениями ≤800), source_urls json, note, reviewed_by/at, import_id | HarvestManager::queue, `banq:harvest --file`, админка (загрузка) | админка → Данные → Сбор данных |
-| `author_ratings` (A280) | title, slug, subject (AuthorSubjects: bank/deposit/card/loan/package/payment_system/perk), country_id? (пусто — все страны), lead, method, criteria json [{key,label,weight 1–10,hint}], scale 5/10/100, status draft/published, published_at, is_featured, sort | Админка → Каталог → Авторские рейтинги; миграция — черновик «Цифровизация банков» | /ratings, /ratings/author, блок «В авторских рейтингах» |
-| `author_rating_entries` (A280) | author_rating_id (cascade), rateable_type/id (morph), scores json {критерий: балл}, total (взвешенное среднее заполненных), verdict, pros, cons | AuthorRatingController::saveScores (таблица целиком) | AuthorRating::ranked(), AuthorPlaces |
-| `perks` (A285) | kind lounge/insurance/fast_track/concierge/other, name, slug, provider, website, logo, summary, description, highlights json, country_id?, is_active, sort | Админка → Каталог → Плюшки (справочник PerkCatalog) | /perks, связи публикаций (`perk`) |
-| `perk_links` (A285) | perk_id (cascade), linkable_type (card/package/card_tier/payment_system/bank), linkable_id, terms, visits?, is_unlimited; unique | PerkLinksController (форма «Где есть» справа от плюшки) | PerkFinder::forModel/holders |
+| `author_ratings` (A290) | title, slug, subject (AuthorSubjects: bank/deposit/card/loan/package/payment_system/perk), country_id? (пусто — все страны), lead, method, criteria json [{key,label,weight 1–10,hint}], scale 5/10/100, status draft/published, published_at, is_featured, sort | Админка → Каталог → Авторские рейтинги; миграция — черновик «Цифровизация банков» | /ratings, /ratings/author, блок «В авторских рейтингах» |
+| `author_rating_entries` (A290) | author_rating_id (cascade), rateable_type/id (morph), scores json {критерий: балл}, total (взвешенное среднее заполненных), verdict, pros, cons | AuthorRatingController::saveScores (таблица целиком) | AuthorRating::ranked(), AuthorPlaces |
+| `perks` (A295) | kind lounge/insurance/fast_track/concierge/other, name, slug, provider, website, logo, summary, description, highlights json, country_id?, is_active, sort | Админка → Каталог → Плюшки (справочник PerkCatalog) | /perks, связи публикаций (`perk`) |
+| `perk_links` (A295) | perk_id (cascade), linkable_type (card/package/card_tier/payment_system/bank), linkable_id, terms, visits?, is_unlimited; unique | PerkLinksController (форма «Где есть» справа от плюшки) | PerkFinder::forModel/holders |
 | `widgets` (A60) | area (header/sidebar/home_top/home_main/home_aside/blog_aside A178), type, title?, settings json (поля вида), sort, is_active, country_id? (пусто — все страны) | WidgetController (сохраняет зону целиком) | WidgetRegistry::for — нет строк в зоне → набор по умолчанию |
 
 ## 4. Переменные окружения (.env)
@@ -464,10 +464,10 @@ HTTP запрос
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
 | GET, PUT, POST | `/admin/author`, `/admin/author/refresh` | admin.author.* | admin, editor (A55); refresh — throttle 10/мин |
 | GET | `/site.webmanifest` | manifest | все (A67): имя сайта из настроек, иконки `images/brand/icon-*.png` |
-| GET | `/ratings/author`, `/ratings/author/{rating:slug}` | ratings.author, ratings.author.show | все (A281); черновик — только admin/editor |
-| GET | `/perks?kind=`, `/perks/{perk:slug}` | perks.index, perks.show | все (A287) |
-| GET, POST, GET, PUT, GET, PUT, DELETE | `/admin/author-ratings`, `/create`, `/{id}` (оценки), `/{id}/scores`, `/{id}/edit`, `/{id}` | admin.author-ratings.* | admin, editor (A283) |
-| PUT | `/admin/perks/{id}/links` (links[]: key тип:slug, terms, visits, unlimited) | admin.perks.links | admin, editor (A288) |
+| GET | `/ratings/author`, `/ratings/author/{rating:slug}` | ratings.author, ratings.author.show | все (A291); черновик — только admin/editor |
+| GET | `/perks?kind=`, `/perks/{perk:slug}` | perks.index, perks.show | все (A297) |
+| GET, POST, GET, PUT, GET, PUT, DELETE | `/admin/author-ratings`, `/create`, `/{id}` (оценки), `/{id}/scores`, `/{id}/edit`, `/{id}` | admin.author-ratings.* | admin, editor (A293) |
+| PUT | `/admin/perks/{id}/links` (links[]: key тип:slug, terms, visits, unlimited) | admin.perks.links | admin, editor (A298) |
 | GET, PUT, DELETE | `/admin/widgets?area=`, `/admin/widgets/{area}` (rows — JSON), `/admin/widgets/{area}` | admin.widgets.index, admin.widgets.save, admin.widgets.reset | admin, editor без ограничения по странам (A63) |
 
 ## 7. Фронтенд: токены и функции (v2 «Bento», A13)
@@ -617,7 +617,7 @@ HTTP запрос
 - Обмен данными: `banks.kind/is_state/features`, `deposit_products.kind/state_support/insured/interest_period/interest_to/early_*/penalty_*`; старое `capitalization` принимается при импорте и раскладывается на два поля, в экспорт не попадает.
 - Новый вид вклада/тип организации — case в enum (label, hint, fromLabel); если нужен шаблон — строка в `templates()` / `SPECIAL`.
 
-## 17. Авторские рейтинги и плюшки — A280–A289
+## 17. Авторские рейтинги и плюшки — A290–A299
 
 - Авторский рейтинг: `AuthorRating` (критерии, шкала, `score()` — среднее с весами, `ranked()` — места, одинаковый итог — одно место) + `AuthorRatingEntry`. Что можно оценивать — `App\Services\Ratings\AuthorSubjects` (ReviewTargets + плюшки). Места предмета — `AuthorPlaces::for()`, блок `ratings._author_places` на страницах банка, карты, вклада, кредита, пакета, МПС и плюшки.
 - Старая авторская оценка банка 0–5 (`ratings.kind=author`, A18) осталась как была — колонка «Авторский» на /ratings.

@@ -54,8 +54,8 @@ class BlogController extends Controller
             'payment_system' => fn () => PaymentSystem::query()->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('short_name', 'like', $like)),
             'card_tier' => fn () => CardTier::query()->with('paymentSystem')->where('name', 'like', $like),
             'loan' => fn () => Loan::query()->with('bank')->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('program', 'like', $like)->orWhereHas('bank', fn ($b) => $b->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('short_name', 'like', $like))), // A87
-            'perk' => fn () => \App\Models\Perk::query()->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('provider', 'like', $like)), // A285
-            'author_rating' => fn () => \App\Models\AuthorRating::query()->where('title', 'like', $like), // A282
+            'perk' => fn () => \App\Models\Perk::query()->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('provider', 'like', $like)), // A295
+            'author_rating' => fn () => \App\Models\AuthorRating::query()->where('title', 'like', $like), // A292
         ];
         foreach ($sources as $type => $query) {
             if ($only && $only !== $type) {
@@ -81,14 +81,14 @@ class BlogController extends Controller
     {
         $title = match ($type) {
             'bank', 'payment_system' => $m->displayName(),
-            'author_rating' => $m->title, // A282
+            'author_rating' => $m->title, // A292
             default => $m->name,
         };
         $sub = match ($type) {
             'bank' => trim(($m->country?->flag ?? '').' '.$m->code),
             'deposit', 'card', 'package', 'loan' => $m->bank?->displayName(), // A87: + loan
             'card_tier' => $m->paymentSystem?->displayName(),
-            'perk' => $m->kindLabel().($m->provider ? ' · '.$m->provider : ''), // A285
+            'perk' => $m->kindLabel().($m->provider ? ' · '.$m->provider : ''), // A295
             default => null,
         };
 

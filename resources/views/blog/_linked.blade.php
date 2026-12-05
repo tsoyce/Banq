@@ -5,8 +5,8 @@
         'bank' => fn ($m) => route('banks.show', $m), 'deposit' => fn ($m) => route('deposits.show', $m), 'card' => fn ($m) => route('cards.show', $m),
         'package' => fn ($m) => route('packages.show', $m), 'payment_system' => fn ($m) => route('payment-systems.show', $m),
         'card_tier' => fn ($m) => route('payment-systems.show', $m->paymentSystem).'#'.$m->slug,
-        'loan' => fn ($m) => route('loans.show', $m), 'perk' => fn ($m) => route('perks.show', $m), // A285: + кредит (не было) и плюшка
-        'author_rating' => fn ($m) => route('ratings.author.show', $m), // A282
+        'loan' => fn ($m) => route('loans.show', $m), 'perk' => fn ($m) => route('perks.show', $m), // A295: + кредит (не было) и плюшка
+        'author_rating' => fn ($m) => route('ratings.author.show', $m), // A292
     ];
     $items = collect($linked)->flatMap(fn ($list, $type) => $list->map(fn ($m) => ['type' => $type, 'm' => $m, 'primary' => (bool) $m->pivot->is_primary]))
         ->filter(fn ($x) => match ($x['type']) {

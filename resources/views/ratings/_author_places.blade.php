@@ -1,4 +1,4 @@
-{{-- A282 · «В авторских рейтингах» на странице предмета: место, итог, рейтинг. $places — AuthorPlaces::for(); или $about — модель. --}}
+{{-- A292 · «В авторских рейтингах» на странице предмета: место, итог, рейтинг. $places — AuthorPlaces::for(); или $about — модель. --}}
 @php($places ??= app(\App\Services\Ratings\AuthorPlaces::class)->for($about))
 @if ($places->isNotEmpty())
 <section class="card p-5 sm:p-6 {{ $class ?? '' }}" data-reveal>

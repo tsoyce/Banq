@@ -1,4 +1,4 @@
-{{-- A283 · Авторские рейтинги: список, новый рейтинг. --}}
+{{-- A293 · Авторские рейтинги: список, новый рейтинг. --}}
 @extends('layouts.admin', ['title' => 'Авторские рейтинги'])
 @php use App\Services\Ratings\AuthorSubjects; @endphp
 

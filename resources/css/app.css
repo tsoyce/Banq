@@ -21,7 +21,7 @@
 @import './loans.css'; /* A84 · кредиты: строка каталога, калькулятор */
 @import './reviews.css'; /* A90 · народный рейтинг: отзывы, сводка, модерация */
 @import './search.css'; /* A272 · поиск по сайту: окно в шапке и страница /search */
-@import './perks.css'; /* A281–A288 · авторские рейтинги и плюшки */
+@import './perks.css'; /* A291–A298 · авторские рейтинги и плюшки */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';

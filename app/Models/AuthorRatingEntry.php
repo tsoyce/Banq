@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-/** A280 · Оценка предмета в авторском рейтинге: баллы по критериям, итог, вывод, плюсы и минусы. */
+/** A290 · Оценка предмета в авторском рейтинге: баллы по критериям, итог, вывод, плюсы и минусы. */
 class AuthorRatingEntry extends Model
 {
     protected $guarded = ['id'];
