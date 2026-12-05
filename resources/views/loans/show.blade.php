@@ -256,6 +256,7 @@
                     </div>
                 </section>
             @endif
+            @include('ratings._author_places', ['about' => $loan]) {{-- A282 --}}
             @include('blog._about', ['about' => $loan, 'title' => 'О кредите в журнале']) {{-- A87 --}}
         </aside>
     </div>

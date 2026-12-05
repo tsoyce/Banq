@@ -240,6 +240,8 @@
             </section>
 
             @include('reviews._form', ['target' => $bank, 'type' => 'bank', 'mine' => $mine, 'options' => $reviewOptions])
+            @include('ratings._author_places', ['about' => $bank]) {{-- A282 --}}
+            @include('perks._block', ['about' => $bank]) {{-- A286 --}}
             @include('blog._about', ['about' => $bank, 'title' => 'О банке в журнале']) {{-- A37 --}}
             @include('news._about', ['about' => $bank, 'title' => 'Новости банка']) {{-- A102 --}}
         </aside>

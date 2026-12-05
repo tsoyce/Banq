@@ -624,6 +624,77 @@ Alpine.data('slugPreview', (sources = [], map = {}) => ({
     },
 }));
 
+// A283/A288 · Поиск предмета для таблиц админки: тот же ответ, что у связей публикаций (/admin/blog/lookup?type=)
+const entityLookup = (url, type) => ({
+    q: '', found: [], open: false, active: 0, busy: false,
+    async search() {
+        const q = this.q.trim();
+        if (q.length < 2) { this.found = []; return; }
+        this.busy = true;
+        try {
+            const u = new URL(url, location.href);
+            u.searchParams.set('q', q);
+            if (type) u.searchParams.set('type', type);
+            const d = await (await fetch(u, { headers: { Accept: 'application/json' } })).json();
+            this.found = (d.items || []).filter((i) => !this.allowed || this.allowed.includes(i.type));
+            this.open = true; this.active = 0;
+        } catch { this.found = []; }
+        this.busy = false;
+    },
+    move(d) { const n = this.found.length; if (n) this.active = (this.active + d + n) % n; },
+});
+
+// A283 · Таблица баллов авторского рейтинга: итог и место считаются сразу (та же формула, что AuthorRating::score)
+Alpine.data('ratingGrid', (rows = [], criteria = [], scale = 10, url = '', type = 'bank') => ({
+    ...entityLookup(url, type),
+    rows: rows.map((r) => ({ ...r, scores: { ...r.scores }, openNote: false })), criteria, scale, dirty: false,
+    total(r) {
+        let sum = 0, w = 0;
+        for (const c of this.criteria) {
+            const v = r.scores[c.key];
+            if (v === '' || v === null || v === undefined || isNaN(parseFloat(v))) continue;
+            sum += Math.min(this.scale, Math.max(0, parseFloat(v))) * c.weight; w += c.weight;
+        }
+        if (!w) return null;
+        const d = this.scale >= 100 ? 1 : 10;
+        return Math.round((sum / w) * d) / d;
+    },
+    place(r) {
+        const t = this.total(r);
+        if (t === null) return '—';
+        return 1 + this.rows.filter((x) => (this.total(x) ?? -1) > t).length;
+    },
+    fmt(v) { return v === null ? '—' : String(v).replace('.', ','); },
+    filled(r) { return this.criteria.filter((c) => r.scores[c.key] !== '' && r.scores[c.key] != null).length; },
+    has(key) { return this.rows.some((r) => r.key === key); },
+    add(it) {
+        if (!it || this.has(it.key)) return;
+        this.rows.push({ key: it.key, title: it.title, sub: it.sub || '', hidden: false, scores: {}, verdict: '', pros: '', cons: '', openNote: false });
+        this.q = ''; this.found = []; this.open = false; this.dirty = true;
+        this.$nextTick(() => this.$root.querySelector('tbody tr:last-of-type input[type=number]')?.focus());
+    },
+    remove(i) { this.rows.splice(i, 1); this.dirty = true; },
+    sortByTotal() { this.rows.sort((a, b) => (this.total(b) ?? -1) - (this.total(a) ?? -1)); },
+    // Стрелки ↑↓ — по колонке, как в таблице
+    nav(e, i, j) {
+        const next = this.$root.querySelector(`[data-cell="${i + (e.key === 'ArrowDown' ? 1 : -1)}-${j}"]`);
+        if (next) { e.preventDefault(); next.focus(); next.select?.(); }
+    },
+}));
+
+// A288 · Где есть плюшка: карты, пакеты, уровни, системы и банки с условиями
+Alpine.data('perkLinks', (rows = [], url = '', allowed = []) => ({
+    ...entityLookup(url, null), allowed,
+    rows, dirty: false,
+    has(key) { return this.rows.some((r) => r.key === key); },
+    add(it) {
+        if (!it || this.has(it.key)) return;
+        this.rows.push({ key: it.key, label: it.label, title: it.title, sub: it.sub || '', terms: '', visits: '', unlimited: false });
+        this.q = ''; this.found = []; this.open = false; this.dirty = true;
+    },
+    remove(i) { this.rows.splice(i, 1); this.dirty = true; },
+}));
+
 // A40 · Конвертер в карточке курсов: rates — курс за 1 единицу в нацвалюте
 Alpine.data('fxConvert', (rates = {}, symbol = '₸') => ({
     rates, symbol, amount: 100, code: Object.keys(rates)[0] || 'USD', reverse: false,

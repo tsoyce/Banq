@@ -16,6 +16,20 @@
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Рейтинг <span class="text-grad">банков {{ country()?->genitive() }}</span></h1>
     </header>
 
+    {{-- A281 · Авторские рейтинги — первыми --}}
+    @if ($authorRatings->isNotEmpty())
+        <section class="space-y-3" data-reveal>
+            <div class="flex items-end justify-between gap-3 px-1 flex-wrap">
+                <div>
+                    <p class="kicker">авторские рейтинги</p>
+                    <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Мои рейтинги</h2>
+                </div>
+                @if ($authorRatingsTotal > $authorRatings->count())<a href="{{ route('ratings.author') }}" class="text-sm font-semibold muted hover:text-[var(--text)]">Все {{ $authorRatingsTotal }} →</a>@endif
+            </div>
+            @include('ratings.author._grid', ['ratings' => $authorRatings])
+        </section>
+    @endif
+
     {{-- Бенто: народный рейтинг (бренд) + лидер объективного (чернила) --}}
     <section class="grid grid-cols-6 gap-4 lg:gap-6">
         <article class="card card-brand col-span-6 md:col-span-4 p-6 lg:p-8 min-h-[260px] flex flex-col justify-between gap-6" data-reveal>
