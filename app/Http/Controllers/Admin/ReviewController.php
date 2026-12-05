@@ -160,7 +160,7 @@ class ReviewController extends Controller
             default => null,
         };
         $pref = $event === 'reply' ? 'review_reply' : 'review_status';
-        if (! $event || ! $user || ! $user->wants($pref)) {
+        if (! $event || ! $user || ! $user->email || ! $user->wants($pref)) { // A281 · у пришедших из SSO почты может не быть
             return;
         }
         try {

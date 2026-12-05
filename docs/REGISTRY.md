@@ -137,6 +137,7 @@ app/
 │          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
+│          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO)  A282–A284
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural()
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
@@ -300,6 +301,8 @@ HTTP запрос
 | `imports` (+A22) | api_token_id, format (json/ndjson/xml/yaml/csv/tsv/xlsx/grid/matrix/form; A39), rows_updated включает удалённые (A39), source (admin/cli/api), mode, rows_failed, stats json; kind = список сущностей | DataExchange, DepositImporter | админка (история, журнал), API |
 | `users` (+A28) | username (unique, /u/…), avatar (путь в public), city, country_code ISO-2, bio ≤280, is_public, notify json {review_status, review_reply, rate_changes}, last_seen_at | регистрация (username — хук creating), кабинет → настройки | шапка, кабинет, профиль, отзывы |
 | `users` (+A208) | **given_name, family_name, middle_name, birthdate, gender (female\|male), phone_number (E.164), phone_verified_at, website, locale, zoneinfo** — имена = claims OIDC; **privacy** json {full_name, birthdate (age\|birthday\|full\|private), gender, location, phone, website: public\|members\|private}; **claim_sources** json {колонка: провайдер} — поля от провайдера входа (только чтение в кабинете), claims_synced_at. В toArray скрыты phone_number, birthdate, claim_sources | кабинет → «Личные данные» (A213), админка → Пользователи (A215), OidcClaims::apply (A211, будущий TSOY ID) | /u/{username} (ProfileFields::facts, A214), кабинет |
+| `sso_sessions` (A281) | session_id (PK), user_id (FK cascade), subject, sid, revoked_at | SsoController::callback, SsoEvents (revoked_at) | middleware SsoSession — выкидывает отозванную сессию |
+| `users` (+A281) | email NULL (люди из SSO без почты), disabled_at, disabled_reason (user.blocked\|user.deleted\|access.revoked) | SsoEvents, SsoUsers::sync (снимает) | SsoSession, LoginController |
 | `user_identities` (A209) | user_id (FK cascade), provider (`tsoy-id`), subject (claim sub), email, claims json (скрыт), last_login_at; unique(provider, subject), unique(user_id, provider) | OidcClaims::apply | User::identities(), админка (метка «TSOY ID») |
 | `users` (+A46) | **admin_countries** json — id стран сотрудника (null — все); ставит только админ без ограничений | админка → Пользователи | AdminScope: списки, правка, выгрузки, таблица, импорт по умолчанию |
 | `favorites` | user_id, favoritable_type (`deposit`\|`bank`\|`card` A30\|`loan` A85), favoritable_id; unique тройка | FavoriteController | кабинет, кнопки-сердца (User::hasFavorite) |
@@ -342,6 +345,8 @@ HTTP запрос
 | `APP_TIMEZONE` | вручную | Asia/Almaty |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_PREFIX` | мастер установки (шаг 2); A34: админка → База данных (копии прежнего .env — `storage/app/env-backups`) | sqlite |
 | `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | .env.example | — до установки БД нет, поэтому file |
+| `SSO_ISSUER` | вручную (A280) | https://id.tsoy.my |
+| `SSO_LOCAL_LOGIN` | вручную (A280): `false` — формы пароля и регистрации нет, только TSOY ID. Пока SSO не подключён, пароль работает всегда | true |
 | `DB_ENGINE` | вручную (необязательно) | InnoDB (A20: MyISAM на BrainyCP не вмещает ключи) |
 | `BANQ_INSTALL_LOCK` | тесты | storage/app/installed.json |
 | `BANQ_TYPOGRAPH` | phpunit.xml (`false`), вручную | true — A36 middleware типографики включён |
@@ -359,6 +364,7 @@ HTTP запрос
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
+| `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
 | `site.founded_year` | установка, админка | `project_years()` → «2026» или «2024–2026» |
 | `site.copyright`, `site.footer_text` | админка | подвал |
@@ -384,6 +390,12 @@ HTTP запрос
 | Метод | URL | Имя | Доступ |
 |---|---|---|---|
 | GET | `/` | home | все (после установки) |
+| GET/POST | `/sso/login` (`?link=1` — привязка из кабинета, `?to=`) | sso.login | все (A285); `X-Requested-With: sso.js` → JSON {authorize_url} |
+| GET | `/sso/callback` | sso.callback | все (A285) |
+| POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
+| GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |
+| GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check` | admin.sso.* | только role=admin (A288) |
+| GET | `/.well-known/sso-portal.json` | статика | манифест портала для SSO (A280) |
 | GET | `/deposits` | deposits.index | все. Фильтры: `type[]` `currency` `term` `amount` `bank[]` (slug) `replenish` `withdraw` `online` `q` `sort`=rate\|effective\|income\|bank; заголовок `X-Partial: results` → только список |
 | GET | `/deposits/compare?ids=1,2,3` | deposits.compare | все; до 4 вкладов, учитывает `amount`/`term` |
 | GET | `/compare`, `/compare/{type}?ids=` | compare.index, compare.show | все (A53); type ∈ CompareRegistry::TYPES, deposits/cards → редирект на свои страницы |
@@ -608,3 +620,12 @@ HTTP запрос
 - Шаблоны условий вклада — `DepositProductResource::templates()` (образовательный, жилстройсбережения, ПДС, исламский, ежедневная капитализация, штраф за досрочное…).
 - Обмен данными: `banks.kind/is_state/features`, `deposit_products.kind/state_support/insured/interest_period/interest_to/early_*/penalty_*`; старое `capitalization` принимается при импорте и раскладывается на два поля, в экспорт не попадает.
 - Новый вид вклада/тип организации — case в enum (label, hint, fromLabel); если нужен шаблон — строка в `templates()` / `SPECIAL`.
+
+## 17. Вход через TSOY ID (SSO) — A280–A289
+
+- Протокол — `integration.md` и `PORTAL_PROTOCOL.md` из репозитория TSID; здесь — OIDC Authorization Code + PKCE, RS256.
+- Подключение: в SSO завести портал (адреса — на экране «Сайт → Вход через TSOY ID»), выдать «Ссылку установки», вставить её на этом экране. Подробно — `docs/SSO.md`.
+- Сопоставление (SsoUsers::resolve): привязка из кабинета → sub → подтверждённая почта (одна запись, без TSOY ID) → владелец установки по почте → новая запись. По логину не сопоставляем.
+- Роли (SsoUsers::sync): admin/editor из `roles` (карта ролей) или `access_level` ≥70/≥60. Повышает всегда, понижает только роль, выданную SSO (`claim_sources.role = tsoy-id`). Без scope roles права не трогаются.
+- События (SsoEvents): logout — по sid; user.blocked, user.deleted, access.revoked — отключение (данные целы); user.restored, access.granted, успешный вход — включение; merged — перенос sub.
+- Профиль: OidcClaims::apply (A211) при каждом входе; кабинет → карточка «TSOY ID» (привязать / открыть).
