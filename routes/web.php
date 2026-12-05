@@ -8,16 +8,17 @@ use App\Http\Controllers\AdController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\CompareController;
 use App\Http\Controllers\ComparisonController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\Install\InstallController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\NewsController;
@@ -28,9 +29,11 @@ use App\Http\Controllers\RatingController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServicePackageController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Services\Compare\CompareRegistry;
 use App\Services\Reviews\ReviewTargets;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Мастер установки (доступен только до установки — см. EnsureInstalled)
@@ -144,10 +147,23 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 
+// A285 · Вход через TSOY ID (SSO): старт и привязка из кабинета (?link=1), возврат, события от сервера SSO
+Route::match(['get', 'post'], '/sso/login', [SsoController::class, 'start'])->middleware('throttle:30,1')->name('sso.login');
+Route::get('/sso/callback', [SsoController::class, 'callback'])->middleware('throttle:30,1')->name('sso.callback');
+Route::post('/sso/backchannel', [SsoController::class, 'backchannel'])->middleware('throttle:120,1')->name('sso.backchannel');
+// Ссылка установки из карточки портала ведёт на /sso/install.php?ticket=… — дальше решает админ сайта
+Route::get('/sso/install{ext?}', fn (Request $request) => redirect()->route('admin.sso.index', ['ticket' => (string) $request->query('ticket')]))
+    ->where('ext', '\.php')->middleware(['auth', EnsureAdmin::class]);
+
 // Админка
 Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::get('/settings', [Admin\SettingsController::class, 'edit'])->name('settings.edit');
+    // A288 · Вход через TSOY ID: реквизиты по ссылке установки, проверка связи, запасной вход
+    Route::get('/sso', [Admin\SsoController::class, 'index'])->name('sso.index');
+    Route::post('/sso/install', [Admin\SsoController::class, 'install'])->middleware('throttle:10,1')->name('sso.install');
+    Route::put('/sso', [Admin\SsoController::class, 'update'])->middleware('throttle:10,1')->name('sso.update');
+    Route::post('/sso/check', [Admin\SsoController::class, 'check'])->middleware('throttle:10,1')->name('sso.check');
     Route::put('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
     Route::get('/import', [Admin\ImportController::class, 'index'])->name('import.index');
     Route::post('/import/preview', [Admin\ImportController::class, 'preview'])->name('import.preview');
@@ -291,7 +307,7 @@ Route::get('/site.webmanifest', function () {
 })->name('manifest');
 
 // A251 · Карта сайта и robots.txt — адреса от APP_URL (после переезда на tsoy.in меняются сами)
-Route::get('/sitemap.xml', App\Http\Controllers\SitemapController::class)->name('sitemap');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', fn () => response(implode("\n", [
     'User-agent: *', 'Disallow: /admin', 'Disallow: /account', 'Disallow: /install', 'Disallow: /news/go/', '', 'Sitemap: '.route('sitemap'), '',
 ]), 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->name('robots');
