@@ -74,7 +74,7 @@ app/
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
 ├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached(), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
 ├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
-├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы)  A37
+├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы), YoutubeThumbs (превью видео в public/uploads/yt, A285)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52
 ├─ Http/Controllers/BlogController (лента, рубрика, тег, статья, реакции, комментарии, RSS)  A37
 ├─ Http/Controllers/Admin/BlogController (загрузка картинок, поиск связей, превью вставки)  A37
@@ -517,6 +517,7 @@ HTTP запрос
 | `php artisan banq:export [entities*] [--format] [--country] [--bank=*] [--current] [--output]` | A22 экспорт |
 | `php artisan banq:schema [entity]`, `php artisan banq:token {name} [--write] [--days]` | A22 схема формата, A23 токен API |
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
+| `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 
 - `slug($text, $sep = '-')` — A187 адрес из названия, русская транслитерация (`Str::slug(…, 'ru')`); использовать вместо `Str::slug` без языка
 

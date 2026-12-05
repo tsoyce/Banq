@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Post;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /** A280–A284 · Статья на телефоне: ничего не перерисовывается каждый кадр, фото раскодируются фоном, разметка страницы чистая. */
@@ -15,6 +16,7 @@ class SmoothScrollTest extends TestCase
     {
         parent::setUp();
         $this->markInstalled();
+        Http::fake(['*' => Http::response('', 404)]); // превью YouTube (A285) — без сети
     }
 
     private function makePost(): Post
@@ -46,5 +48,13 @@ class SmoothScrollTest extends TestCase
 
         preg_match('/\.yt-play \{[^}]*\}/s', file_get_contents(resource_path('css/blog.css')), $m);
         $this->assertStringNotContainsString('backdrop-filter', $m[0]);
+    }
+
+    public function test_long_article_reveals_on_enter_not_on_area_share(): void
+    {
+        // A286: лист статьи выше 8 экранов не набирал 12% площади в окне телефона и оставался прозрачным
+        preg_match('/Появление блоков\s*\n(?:\/\/[^\n]*\n)*const io = new IntersectionObserver\(.*?\}\), (\{[^}]*\})\);/s', file_get_contents(resource_path('js/app.js')), $m);
+        $this->assertNotEmpty($m, 'наблюдатель появления блоков найден');
+        $this->assertStringContainsString('threshold: 0,', $m[1]);
     }
 }

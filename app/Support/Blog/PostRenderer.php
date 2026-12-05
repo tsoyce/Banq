@@ -67,7 +67,8 @@ class PostRenderer
     {
         if ($type === 'youtube') { // A43 · видео; A217 · заглушка: YouTube грузится только по нажатию (без VPN в РФ/КЗ iframe вешал загрузку страницы)
             return preg_match('/^[A-Za-z0-9_-]{6,20}$/', $slug)
-                ? '<figure class="embed-video"><button type="button" class="yt-facade" data-yt="'.$slug.'" aria-label="Смотреть видео YouTube">'
+                ? '<figure class="embed-video"><button type="button" class="yt-facade'.(($thumb = YoutubeThumbs::url($slug)) ? ' has-thumb' : '').'" data-yt="'.$slug.'" aria-label="Смотреть видео YouTube">'
+                    .($thumb ? '<img class="yt-thumb" src="'.$thumb.'" alt="" loading="lazy" decoding="async">' : '') // A285: превью со своего сервера
                     .'<span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span>'
                     .'<span class="yt-label">Видео YouTube</span></button>'
                     .'<a class="yt-link" href="https://www.youtube.com/watch?v='.$slug.'" target="_blank" rel="noopener">Открыть на YouTube ↗</a></figure>'
