@@ -238,7 +238,10 @@ body {
 
     /* Верхняя тёмная лента с бегущей строкой (как у vibecoding) */
     .topline { background: #000; color: #e4e4e7; position: relative; overflow-x: clip; /* A21: меню стран выпадает вниз */ z-index: 45; }
-    .topline::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--ta-pink), var(--ta-violet), var(--ta-blue), var(--ta-cyan), var(--ta-pink)); background-size: 200% 100%; /* A260 */ animation: flow 8s linear infinite; }
+    .topline::after { content: ''; position: absolute; left: 0; bottom: 0; width: 400%; /* два цикла по 200% ширины ленты — шаг как до A280 */ height: 3px; background: linear-gradient(90deg, var(--ta-pink), var(--ta-violet), var(--ta-blue), var(--ta-cyan), var(--ta-pink), var(--ta-violet), var(--ta-blue), var(--ta-cyan), var(--ta-pink)); /* A260 */
+        /* A280: двигаем полосу transform-ом, а не background-position — та перерисовывала ленту 60 раз в секунду на каждой странице (телефоны тормозили) */
+        animation: flow-x 8s linear infinite; will-change: transform; }
+    @media (prefers-reduced-motion: reduce) { .topline::after { animation: none; } }
     .ticker { mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); overflow: hidden; }
     .ticker-track { display: flex; gap: 2rem; width: max-content; animation: marquee 50s linear infinite; }
     .ticker:hover .ticker-track { animation-play-state: paused; }
@@ -717,6 +720,7 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 @keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes flow { to { background-position: 200% 0; } }
+@keyframes flow-x { to { transform: translateX(-50%); } }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }

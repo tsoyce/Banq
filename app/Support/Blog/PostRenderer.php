@@ -56,6 +56,9 @@ class PostRenderer
         $html = preg_replace_callback('#<(td|th)((?:\s[^>]*)?)>((?:<p>)?)([^<]{1,40})((?:</p>)?)</\1>#u', fn ($m) => preg_match('/^[\s\x{00A0}\d.,%₸$€₽¥+−–-]+$/u', html_entity_decode($m[4])) && preg_match('/\d/', $m[4])
             ? '<'.$m[1].$m[2].' class="num">'.$m[3].$m[4].$m[5].'</'.$m[1].'>' : $m[0], $html);
 
+        // A283: фото раскодируются вне основного потока — на телефоне прокрутка не замирает на больших снимках
+        $html = preg_replace('#<img(?![^>]*\sdecoding=)#', '<img decoding="async"', $html);
+
         return ['html' => $html, 'toc' => $toc];
     }
 
@@ -64,7 +67,8 @@ class PostRenderer
     {
         if ($type === 'youtube') { // A43 · видео; A217 · заглушка: YouTube грузится только по нажатию (без VPN в РФ/КЗ iframe вешал загрузку страницы)
             return preg_match('/^[A-Za-z0-9_-]{6,20}$/', $slug)
-                ? '<figure class="embed-video"><button type="button" class="yt-facade" data-yt="'.$slug.'" aria-label="Смотреть видео YouTube">'
+                ? '<figure class="embed-video"><button type="button" class="yt-facade'.(($thumb = YoutubeThumbs::url($slug)) ? ' has-thumb' : '').'" data-yt="'.$slug.'" aria-label="Смотреть видео YouTube">'
+                    .($thumb ? '<img class="yt-thumb" src="'.$thumb.'" alt="" loading="lazy" decoding="async">' : '') // A285: превью со своего сервера
                     .'<span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg></span>'
                     .'<span class="yt-label">Видео YouTube</span></button>'
                     .'<a class="yt-link" href="https://www.youtube.com/watch?v='.$slug.'" target="_blank" rel="noopener">Открыть на YouTube ↗</a></figure>'

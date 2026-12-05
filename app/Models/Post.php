@@ -69,6 +69,12 @@ class Post extends Model
                 $p->section_id = PostCategory::query()->whereKey($p->category_id)->value('section_id');
             }
         });
+        // A285 · превью YouTube — на свой сервер сразу после сохранения (сеть недоступна — догрузит расписание)
+        static::saved(function (Post $p) {
+            if ($p->wasChanged('body') || $p->wasRecentlyCreated) {
+                \App\Support\Blog\YoutubeThumbs::fetchFor($p);
+            }
+        });
     }
 
     public function isPage(): bool
