@@ -11,7 +11,7 @@ abstract class TestCase extends BaseTestCase
 {
     protected string $lock;
 
-    /** @var list<string> A280 · что положили в кеш объектом (см. guardCacheWrites) */
+    /** @var list<string> A293 · что положили в кеш объектом (см. guardCacheWrites) */
     private array $cacheObjects = [];
 
     protected function setUp(): void
@@ -23,7 +23,7 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * A280 · Кеш Laravel 13 не восстанавливает объекты (cache.serializable_classes = false): модель или коллекция,
+     * A293 · Кеш Laravel 13 не восстанавливает объекты (cache.serializable_classes = false): модель или коллекция,
      * положенная в файловый кеш, при чтении превращается в __PHP_Incomplete_Class — кеш тихо промахивается
      * на каждом показе (так было с разделами журнала, A275). Каждый тест следит, чтобы в кеш шли только
      * массивы и скаляры; нарушение роняет тест в tearDown с ключом и классом.
@@ -60,7 +60,7 @@ abstract class TestCase extends BaseTestCase
         $this->cacheObjects = [];
         @unlink($this->lock);
         parent::tearDown();
-        $this->assertSame([], $objects, 'В кеш положен объект — при чтении он не восстановится (A280, docs/PERFORMANCE.md)');
+        $this->assertSame([], $objects, 'В кеш положен объект — при чтении он не восстановится (A293, docs/PERFORMANCE.md)');
     }
 
     protected function markInstalled(): void

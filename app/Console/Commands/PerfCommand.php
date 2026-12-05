@@ -8,7 +8,7 @@ use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 
 /**
- * A279 · php artisan banq:perf — замер страниц витрины на живых данных, без браузера и сети:
+ * A292 · php artisan banq:perf — замер страниц витрины на живых данных, без браузера и сети:
  * время сборки, число SQL, самый частый повтор (N+1), запросы к схеме, вес HTML. Методология — docs/PERFORMANCE.md.
  * Считает тот же QueryTally, что журнал медленных показов и тесты бюджета.
  */

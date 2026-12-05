@@ -73,7 +73,7 @@ return [
             'replace_placeholders' => true,
         ],
 
-        // A278 · медленные показы страниц (App\Http\Middleware\PerfWatch)
+        // A291 · медленные показы страниц (App\Http\Middleware\PerfWatch)
         'perf' => [
             'driver' => 'daily',
             'path' => storage_path('logs/perf.log'),

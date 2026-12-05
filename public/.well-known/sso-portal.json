@@ -1,0 +1,14 @@
+{
+  "sso_portal": 1,
+  "name": "TSOY.IN",
+  "roles": [
+    { "slug": "admin", "title": "Администратор" },
+    { "slug": "editor", "title": "Редактор" },
+    { "slug": "user", "title": "Читатель" }
+  ],
+  "branding": {
+    "accent": "#9A4AE0",
+    "logo": "/images/brand/ta-500.png",
+    "tagline": "Всё о банках и про банки"
+  }
+}

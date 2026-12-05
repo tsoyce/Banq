@@ -5,7 +5,7 @@ namespace App\Support\Perf;
 use Illuminate\Database\Events\QueryExecuted;
 
 /**
- * A277 · Счётчик SQL-запросов одного показа страницы — единый для тестов бюджета (PerformanceBudgetTest),
+ * A290 · Счётчик SQL-запросов одного показа страницы — единый для тестов бюджета (PerformanceBudgetTest),
  * консольного замера (banq:perf) и журнала медленных запросов (PerfWatch). Методология — docs/PERFORMANCE.md.
  *
  * Повторы считаются по тексту SQL без значений: N+1 выглядит как один и тот же запрос с разными id.

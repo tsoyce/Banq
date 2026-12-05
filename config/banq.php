@@ -14,7 +14,7 @@ return [
     // A36 · Экранная типографика (неразрывные пробелы) для HTML-ответов — App\Http\Middleware\Typography
     'typograph' => env('BANQ_TYPOGRAPH', true),
 
-    // A278 · Журнал медленных показов (storage/logs/perf-*.log): порог по времени, мс, и по числу SQL; 0 — выключить
+    // A291 · Журнал медленных показов (storage/logs/perf-*.log): порог по времени, мс, и по числу SQL; 0 — выключить
     'perf' => [
         'slow_ms' => (int) env('BANQ_PERF_SLOW_MS', 1000),
         'slow_queries' => (int) env('BANQ_PERF_SLOW_QUERIES', 100),

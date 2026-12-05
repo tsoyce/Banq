@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A278 · Журнал медленных показов на боевом: запрос дольше banq.perf.slow_ms или с числом SQL больше
+ * A291 · Журнал медленных показов на боевом: запрос дольше banq.perf.slow_ms или с числом SQL больше
  * banq.perf.slow_queries пишется в storage/logs/perf-ГГГГ-ММ-ДД.log с самыми частыми запросами.
  * Так деградация видна по журналу, а не по жалобе «грузится не весело». Методология — docs/PERFORMANCE.md.
  */
