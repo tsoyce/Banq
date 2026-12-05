@@ -26,9 +26,10 @@ class Navigation
             'cards' => ['Карты', 'card', 'cards.index', ['cards.index', 'cards.show'], 'var(--brand-2)'],
             'packages' => ['Пакеты услуг', 'gift', 'packages.index', ['packages.*'], 'var(--brand-3)'],
             'loans' => ['Кредиты', 'loan', 'loans.index', ['loans.*'], 'var(--ok)'], // A84
+            'perks' => ['Плюшки', 'plane', 'perks.index', ['perks.*'], 'var(--brand-3)'], // A307 · бизнес-залы, страховки
             'banks' => ['Банки', 'bank', 'banks.index', ['banks.*'], 'var(--brand-2)'],
             'payment-systems' => ['Платёжные системы', 'globe', 'payment-systems.index', ['payment-systems.*'], 'var(--brand-1)'],
-            'ratings' => ['Рейтинги', 'star', 'ratings', ['ratings', 'ratings.people'], 'var(--brand-3)'],
+            'ratings' => ['Рейтинги', 'star', 'ratings', ['ratings', 'ratings.people', 'ratings.author*'], 'var(--brand-3)'], // A301: + авторские
             'reviews' => ['Отзывы', 'quote', 'reviews.index', ['reviews.index'], 'var(--s-people)'], // A90
             'compare' => ['Сравнение', 'scale', 'compare.index', ['compare.*', 'deposits.compare', 'cards.compare'], 'var(--ok)'],
             'calc' => ['Калькулятор', 'calc', 'home#calc', [], null],
@@ -92,7 +93,7 @@ class Navigation
     {
         return [
             [null, ['home', 'news', 'market']],
-            ['Продукты', ['deposits', 'cards', 'packages', 'loans']],
+            ['Продукты', ['deposits', 'cards', 'packages', 'loans', 'perks']], // A307
             ['Банки и системы', ['banks', 'payment-systems', 'ratings', 'reviews']],
             ['Инструменты', ['compare', 'calc']],
         ];

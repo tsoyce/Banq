@@ -5,12 +5,15 @@
         'bank' => fn ($m) => route('banks.show', $m), 'deposit' => fn ($m) => route('deposits.show', $m), 'card' => fn ($m) => route('cards.show', $m),
         'package' => fn ($m) => route('packages.show', $m), 'payment_system' => fn ($m) => route('payment-systems.show', $m),
         'card_tier' => fn ($m) => route('payment-systems.show', $m->paymentSystem).'#'.$m->slug,
+        'loan' => fn ($m) => route('loans.show', $m), 'perk' => fn ($m) => route('perks.show', $m), // A305: + кредит (не было) и плюшка
+        'author_rating' => fn ($m) => route('ratings.author.show', $m), // A302
     ];
     $items = collect($linked)->flatMap(fn ($list, $type) => $list->map(fn ($m) => ['type' => $type, 'm' => $m, 'primary' => (bool) $m->pivot->is_primary]))
         ->filter(fn ($x) => match ($x['type']) {
             'bank' => $x['m']->status === 'active',
-            'deposit', 'card', 'package' => $x['m']->is_active && $x['m']->bank?->status === 'active',
-            'payment_system' => $x['m']->is_active,
+            'deposit', 'card', 'package', 'loan' => $x['m']->is_active && $x['m']->bank?->status === 'active',
+            'payment_system', 'perk' => $x['m']->is_active,
+            'author_rating' => $x['m']->isPublished(),
             'card_tier' => (bool) $x['m']->paymentSystem?->is_active,
             default => true,
         })
@@ -31,11 +34,11 @@
                     @case('card')<span class="linked-plastic" style="background: {{ $m->swatch() }}"></span>@break
                     @case('payment_system')<span class="linked-ps" style="background: {{ $m->gradient() }}">{{ $m->mark() }}</span>@break
                     @case('card_tier')<span class="linked-ps" style="background: {{ $m->paymentSystem?->gradient() }}">{{ \Illuminate\Support\Str::limit(trim(\Illuminate\Support\Str::after($m->name, $m->paymentSystem?->name ?? '')) ?: $m->name, 4, '') }}</span>@break
-                    @default<span class="icon-tile !w-10 !h-10">@include('partials.icon', ['i' => ['deposit' => 'piggy', 'package' => 'gift'][$x['type']] ?? 'box', 'c' => 'w-[18px] h-[18px]'])</span>
+                    @default<span class="icon-tile !w-10 !h-10">@include('partials.icon', ['i' => $x['type'] === 'perk' ? $m->kindIcon() : (['deposit' => 'piggy', 'package' => 'gift', 'loan' => 'loan', 'author_rating' => 'crown'][$x['type']] ?? 'box'), 'c' => 'w-[18px] h-[18px]'])</span>
                 @endswitch
                 <span class="min-w-0">
                     <span class="text-[0.7rem] font-semibold uppercase tracking-wider muted block">{{ \App\Models\Post::LINK_LABELS[$x['type']] }}</span>
-                    <b class="block truncate">{{ in_array($x['type'], ['bank', 'payment_system'], true) ? $m->displayName() : $m->name }}</b>
+                    <b class="block truncate">{{ in_array($x['type'], ['bank', 'payment_system'], true) ? $m->displayName() : ($m->name ?? $m->title) }}</b>
                     @if (in_array($x['type'], ['deposit', 'card', 'package'], true))<span class="text-xs muted block truncate">{{ $m->bank?->displayName() }}</span>@endif
                 </span>
                 @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4 muted ml-auto shrink-0'])

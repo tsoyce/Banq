@@ -141,6 +141,9 @@
         @endif
     </section>
 
+    @include('perks._block', ['about' => $system, 'title' => 'Плюшки '.$system->displayName()]) {{-- A306 --}}
+    @include('ratings._author_places', ['about' => $system]) {{-- A302 --}}
+
     @include('reviews._block', ['target' => $system]){{-- A90 · оценки в стране витрины --}}
 
     @include('blog._about', ['about' => $system, 'title' => $system->displayName().' в журнале', 'limit' => 3]) {{-- A37 --}}
