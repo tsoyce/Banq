@@ -72,7 +72,7 @@ app/
 ├─ views: compare/{index,show,_tabs}, partials/compare-toggle ($type, $item, $wide, $class)   A53
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
-├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached(), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
+├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached() (A275: в кеше post_sections.v2 — массивы атрибутов, модели — раз за запрос в контейнере post_sections.memo), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
 ├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
 ├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52
@@ -174,6 +174,7 @@ resources/
    ├─ blog/ index, show, rss, _card, _cover, _meta, _category, _grid, _reactions, _share, _linked, _comment(s), _about,
    │        embeds/{bank,deposit,card,package,payment_system}  A37 (_about — блок «В журнале» на страницах банка, вклада, карты, пакета, системы)
 public/build/ ....................... собранный фронтенд (коммитится: на сервере нет Node)
+public/.htaccess .................... A276 сжатие ответов brotli/gzip силами Apache (nginx панели — gzip off) и Cache-Control на год для /build/assets/
 public/uploads/branding/ ............ логотип и фавикон из админки (в git не попадают)
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
