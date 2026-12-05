@@ -49,6 +49,13 @@ class AppServiceProvider extends ServiceProvider
         // A20 · Индексы по varchar(191) влезают в лимит ключа даже на старых MySQL/MyISAM (191 × 4 байта utf8mb4 < 767/1000)
         Schema::defaultStringLength(191);
 
+        // A277 · Счёт SQL текущего показа (PerfWatch, banq:perf, тесты бюджета) — один слушатель на всё приложение
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($e): void {
+            if ($this->app->bound(\App\Support\Perf\QueryTally::class)) {
+                $this->app->make(\App\Support\Perf\QueryTally::class)->record($e);
+            }
+        });
+
         // A28 · Короткие имена типов в favorites (deposit, bank) — не зависят от имён классов
         Relation::morphMap(Favorite::TYPES + \App\Models\Post::LINK_TYPES); // A37: + package, payment_system (связи публикаций)
 

@@ -24,7 +24,8 @@ app/
 │  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
-│  ├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
+│  ├─ Middleware/PerfWatch.php ....... A278 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
+├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
 │  ├─ Middleware/AuthenticateApiToken A23 Bearer-токен для /api/v1, право read|write|delete (delete — A39)
 │  └─ Controllers/
 │     ├─ HomeController.php ......... A10 главная-дашборд
@@ -187,6 +188,11 @@ app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, и
 app/Support/Reference/CardMaterials.php ....... A246 материалы карт (пластик, металлы, свой) — подсказки админки, отлив нарисованной карты
 app/Support/RemoteImage.php ................... A244 картинка по ссылке с чужого сайта → public/uploads/{папка} (поля type=image админки, логотипы)
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
+app/Support/Perf/QueryTally.php ...... A277 счёт SQL одного показа (число, время, повтор, запросы к схеме); слушатель QueryExecuted в AppServiceProvider пишет в экземпляр из контейнера
+app/Console/Commands/PerfCommand.php  A279 banq:perf {uri*} --runs --top — замер страниц на живых данных; PAGES — ключевые страницы
+tests/Feature/PerformanceBudgetTest . A281 бюджет SQL ключевых страниц (файловый кеш, второй показ), журнал медленных показов, banq:perf
+tests/TestCase.php .................. A280 guardCacheWrites: объект в кеше роняет любой тест
+docs/PERFORMANCE.md ................. A282 методология производительности: правила, бюджет, замер, когда расширять сервер
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback
