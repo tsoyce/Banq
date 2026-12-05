@@ -18,7 +18,10 @@ use Throwable;
  */
 class PostSection extends Model
 {
-    private const CACHE = 'post_sections.all';
+    private const CACHE = 'post_sections.v2';
+
+    /** A275 · Разделы, уже собранные в этом запросе, лежат в контейнере приложения (сбрасывается flush). */
+    private const MEMO = 'post_sections.memo';
 
     protected $guarded = ['id'];
 
@@ -75,19 +78,29 @@ class PostSection extends Model
      */
     public static function cached(): Collection
     {
+        // A275 · Раньше в кеш клалась коллекция моделей, а кеш Laravel 13 объекты не восстанавливает
+        // (cache.serializable_classes = false): каждый вызов промахивался и шёл в базу — 46 раз за показ главной
+        // (запрос разделов + проверка таблицы в information_schema). Теперь в кеше — простые массивы атрибутов,
+        // а модели собираются один раз за запрос (self::MEMO).
+        if (app()->bound(self::MEMO)) {
+            return app(self::MEMO);
+        }
         try {
             if (! Installation::isInstalled()) {
                 return new Collection;
             }
 
-            if (($hit = Cache::get(self::CACHE)) instanceof Collection) {
-                return $hit;
+            $rows = Cache::get(self::CACHE);
+            if (! is_array($rows)) {
+                if (! Schema::hasTable('post_sections')) {
+                    return new Collection; // до миграции — не кешируем пустоту
+                }
+                $rows = static::query()->active()->ordered()->get()->map->getAttributes()->all();
+                Cache::forever(self::CACHE, $rows);
             }
-            if (! Schema::hasTable('post_sections')) {
-                return new Collection; // до миграции — не кешируем пустоту
-            }
-            $all = static::query()->active()->ordered()->get();
-            Cache::forever(self::CACHE, $all);
+
+            $all = static::hydrate($rows);
+            app()->instance(self::MEMO, $all);
 
             return $all;
         } catch (Throwable) {
@@ -102,6 +115,7 @@ class PostSection extends Model
 
     public static function flush(): void
     {
+        app()->forgetInstance(self::MEMO);
         Cache::forget(self::CACHE);
     }
 }

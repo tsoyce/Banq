@@ -13,6 +13,12 @@ return [
     'install_lock' => env('BANQ_INSTALL_LOCK'),
     // A36 · Экранная типографика (неразрывные пробелы) для HTML-ответов — App\Http\Middleware\Typography
     'typograph' => env('BANQ_TYPOGRAPH', true),
+
+    // A291 · Журнал медленных показов (storage/logs/perf-*.log): порог по времени, мс, и по числу SQL; 0 — выключить
+    'perf' => [
+        'slow_ms' => (int) env('BANQ_PERF_SLOW_MS', 1000),
+        'slow_queries' => (int) env('BANQ_PERF_SLOW_QUERIES', 100),
+    ],
     // A55 · Соцсети: ключи API для счётчиков подписчиков (можно задать и в админке → «Автор и соцсети»)
     'social' => [
         'auto_refresh' => env('BANQ_SOCIAL_AUTO_REFRESH', true),

@@ -24,7 +24,8 @@ app/
 │  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
-│  ├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
+│  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
+├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
 │  ├─ Middleware/AuthenticateApiToken A23 Bearer-токен для /api/v1, право read|write|delete (delete — A39)
 │  └─ Controllers/
 │     ├─ HomeController.php ......... A10 главная-дашборд
@@ -72,7 +73,7 @@ app/
 ├─ views: compare/{index,show,_tabs}, partials/compare-toggle ($type, $item, $wide, $class)   A53
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
-├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached(), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
+├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached() (A275: в кеше post_sections.v2 — массивы атрибутов, модели — раз за запрос в контейнере post_sections.memo), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
 ├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
 ├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52
@@ -175,6 +176,7 @@ resources/
    ├─ blog/ index, show, rss, _card, _cover, _meta, _category, _grid, _reactions, _share, _linked, _comment(s), _about,
    │        embeds/{bank,deposit,card,package,payment_system}  A37 (_about — блок «В журнале» на страницах банка, вклада, карты, пакета, системы)
 public/build/ ....................... собранный фронтенд (коммитится: на сервере нет Node)
+public/.htaccess .................... A276 сжатие ответов brotli/gzip силами Apache (nginx панели — gzip off) и Cache-Control на год для /build/assets/
 public/uploads/branding/ ............ логотип и фавикон из админки (в git не попадают)
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
@@ -187,6 +189,11 @@ app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, и
 app/Support/Reference/CardMaterials.php ....... A246 материалы карт (пластик, металлы, свой) — подсказки админки, отлив нарисованной карты
 app/Support/RemoteImage.php ................... A244 картинка по ссылке с чужого сайта → public/uploads/{папка} (поля type=image админки, логотипы)
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
+app/Support/Perf/QueryTally.php ...... A290 счёт SQL одного показа (число, время, повтор, запросы к схеме); слушатель QueryExecuted в AppServiceProvider пишет в экземпляр из контейнера
+app/Console/Commands/PerfCommand.php  A292 banq:perf {uri*} --runs --top — замер страниц на живых данных; PAGES — ключевые страницы
+tests/Feature/PerformanceBudgetTest . A294 бюджет SQL ключевых страниц (файловый кеш, второй показ), журнал медленных показов, banq:perf
+tests/TestCase.php .................. A293 guardCacheWrites: объект в кеше роняет любой тест
+docs/PERFORMANCE.md ................. A295 методология производительности: правила, бюджет, замер, когда расширять сервер
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback

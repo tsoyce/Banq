@@ -13,6 +13,8 @@ use App\Services\Exchange\EntityRegistry;
 use App\Services\Exchange\ImportOptions;
 use App\Support\Navigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -37,6 +39,27 @@ class JournalSectionsTest extends TestCase
         return PostSection::query()->where('slug', $slug)->firstOrFail();
     }
 
+    /** A275 · Разделы берутся из кеша, а не из базы: кеш с сериализацией (как файловый на сервере) объекты не восстанавливает. */
+    public function test_sections_come_from_serialized_cache_without_queries(): void
+    {
+        config(['cache.default' => 'file', 'cache.stores.file.path' => storage_path('framework/testing/cache-a275')]);
+        PostSection::flush();
+        $this->assertNotEmpty(PostSection::cached()); // прогрев: запрос в базу и запись в кеш
+
+        app()->forgetInstance('post_sections.memo'); // следующий запрос к сайту
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $all = PostSection::cached();
+        PostSection::cached();
+        PostSection::findCached($all->first()->slug);
+        $this->assertSame([], DB::getQueryLog());
+        $this->assertInstanceOf(PostSection::class, $all->first());
+        $this->assertTrue($all->first()->is_active);
+
+        $all->first()->update(['name' => 'Переименован']); // сохранение сбрасывает кеш
+        $this->assertSame('Переименован', PostSection::cached()->firstWhere('id', $all->first()->id)->name);
+        Cache::store('file')->flush();
+    }
     public function test_migration_seeds_sections_and_links_rubrics(): void
     {
         $this->assertSame(['news', 'reviews', 'analytics', 'guides', 'opinion', 'tech', 'life'], PostSection::query()->ordered()->pluck('slug')->all());
