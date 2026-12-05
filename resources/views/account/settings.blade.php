@@ -57,6 +57,23 @@
         <form id="avatar-delete" method="POST" action="{{ route('account.settings.avatar.destroy') }}" class="hidden">@csrf @method('DELETE')</form>
 
         <div class="col-span-6 lg:col-span-2 space-y-4 lg:space-y-6">
+            {{-- A289 · TSOY ID: привязка аккаунта сайта к SSO --}}
+            @php($ssoId = $user->identities->firstWhere('provider', \App\Support\Profile\OidcClaims::TSOY_ID))
+            @if ($ssoId || \App\Support\Sso\SsoConfig::ready())
+                <section id="sso" class="card p-6 space-y-4 scroll-mt-28" data-reveal style="--d:.03s">
+                    <h2 class="font-display font-bold text-lg flex items-center gap-2">@include('partials.icon', ['i' => 'key', 'c' => 'w-5 h-5 muted']) {{ \App\Support\Sso\SsoConfig::name() }}</h2>
+                    @if ($ssoId)
+                        <p class="text-sm flex items-center gap-2"><span class="status-dot status-approved inline-block"></span> Привязан{{ $ssoId->email ? ' · '.$ssoId->email : '' }}</p>
+                        <p class="text-xs muted">Имя, почту и пароль меняйте там — сюда они приедут при следующем входе.</p>
+                        <a href="{{ \App\Support\Sso\SsoConfig::profileUrl() }}" class="btn btn-ghost w-full" target="_blank" rel="noopener">Открыть {{ \App\Support\Sso\SsoConfig::name() }}</a>
+                    @else
+                        <p class="text-sm muted">Один вход для всех проектов TSOY.IN.</p>
+                        <a href="{{ route('sso.login', ['link' => 1]) }}" class="btn btn-primary w-full">Привязать</a>
+                    @endif
+                    @error('sso')<p class="error text-sm">{{ $message }}</p>@enderror
+                </section>
+            @endif
+
             {{-- Почта --}}
             <form method="POST" action="{{ route('account.settings.email') }}" class="card p-6 space-y-4" data-reveal style="--d:.06s">
                 @csrf @method('PUT')
