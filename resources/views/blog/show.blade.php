@@ -12,7 +12,7 @@
     @unless ($post->isPublished())<meta name="robots" content="noindex">@endunless
     <link rel="alternate" type="application/rss+xml" title="{{ settings('site.name') }} — журнал" href="{{ route('blog.rss') }}">
     <script type="application/ld+json">{!! json_encode(array_filter([
-        '@context' => 'https://schema.org', '@type' => $post->kind === 'news' ? 'NewsArticle' : 'Article',
+        '@@context' => 'https://schema.org', '@type' => $post->kind === 'news' ? 'NewsArticle' : 'Article',
         'headline' => $post->title, 'description' => $post->metaDescription(), 'image' => $post->coverUrl() ? [url($post->coverUrl())] : null,
         'datePublished' => $post->published_at?->toIso8601String(), 'dateModified' => $post->updated_at?->toIso8601String(),
         'author' => $post->author ? ['@type' => 'Person', 'name' => $post->author->name] : null,

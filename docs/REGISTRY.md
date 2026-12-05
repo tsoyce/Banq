@@ -188,7 +188,7 @@ app/Support/RemoteImage.php ................... A244 картинка по сс�
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
-resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback
+resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback, tip (подсказка; A284)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18),
                                        обмен данными + API (A22 A23: DataExchangeTest), ресурсы админки и страны на витрине (A24: AdminResourceTest)
 public/uploads/avatars/ ............. A28 фото пользователей (в git не попадают)

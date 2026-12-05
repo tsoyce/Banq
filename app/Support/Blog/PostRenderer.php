@@ -56,6 +56,9 @@ class PostRenderer
         $html = preg_replace_callback('#<(td|th)((?:\s[^>]*)?)>((?:<p>)?)([^<]{1,40})((?:</p>)?)</\1>#u', fn ($m) => preg_match('/^[\s\x{00A0}\d.,%₸$€₽¥+−–-]+$/u', html_entity_decode($m[4])) && preg_match('/\d/', $m[4])
             ? '<'.$m[1].$m[2].' class="num">'.$m[3].$m[4].$m[5].'</'.$m[1].'>' : $m[0], $html);
 
+        // A283: фото раскодируются вне основного потока — на телефоне прокрутка не замирает на больших снимках
+        $html = preg_replace('#<img(?![^>]*\sdecoding=)#', '<img decoding="async"', $html);
+
         return ['html' => $html, 'toc' => $toc];
     }
 
