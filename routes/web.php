@@ -194,6 +194,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::get('/currency', [Admin\CurrencyController::class, 'index'])->name('currency.index');
     Route::put('/currency', [Admin\CurrencyController::class, 'update'])->name('currency.update');
     Route::post('/currency/{country}/sync', [Admin\CurrencyController::class, 'sync'])->middleware('throttle:10,1')->name('currency.sync');
+    // A296 · ставка и инфляция: статус источника, «обновить сейчас», ручной ввод
+    Route::get('/macro', [Admin\MacroController::class, 'index'])->name('macro.index');
+    Route::post('/macro/{country}', [Admin\MacroController::class, 'store'])->name('macro.store');
+    Route::post('/macro/{country}/sync', [Admin\MacroController::class, 'sync'])->middleware('throttle:10,1')->name('macro.sync');
+    Route::delete('/macro/value/{rate}', [Admin\MacroController::class, 'destroy'])->name('macro.destroy');
 
     // A55 · Автор, соцсети (счётчики подписчиков), поддержка проекта
     Route::get('/author', [Admin\AuthorController::class, 'edit'])->name('author.edit');

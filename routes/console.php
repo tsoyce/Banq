@@ -48,6 +48,30 @@ Artisan::command('banq:fx-sync {--country= : код страны (KZ); по ум
 
 Schedule::command('banq:fx-sync')->hourlyAt(7)->withoutOverlapping();
 
+// A290 · Ключевая ставка и инфляция с сайтов центробанков (ЦБ РФ, НБРК); у остальных стран — ручной ввод в админке
+Artisan::command('banq:macro-sync {--country= : код страны (RU); по умолчанию все активные с источником}', function (App\Services\Macro\MacroIndicators $macro) {
+    $countries = App\Models\Country::query()->active()->get()
+        ->filter(fn ($c) => $macro->provider($c) && (! $this->option('country') || $c->code === strtoupper($this->option('country'))));
+    if ($countries->isEmpty()) {
+        $this->warn('Нет стран с источником ставки и инфляции');
+
+        return 1;
+    }
+    $code = 0;
+    foreach ($countries as $c) {
+        try {
+            $this->info($c->code.': новых значений — '.$macro->sync($c).' ('.$macro->provider($c)->short().')');
+        } catch (Throwable $e) {
+            $this->error($c->code.': '.$e->getMessage());
+            $code = 1;
+        }
+    }
+
+    return $code;
+})->purpose('Загрузить ключевую ставку и инфляцию с сайтов центробанков');
+
+Schedule::command('banq:macro-sync')->cron('17 6,15,19 * * *')->withoutOverlapping();
+
 // A55 · Счётчики подписчиков соцсетей (YouTube, Telegram, VK, GitHub) — App\Services\Social\SocialStats
 Artisan::command('banq:social-refresh', function (App\Services\Social\SocialStats $social) {
     foreach ($social->refresh() as $network => $r) {

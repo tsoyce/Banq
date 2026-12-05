@@ -14,6 +14,7 @@ use App\Models\Tag;
 use App\Services\Cards\CardCatalog;
 use App\Services\Currency\CurrencyRates;
 use App\Services\Loans\LoanCatalog;
+use App\Services\Macro\MacroIndicators;
 use App\Services\News\NewsCollector;
 use App\Services\Ratings\RatingBoard;
 use App\Services\Reviews\ReviewTargets;
@@ -138,7 +139,7 @@ class WidgetData
 
     private function typePulse(array $s): array
     {
-        return $this->remember('pulse', function () {
+        return $this->remember('pulse.'.($s['second'] ?? 'macro'), function () use ($s) {
             $rates = $this->market->rates();
             $best = $rates->first();
             $fx = $this->fx();
@@ -147,9 +148,17 @@ class WidgetData
             $fxItems = collect($fx['items'] ?? [])->sortBy(fn ($i) => $i['code'] === 'USD' ? 0 : 1)->values()->all();
             $usd = $fxItems[0] ?? null;
 
+            // A293 · вторая плитка — ставка и инфляция (курс дублирует ленту и карточку); нет данных — курс
+            $second = array_key_exists($s['second'] ?? 'macro', WidgetRegistry::PULSE_SECOND) ? ($s['second'] ?? 'macro') : 'macro';
+            $macro = in_array($second, ['macro', 'key_rate', 'inflation'], true) ? $this->macro() : null;
+            $macroItems = $macro ? array_values(array_intersect_key($macro['items'], array_flip($second === 'macro' ? ['key_rate', 'inflation'] : [$second]))) : [];
+            if (in_array($second, ['macro', 'key_rate', 'inflation'], true) && ! $macroItems) {
+                $second = 'fx';
+            }
+
             return [
-                'best' => $best,
-                'fx' => $fx, 'fxItem' => $usd, 'fxItems' => $fxItems,
+                'best' => $best, 'second' => $second, 'macro' => $macro, 'macroItems' => $macroItems,
+                'fx' => $fx, 'fxItem' => $second === 'fx' ? $usd : null, 'fxItems' => $fxItems,
                 'banks' => Bank::query()->active()->inCountry()->count(),
                 'products' => $this->market->allRates()->pluck('deposit_product_id')->unique()->count() + $cards->count() + ServicePackage::query()->active()->inCountry()->count()
                     + app(LoanCatalog::class)->all()->count(), // A84: + кредиты
@@ -229,6 +238,22 @@ class WidgetData
     private function typeFx(array $s): array
     {
         return ['fx' => $this->fx()];
+    }
+
+    /** A294 · Ставка и инфляция страны. */
+    private function typeMacro(array $s): array
+    {
+        return ['macro' => $this->macro()];
+    }
+
+    private function macro(): array
+    {
+        return $this->remember('macro', function () {
+            $m = app(MacroIndicators::class);
+            $m->ensureFresh(country());
+
+            return $m->board(country()) + ['country' => country()];
+        });
     }
 
     private function typeCalc(array $s): array

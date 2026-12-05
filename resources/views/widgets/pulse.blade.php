@@ -3,7 +3,8 @@
     $best = $d['best'] ?? null; $fxi = $d['fxItem'] ?? null; $fx = $d['fx'] ?? null;
     $num = fn ($v, $dec = 2) => number_format((float) $v, $dec, ',', ' ');
     // A68 · пустые цифры («—», «0 банков») не показываем: страна без данных получает только то, что есть
-    $show = ['best' => (bool) $best, 'fx' => (bool) $fxi, 'banks' => ($d['banks'] ?? 0) > 0, 'cards' => ($d['cards'] ?? 0) > 0];
+    $mis = $d['macroItems'] ?? []; // A293 · ставка и инфляция вместо курса
+    $show = ['best' => (bool) $best, 'macro' => (bool) $mis, 'fx' => (bool) $fxi, 'banks' => ($d['banks'] ?? 0) > 0, 'cards' => ($d['cards'] ?? 0) > 0];
     $count = count(array_filter($show));
 @endphp
 @if ($count === 0)
@@ -23,6 +24,48 @@
         <span class="pulse-num"><span x-data x-count="{{ number_format((float) $best->rate, 2, '.', '') }}">{{ $num($best->rate) }}</span><small>%</small></span>
         <span class="pulse-foot">@if ($best){{ $best->product->bank->markHtml('!w-7 !h-7 !text-[0.5rem]') }} {{ $best->product->bank->displayName() }} · {{ mb_strtolower($best->product->type->label()) }}@endif</span>
     </a>
+    @endif
+    {{-- A293 · ставка ЦБ и инфляция: та же живая карточка, что у курса (fxPulse) — листает показатели --}}
+    @if ($show['macro'])
+    @php $mc = $d['macro']; $n = count($mis); $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', ' '), '0'), ','); @endphp
+    <div class="card lift pulse-card fx-pulse macro-pulse" data-reveal style="--d:.05s" role="group" aria-roledescription="карусель" aria-label="Ставка и инфляция"
+         x-data="fxPulse({{ $n }}, 5)" data-live="0" :data-live="1" @mouseenter="hold(true)" @mouseleave="hold(false)" @focusin="hold(true)" @focusout="hold(false)"
+         @touchstart.passive="touch($event)" @touchend="swipe($event)" @click="tap($event)">
+        <div class="fx-pulse-head">
+            <span class="pulse-label">{{ $n > 1 ? ($mc['source'] ?: 'Ставка и инфляция') : $mis[0]['label'].($mc['source'] ? ' · '.$mc['source'] : '') }}</span>{{-- на телефоне длинная подпись ломалась в три строки --}}
+            @if ($n > 1)
+            <span class="fx-pulse-dots">
+                @foreach ($mis as $k => $i)<button type="button" class="fx-pulse-dot" :class="cur === {{ $k }} && 'is-on'" @click.stop="go({{ $k }})" aria-label="{{ $i['label'] }}" @if ($k === 0) aria-current="true" @endif :aria-current="cur === {{ $k }}"></button>@endforeach
+            </span>
+            @endif
+        </div>
+        <div class="fx-pulse-stage" aria-live="polite">
+            @foreach ($mis as $k => $i)
+            @php
+                $dl = $i['delta'];
+                // инфляция: рост — плохо (красный); ставка — без оценки
+                $tone = $dl && $i['key'] === 'inflation' ? ($dl > 0 ? 'is-down' : 'is-up') : '';
+                $target = $i['key'] === 'inflation' ? ($mc['items']['inflation_target'] ?? null) : null;
+            @endphp
+            <div class="fx-pulse-slide" :class="cur === {{ $k }} ? 'is-on' : (prev === {{ $k }} ? 'is-off' : '')" @if ($k > 0) aria-hidden="true" @endif :aria-hidden="cur !== {{ $k }}">
+                @if ($n > 1)
+                <span class="fx-pulse-code">
+                    @if ($i['url'])<a href="{{ $i['url'] }}" target="_blank" rel="noopener" class="hover:underline underline-offset-4">{{ $i['label'] }}</a>@else{{ $i['label'] }}@endif
+                </span>
+                @endif
+                <span class="pulse-num">{{ $pct($i['value']) }}<small>%</small></span>
+                <span class="pulse-foot">
+                    @if ($dl)<span class="pulse-delta {{ $tone }}">{{ $dl > 0 ? '▲' : '▼' }} {{ $pct(abs($dl)) }}</span>@endif
+                    <span>
+                        @if ($i['monthly']){{ \Illuminate\Support\Str::ucfirst($i['date']->translatedFormat('F')) }}, год к году @else {{ $i['key'] === 'key_rate' ? 'с' : 'на' }} {{ $i['date']->translatedFormat('j F Y') }} @endif
+                        @if ($target) · цель {{ $pct($target['value']) }}% @endif
+                    </span>
+                    @if ($i['next'] && abs($i['next']['value'] - $i['value']) >= 0.001)<span>· с {{ $i['next']['date']->translatedFormat('j F') }} — {{ $pct($i['next']['value']) }}%</span>@endif
+                </span>
+            </div>
+            @endforeach
+        </div>
+    </div>
     @endif
     {{-- курс валюты · A160: живая карточка — листает валюты табло (флаг, курс, изменение), пауза при наведении,
          клик/свайп/точки — следующая. Без JS видна первая (USD). --}}

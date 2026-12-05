@@ -143,6 +143,7 @@ class Navigation
                     'badge' => fn () => Harvest::pending()->count(), 'keywords' => 'парсер сборщик карты пакеты тарифы проверка'],
                 ['resource' => 'harvest-sources', 'keywords' => 'парсер сайты банков таблица'],
                 ['route' => 'admin.currency.index', 'match' => 'admin.currency.*', 'label' => 'Курсы валют', 'icon' => 'coins', 'roles' => $both, 'keywords' => 'нацбанк usd eur'],
+                ['route' => 'admin.macro.index', 'match' => 'admin.macro.*', 'label' => 'Ставка и инфляция', 'icon' => 'percent', 'roles' => $both, 'keywords' => 'ключевая базовая ставка инфляция цб нацбанк'], // A296
                 ['route' => 'admin.flags.index', 'match' => 'admin.flags.*', 'label' => 'Флаги', 'icon' => 'globe', 'roles' => $both, 'keywords' => 'страны значки'],
                 ['route' => 'admin.wordpress.index', 'match' => 'admin.wordpress.*', 'label' => 'Перенос с WordPress', 'icon' => 'download', 'roles' => $admin, 'keywords' => 'wp tsoy.in миграция картинки'],
                 ['route' => 'admin.broken-images.index', 'match' => 'admin.broken-images.*', 'label' => 'Недостающие картинки', 'icon' => 'image', 'roles' => $both, 'keywords' => 'onedrive дзен битые картинки фото'], // A253

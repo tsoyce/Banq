@@ -107,10 +107,22 @@ return [
         'retry_minutes' => 30,   // не чаще раза в N минут на страну
         'trend_days' => 30,      // глубина спарклайна
     ],
+    // A290 · Ключевая ставка и инфляция: источник — центробанк страны (код → App\Services\Macro\MacroProvider); у остальных — ручной ввод
+    'macro' => [
+        'providers' => [
+            'RU' => App\Services\Macro\Providers\CbrMacroProvider::class,
+            'KZ' => App\Services\Macro\Providers\NbrkMacroProvider::class,
+        ],
+        // как ставку называет центробанк страны; по умолчанию — «Ключевая ставка»
+        'rate_labels' => ['KZ' => 'Базовая ставка', 'UZ' => 'Основная ставка', 'KG' => 'Учётная ставка', 'BY' => 'Ставка рефинансирования', 'AM' => 'Ставка рефинансирования'],
+        'auto_refresh' => env('BANQ_MACRO_AUTO_REFRESH', true), // без cron — после ответа посетителю
+        'retry_hours' => 6,
+    ],
     // A40 · Типы контента бегущей строки (ключ → App\Services\Ticker\TickerSource). Порядок и выбор — в админке.
     'ticker' => [
         'sources' => [
             'currency' => App\Services\Ticker\Sources\CurrencySource::class,
+            'macro' => App\Services\Ticker\Sources\MacroSource::class, // A295
             'deposit_rates' => App\Services\Ticker\Sources\DepositRatesSource::class,
             'text' => App\Services\Ticker\Sources\TextSource::class,
         ],
