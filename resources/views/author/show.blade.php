@@ -10,7 +10,7 @@
 
 @push('head')
     <script type="application/ld+json">{!! json_encode(array_filter([
-        '@context' => 'https://schema.org', '@type' => 'ProfilePage',
+        '@@context' => 'https://schema.org', '@type' => 'ProfilePage',
         'mainEntity' => array_filter(['@type' => 'Person', 'name' => $user->name, 'jobTitle' => $headline, 'url' => route('author'),
             'image' => $user->avatarUrl() ? url($user->avatarUrl()) : null, 'sameAs' => array_column($profiles, 'url')]),
     ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
