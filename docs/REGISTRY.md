@@ -56,6 +56,7 @@ app/
 ├─ Services/Database/DatabaseSwitcher  A34 переключение SQLite ⇄ MySQL: миграции, перенос таблиц, копии .env, откат; A38 только таблицы своей базы, explain() ошибок SQL; A41 пересоздание остатков прошлой попытки
 ├─ Http/Controllers/Admin/DatabaseController  A34 /admin/database (только admin)
 ├─ Services/Currency/ CurrencyRates (scoped: sync, backfill, ensureFresh → defer, board — A160 `since`: в выходные изменение к последнему другому курсу, available, статус в кеше), RateProvider,
+├─ Services/Macro/ MacroIndicators (A310: sync, board — текущее/изменение/next/история, put — ручной ввод, ensureFresh), MacroProvider, Providers/CbrMacroProvider (A311), NbrkMacroProvider (A312), Html (разбор таблиц); Ticker/Sources/MacroSource (A315); Admin/MacroController (A316); виджеты `macro` (A314) и настройка `pulse.second` (A313)
 │                    Providers/{Nbrk (KZ), Cbu (UZ), Cbr (RU)}Provider   A40 официальные курсы центробанков
 ├─ Services/Ticker/ Ticker (scoped: группы ленты, длительность круга), TickerSource, Sources/{Currency,DepositRates,Text}Source   A40
 ├─ Models/CurrencyRate · Support/CurrencyInfo (название, знак, флаг валюты)   A40
@@ -321,6 +322,7 @@ HTTP запрос
 | `service_packages` (A30) + `card_service_package` | bank_id, name, slug, segment, monthly/annual fee, fee_note, perks json, conditions, description, color, source_url, is_active, sort | админка, обмен | /packages, карточка карты, банк |
 | `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems; A86: loans), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
 | `currency_rates` (A40) | country_id, currency ISO, name, nominal (курс за N единиц), rate, change (к прошлому курсу по источнику), date, source (nbrk/cbu/cbr); unique(country_id, currency, date) | CurrencyRates::sync (cron `banq:fx-sync`, заход посетителя, админка) | карточка курсов, лента, админка → Курсы валют |
+| `macro_rates` (A310) | country_id, indicator (key_rate/inflation/inflation_target), value %, date (ставка — с даты; инфляция — 1-е число месяца), monthly, source (cbr/nbrk/manual), note; unique(country_id, indicator, date) | MacroIndicators::sync (cron `banq:macro-sync`), админка → Ставка и инфляция | плитка «Больших цифр», виджет `macro`, лента |
 | `post_sections` (A130) | slug (unique, /blog/{slug}), name, tagline, description, icon, color, kind (формат новых), market_news, in_nav, is_active, sort; сидер: news, reviews, analytics, guides, opinion, tech, life | миграция, Разделы журнала, обмен | лента и вкладки журнала, меню, виджеты главной |
 | `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion); **section_id** (A130, без внешнего ключа — раздел по умолчанию) | миграция, админка, обмен | лента, рубрики |
 | `posts` (A37) | country_id?, category_id?, **section_id?** (A130, без внешнего ключа), author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
@@ -460,6 +462,7 @@ HTTP запрос
 | GET | `/payment-systems`, `/payment-systems/{system:slug}` | payment-systems.* | все (A33) |
 | GET | `/packages`, `/packages/{package:slug}` | packages.* | все (A33) |
 | GET, PUT | `/admin/ticker` | admin.ticker.* | admin, editor (A40) |
+| GET, POST, DELETE | `/admin/macro`, `/admin/macro/{country}`, `/admin/macro/{country}/sync`, `/admin/macro/value/{rate}` | admin.macro.* | admin, editor (A316) |
 | GET | `/admin/changelog` | admin.changelog | admin, editor (A110): версия, коммит и время выкладки, все выпуски |
 | GET, PUT, POST | `/admin/currency`, `/admin/currency/{country}/sync` (`days=30` — история) | admin.currency.* | admin, editor (A40); sync — throttle 10/мин |
 | GET, POST, POST, GET, POST | `/admin/wordpress`, `/wordpress/scan`, `/wordpress/step`, `/wordpress/report`, `/wordpress/reset` | admin.wordpress.* | только admin (A43); scan — throttle 10/мин |
@@ -566,6 +569,7 @@ HTTP запрос
 | `loans.features`, `loans.compare_limit`, `loans.default_amount` (по валюте, `*` — прочие), `loans.score` (rate, effective, amount, term, ease) | A80 A81 особенности кредитов, сумма по умолчанию в калькуляторе каталога, веса «Оценки Banq» | фильтры, админка, LoanFilters, LoanScore |
 | `fx.providers` | A40: код страны → класс RateProvider (KZ → НБРК, UZ → ЦБ РУз, RU → ЦБ РФ) | CurrencyRates::provider() |
 | `fx.defaults`, `fx.auto_refresh` (env `BANQ_FX_AUTO_REFRESH`), `fx.retry_minutes`, `fx.trend_days` | A40: валюты по умолчанию, обновление при заходе, пауза между попытками (30 мин), глубина спарклайна (30 дн.) | CurrencyRates |
+| `macro.providers`, `macro.rate_labels`, `macro.auto_refresh` (env `BANQ_MACRO_AUTO_REFRESH`), `macro.retry_hours` | A310: RU → ЦБ РФ, KZ → НБРК; название ставки по стране; обновление без cron раз в 6 ч | MacroIndicators |
 | `ticker.sources` | A40: типы контента ленты (ключ → TickerSource) | Ticker, админка → Бегущая строка |
 | `social.auto_refresh`, `social.keys.{youtube,telegram,vk}` | A55: обновление счётчиков при заходе, ключи API из .env | SocialStats |
 | `Post::cascade($type, $model)`, `Post::syncLinks($keys, &$missing)`, `Post::about($model)`, `Post::linked()`, `Post::resolveLink('card:slug')` | A37 связи публикации с каскадом (не конфиг — справка) | редактор, обмен, страницы продуктов |

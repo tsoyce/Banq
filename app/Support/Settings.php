@@ -39,7 +39,7 @@ class Settings
             'beta.text' => 'Данные собираются автоматически и могут не соответствовать действительности. Точные условия уточняйте в банке.',
             // A40 · Бегущая строка и курсы валют
             'ticker.enabled' => true,
-            'ticker.sources' => ['currency', 'deposit_rates'],
+            'ticker.sources' => ['currency', 'macro', 'deposit_rates'], // A315: + ставка и инфляция
             'ticker.text' => null,
             'ticker.speed' => 5,
             'fx.currencies' => [],       // {"KZ": ["USD","EUR","RUB","CNY"]} — пусто: config('banq.fx.defaults')
