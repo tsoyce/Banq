@@ -9,6 +9,8 @@ return [
         'path' => base_path('changelog'),
         'repo' => 'https://github.com/tsoyce/Banq',
     ],
+    // A317 · Старые адреса сайта (через запятую: bank.tsoy.in,www.tsoy.in) → 301 на хост APP_URL; пусто — выключено
+    'host_aliases' => array_values(array_filter(array_map(fn ($h) => strtolower(trim($h)), explode(',', (string) env('BANQ_HOST_ALIASES', ''))))),
     // Файл-признак установки (null → storage/app/installed.json)
     'install_lock' => env('BANQ_INSTALL_LOCK'),
     // A36 · Экранная типографика (неразрывные пробелы) для HTML-ответов — App\Http\Middleware\Typography
@@ -135,7 +137,7 @@ return [
     ],
     // A100 · Вежливый сборщик (новости и данные): User-Agent со ссылкой на страницу о боте, паузы, лимиты
     'crawl' => [
-        'user_agent' => env('BANQ_CRAWL_UA', 'BanqBot/1.0 (+'.rtrim((string) env('APP_URL', 'https://bank.tsoy.in'), '/').'/bot)'),
+        'user_agent' => env('BANQ_CRAWL_UA', 'BanqBot/1.0 (+'.rtrim((string) env('APP_URL', 'https://tsoy.in'), '/').'/bot)'),
         'delay' => (float) env('BANQ_CRAWL_DELAY', 1.5), // секунд между запросами к одному сайту (больше — если просит Crawl-delay)
         'timeout' => 15,
         'max_bytes' => 5_000_000,

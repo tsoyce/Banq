@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PageController;
+use App\Http\Middleware\CanonicalHost;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\PerfWatch;
 use App\Http\Middleware\ResolveCountry;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // A03 · Первым делом — проверка установки (см. App\Http\Middleware\EnsureInstalled)
         $middleware->prepend(EnsureInstalled::class);
         $middleware->prepend(PerfWatch::class); // A291 · первым: время и SQL всего показа → storage/logs/perf-*.log
+        $middleware->prepend(CanonicalHost::class); // A317 · старый домен → 301 на APP_URL ещё до установки и замеров
         $middleware->append(TrailingSlash::class); // A44 · /адрес/ → один 301 (вместо .htaccess, который за nginx уводил на http)
         $middleware->redirectGuestsTo('/login');
         $middleware->validateCsrfTokens(except: ['ads/e', 'sso/backchannel']); // A51 · учёт показов: метки подписаны HMAC, сессия не нужна; A285 · события SSO подписаны RS256

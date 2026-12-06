@@ -104,10 +104,10 @@ banks:
 Заголовок `Idempotency-Key: <любая строка>` на записи: повтор того же запроса в течение суток вернёт сохранённый отчёт (`Idempotent-Replayed: true`) и ничего не запишет повторно; тот же ключ с другим телом — `409`. Сами данные и так идемпотентны: повторная заливка пакета даёт `unchanged`.
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" https://bank.tsoy.in/api/v1/schema
+curl -H "Authorization: Bearer $TOKEN" https://tsoy.in/api/v1/schema
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-     --data @kz-deposits.json "https://bank.tsoy.in/api/v1/import?dry_run=1"
-curl -X POST -H "Authorization: Bearer $TOKEN" -F file=@rates.csv "https://bank.tsoy.in/api/v1/import?entity=deposit_rates&country=KZ"
+     --data @kz-deposits.json "https://tsoy.in/api/v1/import?dry_run=1"
+curl -X POST -H "Authorization: Bearer $TOKEN" -F file=@rates.csv "https://tsoy.in/api/v1/import?entity=deposit_rates&country=KZ"
 ```
 
 Ответ импорта — отчёт (см. выше); `422`, если файл не разобрался или все строки с ошибками.
