@@ -14,7 +14,7 @@
    - от имени `tsoy`: `git merge --ff-only <sha>`, затем `DEPLOY_SKIP_PULL=1 bash deploy.sh`
      (composer, права, миграции, очистка кешей; A108 — строка планировщика в crontab `tsoy`,
      если её нет: `* * * * * bash …/deploy/schedule.sh # banq-schedule`, лог `storage/logs/schedule.log`);
-   - проверка `curl -I https://bank.tsoy.in/` — нужен ответ 2xx/3xx;
+   - проверка `curl -I https://tsoy.in/` — нужен ответ 2xx/3xx;
    - ошибка → `git reset --keep` на прежний коммит, composer, база из копии, повторная проверка.
 5. Итог видно в Actions → Deploy; журнал на сервере — `/var/log/banq-deploy.log`.
 
