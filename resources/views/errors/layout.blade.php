@@ -32,6 +32,9 @@
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; position: relative; }
     .btn { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--text); border: 1px solid var(--line); }
     .btn.primary { background: var(--text); color: var(--bg); border-color: transparent; }
+    button.btn { font: inherit; font-weight: 600; cursor: pointer; background: transparent; }
+    .btn[hidden] { display: none; }
+    @stack('styles')
 </style>
 </head>
 <body>
@@ -44,6 +47,7 @@
         <a href="/" class="btn primary">На главную</a>
         @hasSection('extra')@yield('extra')@else<a href="/blog" class="btn">Журнал</a><a href="/banks" class="btn">Банки</a>@endif
     </div>
+    @yield('after')
 </main>
 </body>
 </html>
