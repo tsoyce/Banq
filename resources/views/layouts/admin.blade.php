@@ -1,6 +1,6 @@
 {{-- A09 · Макет админки. A24: поиск ⌘K, мобильное меню. A70: меню из App\Admin\Navigation — группы сворачиваются,
      режим «только иконки» (запоминается в браузере), хлебные крошки, бейджи очередей; палитра ⌘K ищет и страницы, и записи.
-     A322: тёмная панель меню; в режиме иконок — значок группы и выпадающее подменю; верхняя стеклянная панель
+     A332: тёмная панель меню; в режиме иконок — значок группы и выпадающее подменю; верхняя стеклянная панель
      (крошки, страна, поиск, тема); уведомления — тостами справа внизу; $wide — страница во всю ширину (таблицы). --}}
 <!DOCTYPE html>
 <html lang="ru" data-theme="{{ settings('theme.default', 'light') }}" style="--cur-sym: '{{ currency_symbol() }}'">
@@ -83,7 +83,7 @@
         </div>
     </aside>
     <div class="admin-main min-w-0">
-        {{-- A322 · Верхняя панель: крошки, страна, поиск, тема, сайт --}}
+        {{-- A332 · Верхняя панель: крошки, страна, поиск, тема, сайт --}}
         <header class="admin-top">
             @if ($onDashboard)<span></span>@else
             <nav class="admin-crumbs" aria-label="Хлебные крошки">
@@ -134,7 +134,7 @@
     </div>
 </div>
 
-{{-- A322 · Уведомления: session('status') и window 'toast' (таблицы, действия без перезагрузки) --}}
+{{-- A332 · Уведомления: session('status') и window 'toast' (таблицы, действия без перезагрузки) --}}
 <div class="toaster" x-data="toaster()" @toast.window="push($event.detail)" aria-live="polite">
     @if (session('status'))
         <div class="toast" x-data="{ on: true }" x-init="setTimeout(() => on = false, 5200)" x-show="on" x-transition.opacity role="status">

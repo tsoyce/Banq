@@ -140,7 +140,7 @@ class ResourceController extends Controller
         $r->saving($model, $data, $request);
         $this->guardCountry($r, $model); // A46
         $changes = $r->exchangeEntity() ? collect($model->getDirty())->mapWithKeys(fn ($v, $f) => [$f => [$model->getOriginal($f), $v]])
-            ->reject(fn ($c) => $c[0] == $c[1])->all() : []; // A321 · журнал правок тарифов
+            ->reject(fn ($c) => $c[0] == $c[1])->all() : []; // A331 · журнал правок тарифов
         $model->save();
         $r->saved($model, $data, $request); // A32
         if ($changes) {

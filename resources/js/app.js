@@ -498,7 +498,7 @@ Alpine.data('adminNav', (current = null) => {
         closed: read('banq.admin.closed', []),
         current,
         wide: mq.matches,
-        flyKey: null, // A322 · группа, чьё подменю выпало в режиме «только иконки»
+        flyKey: null, // A332 · группа, чьё подменю выпало в режиме «только иконки»
         flyTop: 0,
         init() { mq.addEventListener('change', (e) => { this.wide = e.matches; }); },
         /** Режим «только иконки» — только на широком экране; на телефоне меню всегда полное. */
@@ -519,7 +519,7 @@ Alpine.data('adminNav', (current = null) => {
     };
 });
 
-// A322 · Уведомления админки: window.dispatchEvent(new CustomEvent('toast', { detail: { text } }))
+// A332 · Уведомления админки: window.dispatchEvent(new CustomEvent('toast', { detail: { text } }))
 Alpine.data('toaster', () => ({
     items: [],
     push(d) {

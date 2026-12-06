@@ -122,7 +122,7 @@ class Navigation
                     'keywords' => 'меню главная сайдбар блоки порядок'],
             ]],
             ['key' => 'catalog', 'label' => 'Каталог', 'icon' => 'bank', 'items' => [
-                ['route' => 'admin.tariffs.index', 'match' => 'admin.tariffs.*', 'label' => 'Тарифы', 'icon' => 'table', 'roles' => $both, // A320
+                ['route' => 'admin.tariffs.index', 'match' => 'admin.tariffs.*', 'label' => 'Тарифы', 'icon' => 'table', 'roles' => $both, // A330
                     'keywords' => 'тарифы таблица excel комиссии обслуживание кэшбэк ставки сетка'],
                 ['resource' => 'countries'],
                 ['resource' => 'banks', 'keywords' => 'бвд'],

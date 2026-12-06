@@ -1,5 +1,5 @@
-{{-- A320 · Тарифы таблицей: карты, пакеты, ставки вкладов, кредиты. Колонки — App\Support\Tariffs\TariffSheets,
-     клиент — resources/js/sheet.js (тот же, что у общей таблицы), запись — движок обмена. A321 — история строки справа. --}}
+{{-- A330 · Тарифы таблицей: карты, пакеты, ставки вкладов, кредиты. Колонки — App\Support\Tariffs\TariffSheets,
+     клиент — resources/js/sheet.js (тот же, что у общей таблицы), запись — движок обмена. A331 — история строки справа. --}}
 @extends('layouts.admin', ['title' => 'Тарифы · '.$sheet['label'], 'crumbTail' => $sheet['label'], 'wide' => true])
 
 @php($mod = str_contains(request()->userAgent() ?? '', 'Mac') ? '⌘' : 'Ctrl')

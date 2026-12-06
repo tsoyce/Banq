@@ -47,7 +47,7 @@ app/
 │        Admin/ResourceController ... A24 универсальный CRUD по App\Admin\Resource (+ /bulk)
 │        Admin/ExchangeController ... A22 обмен данными: check (dry-run) → apply, export, schema, шаблоны, токены
 │        Admin/GridController ....... A39 табличный редактор «как Excel»: show, rows (экспорт с _id + подсказки), save (dry-run/запись, allowDelete)
-│        Admin/TariffController ..... A320 тарифы таблицей: show (колонки из TariffSheets), rows (GridController::rows + отметки правок, названия вкладов), history (A321: правки полей, цепочка ставок)
+│        Admin/TariffController ..... A330 тарифы таблицей: show (колонки из TariffSheets), rows (GridController::rows + отметки правок, названия вкладов), history (A331: правки полей, цепочка ставок)
 │        Admin/SearchController ..... A24 поиск ⌘K (JSON); A70 — все ресурсы роли по Navigation, в пределах стран сотрудника
 │        Admin/{Rating,Review}Controller ... A18 авторская оценка + данные банка, снимок; модерация отзывов
 ├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Country (A21), ApiToken (A23)
@@ -58,7 +58,7 @@ app/
 ├─ Http/Controllers/Admin/DatabaseController  A34 /admin/database (только admin)
 ├─ Services/Currency/ CurrencyRates (scoped: sync, backfill, ensureFresh → defer, board — A160 `since`: в выходные изменение к последнему другому курсу, available, статус в кеше), RateProvider,
 ├─ Services/Macro/ MacroIndicators (A310: sync, board — текущее/изменение/next/история, put — ручной ввод, ensureFresh), MacroProvider, Providers/CbrMacroProvider (A311), NbrkMacroProvider (A312), Html (разбор таблиц); Ticker/Sources/MacroSource (A315); Admin/MacroController (A316); виджеты `macro` (A314) и настройка `pulse.second` (A313)
-├─ Support/Tariffs/ TariffSheets (A320: какие поля — тарифы, группы, подписи, единицы, закреплённые колонки), ChangeLog (A321: журнал правок полей; пишут DataExchange::runRow и ResourceController::update)
+├─ Support/Tariffs/ TariffSheets (A330: какие поля — тарифы, группы, подписи, единицы, закреплённые колонки), ChangeLog (A331: журнал правок полей; пишут DataExchange::runRow и ResourceController::update)
 │                    Providers/{Nbrk (KZ), Cbu (UZ), Cbr (RU)}Provider   A40 официальные курсы центробанков
 ├─ Services/Ticker/ Ticker (scoped: группы ленты, длительность круга), TickerSource, Sources/{Currency,DepositRates,Text}Source   A40
 ├─ Models/CurrencyRate · Support/CurrencyInfo (название, знак, флаг валюты)   A40
@@ -325,7 +325,7 @@ HTTP запрос
 | `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems; A86: loans), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
 | `currency_rates` (A40) | country_id, currency ISO, name, nominal (курс за N единиц), rate, change (к прошлому курсу по источнику), date, source (nbrk/cbu/cbr); unique(country_id, currency, date) | CurrencyRates::sync (cron `banq:fx-sync`, заход посетителя, админка) | карточка курсов, лента, админка → Курсы валют |
 | `macro_rates` (A310) | country_id, indicator (key_rate/inflation/inflation_target), value %, date (ставка — с даты; инфляция — 1-е число месяца), monthly, source (cbr/nbrk/manual), note; unique(country_id, indicator, date) | MacroIndicators::sync (cron `banq:macro-sync`), админка → Ставка и инфляция | плитка «Больших цифр», виджет `macro`, лента |
-| `data_changes` (A321) | entity (ключ обмена: cards/service_packages/loans/deposit_rates), record_id, field, old_value/new_value (JSON), source (grid/file/api/cli/form), user_id?, import_id?, created_at; индексы (entity, record_id, created_at), (entity, created_at) | ChangeLog::record — движок обмена (только `updated`, не dry-run), форма записи | Тарифы: отметки ячеек за 30 дней, панель «История» |
+| `data_changes` (A331) | entity (ключ обмена: cards/service_packages/loans/deposit_rates), record_id, field, old_value/new_value (JSON), source (grid/file/api/cli/form), user_id?, import_id?, created_at; индексы (entity, record_id, created_at), (entity, created_at) | ChangeLog::record — движок обмена (только `updated`, не dry-run), форма записи | Тарифы: отметки ячеек за 30 дней, панель «История» |
 | `post_sections` (A130) | slug (unique, /blog/{slug}), name, tagline, description, icon, color, kind (формат новых), market_news, in_nav, is_active, sort; сидер: news, reviews, analytics, guides, opinion, tech, life | миграция, Разделы журнала, обмен | лента и вкладки журнала, меню, виджеты главной |
 | `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion); **section_id** (A130, без внешнего ключа — раздел по умолчанию) | миграция, админка, обмен | лента, рубрики |
 | `posts` (A37) | country_id?, category_id?, **section_id?** (A130, без внешнего ключа), author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
@@ -460,7 +460,7 @@ HTTP запрос
 | GET | `/api/v1`, `/api/v1/openapi.json` | api.about, api.openapi | без токена: руководство для агентов и OpenAPI 3.1 (A39) |
 | POST, DELETE | `/api/v1/{entity}` | api.entity.upsert, api.entity.destroy | write; DELETE — ещё право delete (A39) |
 | GET, GET, GET, POST | `/admin/exchange/grid`, `/exchange/grid/{entity}`, `/exchange/grid/{entity}/rows`, `/exchange/grid/{entity}` | admin.exchange.grid* | admin, editor — табличный редактор (A39) |
-| GET ×4 | `/admin/tariffs`, `/tariffs/{kind}` (cards·packages·deposits·loans), `/tariffs/{kind}/rows`, `/tariffs/{kind}/history/{id}` | admin.tariffs.* | admin, editor — тарифы таблицей (A320, A321); запись — `admin.exchange.grid.save` |
+| GET ×4 | `/admin/tariffs`, `/tariffs/{kind}` (cards·packages·deposits·loans), `/tariffs/{kind}/rows`, `/tariffs/{kind}/history/{id}` | admin.tariffs.* | admin, editor — тарифы таблицей (A330, A331); запись — `admin.exchange.grid.save` |
 | GET | `/cards?audience=&kind=&system=&bank=&currency=&segment=&feat[]=&free=&sort=` (A54: audience по умолчанию personal, `business`, `all`), `/cards/compare?ids=`, `/cards/{card:slug}?from=ps:{slug}|bank` (A54: хлебные крошки назад) | cards.index, cards.compare, cards.show | все (A33); список — частичный ответ при `X-Requested-With` |
 | GET | `/loans?audience=&kind[]=&bank[]=&feature[]=&currency=&amount=&term=&nocollateral=&noincome=&online=&program=&sort=&q=` (audience по умолчанию personal, `business`, `all`), `/loans/{loan:slug}?amount=&term=&from=bank` | loans.index, loans.show | все (A84); список — частичный ответ при `X-Partial: results`; сравнение — `/compare/loans?ids=&amount=&term=` (A86) |
 | GET | `/payment-systems`, `/payment-systems/{system:slug}` | payment-systems.* | все (A33) |
@@ -663,10 +663,10 @@ HTTP запрос
 - JS: `ratingGrid`, `perkLinks`, общий `entityLookup` (поиск через `/admin/blog/lookup`) — `resources/js/app.js`. Стили — `resources/css/perks.css`.
 - Пункт меню «Плюшки» (`Navigation::sections['perks']`), миграция ставит его в настроенное боковое меню после «Кредитов».
 
-## 19. Тарифы таблицей и оболочка админки — A320–A322
+## 19. Тарифы таблицей и оболочка админки — A330–A332
 
 - Тарифы — вид на сущности обмена, а не второй редактор: колонки и группы — `App\Support\Tariffs\TariffSheets`, клиент — `resources/js/sheet.js` (опции `groups`, `frozen`, `fixedRows`, `labels`/`display`, `marks`, `storeKey`), запись — `admin.exchange.grid.save`. Новая таблица = элемент в `TariffSheets::all()`.
 - Карты, пакеты, кредиты — `fixedRows`: только существующие продукты, вставка из Excel с заголовками находит строки по банку и названию (`Grid::pasteOnto`). Вклады — ставки: новая строка = новая ставка, «удалить» = закрыть (правило 5).
 - Журнал правок `data_changes` пишет `ChangeLog::record` только для сущностей из TariffSheets; длинные поля (описание, условия JSON) не пишутся.
-- Оболочка (A322): `layouts/admin` — тёмная панель `.admin-panel` (свои CSS-переменные внутри), режим иконок с выпадающими подменю (`adminNav.mini/fly`), верхняя панель `.admin-top` со страной (форма `admin.country` в выпадающем меню), тосты `toaster` (`window` событие `toast`, session('status')), `$wide` — страница без правого поля. Стили — `resources/css/admin.css`.
+- Оболочка (A332): `layouts/admin` — тёмная панель `.admin-panel` (свои CSS-переменные внутри), режим иконок с выпадающими подменю (`adminNav.mini/fly`), верхняя панель `.admin-top` со страной (форма `admin.country` в выпадающем меню), тосты `toaster` (`window` событие `toast`, session('status')), `$wide` — страница без правого поля. Стили — `resources/css/admin.css`.
 

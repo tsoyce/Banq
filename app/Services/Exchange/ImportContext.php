@@ -16,7 +16,7 @@ final class ImportContext
     /** A39 · id записи из служебного поля _id текущей строки (табличный редактор, API): поиск по id вместо естественного ключа — так можно переименовать код/slug. */
     public ?int $rowId = null;
 
-    /** A321 · id записи, которую изменила последняя строка, — для журнала правок (App\Support\Tariffs\ChangeLog). */
+    /** A331 · id записи, которую изменила последняя строка, — для журнала правок (App\Support\Tariffs\ChangeLog). */
     public ?int $recordId = null;
 
     public function __construct(public readonly ImportOptions $options, public readonly ImportReport $report = new ImportReport) {}

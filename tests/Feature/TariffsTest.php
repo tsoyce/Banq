@@ -13,7 +13,7 @@ use Database\Seeders\BankSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A320–A322 · Тарифы таблицей, журнал правок тарифов, оболочка админки. */
+/** A330–A332 · Тарифы таблицей, журнал правок тарифов, оболочка админки. */
 class TariffsTest extends TestCase
 {
     use RefreshDatabase;

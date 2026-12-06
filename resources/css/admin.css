@@ -1,5 +1,5 @@
-/* A322 · Оболочка админки: тёмная панель меню (в обеих темах), режим «только иконки» с выпадающими подменю,
-   верхняя стеклянная панель, тосты. A70 — группы, бейджи, крошки. A320 — тарифы таблицей. */
+/* A332 · Оболочка админки: тёмная панель меню (в обеих темах), режим «только иконки» с выпадающими подменю,
+   верхняя стеклянная панель, тосты. A70 — группы, бейджи, крошки. A330 — тарифы таблицей. */
 
 @layer components {
     /* ---------- Каркас ---------- */
@@ -116,7 +116,7 @@
     @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
     @keyframes toast-bar { to { transform: scaleX(0); } }
 
-    /* ---------- A320 · Тарифы ---------- */
+    /* ---------- A330 · Тарифы ---------- */
     .tariffs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .tariffs-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
     .tariffs-head .seg { overflow-x: auto; scrollbar-width: none; }
@@ -136,7 +136,7 @@
     .sheet-skeleton span { display: block; height: 14px; width: var(--w); border-radius: 7px; }
 }
 
-/* A320 · Таблица тарифов: строка групп, подписи вместо ключей, закреплённые колонки, отметка недавней правки */
+/* A330 · Таблица тарифов: строка групп, подписи вместо ключей, закреплённые колонки, отметка недавней правки */
 .sheet--tariffs .sheet-scroll { height: calc(100dvh - 268px); }
 .sheet-groups th { height: 26px !important; padding: 0 10px !important; font: 700 10.5px/1 var(--font-sans) !important; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); background: var(--card) !important; }
 .sheet-groups th.has-label { color: var(--muted); box-shadow: inset 0 2px 0 color-mix(in oklab, var(--brand-1) 55%, transparent); }

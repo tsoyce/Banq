@@ -219,7 +219,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::post('/{entity}', 'save')->middleware('throttle:60,1')->name('.save');
     });
 
-    // A320 · Тарифы таблицей: карты, пакеты, ставки вкладов, кредиты; A321 — история записи
+    // A330 · Тарифы таблицей: карты, пакеты, ставки вкладов, кредиты; A331 — история записи
     Route::prefix('tariffs')->name('tariffs.')->controller(Admin\TariffController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{kind}', 'show')->name('show');

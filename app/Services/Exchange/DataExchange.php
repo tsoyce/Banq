@@ -195,7 +195,7 @@ class DataExchange
             DB::transaction(function () use ($entity, $row, $ctx, $key, $n, $label, $delete) {
                 [$action, $changes, $message] = ($delete ? $entity->remove($row, $ctx) : $entity->persist($row, $ctx)) + [null, [], null];
                 $ctx->report->add($key, $n, $action, $label, $changes, $message);
-                if ($action === 'updated' && ! $ctx->options->dryRun) { // A321 · журнал правок тарифов
+                if ($action === 'updated' && ! $ctx->options->dryRun) { // A331 · журнал правок тарифов
                     ChangeLog::record($key, $ctx->recordId ?? $ctx->rowId, $changes, ChangeLog::sourceOf($ctx->options->source, $ctx->options->format), $ctx->options->userId, $ctx->importId);
                 }
             });

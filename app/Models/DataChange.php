@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A321 · Одна правка поля: было → стало, кто и откуда (App\Support\Tariffs\ChangeLog). */
+/** A331 · Одна правка поля: было → стало, кто и откуда (App\Support\Tariffs\ChangeLog). */
 class DataChange extends Model
 {
     public const UPDATED_AT = null;

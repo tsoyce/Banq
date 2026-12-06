@@ -5,7 +5,7 @@ namespace App\Support\Tariffs;
 use App\Models\DataChange;
 
 /**
- * A321 · Журнал правок тарифов: одно поле — одна строка в data_changes. Один вход для всех путей записи:
+ * A331 · Журнал правок тарифов: одно поле — одна строка в data_changes. Один вход для всех путей записи:
  * движок обмена (таблица, файл, API, консоль — DataExchange::runRow) и форма записи (ResourceController::update).
  */
 final class ChangeLog

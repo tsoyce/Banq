@@ -7,7 +7,7 @@
 
 const ROW_H = 32;
 const HEAD_H = 44;
-const GROUP_H = 26; // A320 · строка групп колонок над заголовками (тарифы)
+const GROUP_H = 26; // A330 · строка групп колонок над заголовками (тарифы)
 const NUM_W = 52;
 const OVERSCAN = 12;
 
@@ -26,7 +26,7 @@ function toCell(v) {
     return String(v);
 }
 
-/** A320 · Число для показа: разряды пробелом, дробная часть как есть («1500000.5» → «1 500 000,5»). Копируется исходное. */
+/** A330 · Число для показа: разряды пробелом, дробная часть как есть («1500000.5» → «1 500 000,5»). Копируется исходное. */
 const pretty = (v) => {
     const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(v);
     if (!m) return v;
@@ -86,7 +86,7 @@ class Grid {
         this.filter = '';
         this.sort = null; // {key, dir}
         this.dragging = false;
-        this.marks = {}; // A321 · {id: {поле: дата}} — недавно изменённые ячейки
+        this.marks = {}; // A331 · {id: {поле: дата}} — недавно изменённые ячейки
         this.headH = HEAD_H + (opts.groups ? GROUP_H : 0);
         this.build();
     }
@@ -108,7 +108,7 @@ class Grid {
         return this.widths[c.key] ?? c.w ?? WIDTH[c.type] ?? 160;
     }
 
-    /** A320 · Текст ячейки на экране: подпись значения перечисления, число с разрядами. */
+    /** A330 · Текст ячейки на экране: подпись значения перечисления, число с разрядами. */
     shown(c, v) {
         if (v === '') return '';
         if (c.labels) return c.labels[v] ?? v;
@@ -117,14 +117,14 @@ class Grid {
         return v;
     }
 
-    /** A320 · Ввод → значение: подпись перечисления («Дебетовая») → код («debit»). */
+    /** A330 · Ввод → значение: подпись перечисления («Дебетовая») → код («debit»). */
     parseIn(c, v) {
         if (!c.labels || v === '') return v;
         const t = v.trim().toLowerCase();
         return Object.keys(c.labels).find((k) => k.toLowerCase() === t || String(c.labels[k]).toLowerCase() === t) ?? v;
     }
 
-    /** A320 · Закреплённые слева колонки: стиль sticky для j-й видимой колонки. */
+    /** A330 · Закреплённые слева колонки: стиль sticky для j-й видимой колонки. */
     pin(j) {
         const n = this.opts.frozen ?? 0;
         if (j >= n) return '';
@@ -179,7 +179,7 @@ class Grid {
         this.table.style.width = `${NUM_W + cols.reduce((s, c) => s + this.width(c), 0)}px`;
         this.offsets = [NUM_W];
         cols.forEach((c) => this.offsets.push(this.offsets[this.offsets.length - 1] + this.width(c)));
-        // A320 · строка групп: подряд идущие видимые колонки одной группы — одна ячейка
+        // A330 · строка групп: подряд идущие видимые колонки одной группы — одна ячейка
         let groups = '';
         if (this.opts.groups) {
             const spans = [];
@@ -457,7 +457,7 @@ class Grid {
         else if (top + ROW_H > sc.scrollTop + sc.clientHeight) sc.scrollTop = top + ROW_H - sc.clientHeight;
         const left = this.offsets[c];
         const right = this.offsets[c + 1];
-        const pinned = this.offsets[Math.min(this.opts.frozen ?? 0, this.cols.length)] ?? NUM_W; // A320 · за закреплёнными колонками
+        const pinned = this.offsets[Math.min(this.opts.frozen ?? 0, this.cols.length)] ?? NUM_W; // A330 · за закреплёнными колонками
         if (c < (this.opts.frozen ?? 0)) { /* закреплённая — всегда видна */ }
         else if (left - pinned < sc.scrollLeft) sc.scrollLeft = left - pinned;
         else if (right > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = right - sc.clientWidth;
@@ -663,7 +663,7 @@ class Grid {
         if (!this.view.length) return;
         const cols = this.cols.slice(c1, c2 + 1);
         const rows = this.view.slice(r1, r2 + 1);
-        const val = (r, c) => (c.labels ? this.shown(c, r.cells[c.key] ?? '') : r.cells[c.key] ?? ''); // A320 · перечисления — подписями
+        const val = (r, c) => (c.labels ? this.shown(c, r.cells[c.key] ?? '') : r.cells[c.key] ?? ''); // A330 · перечисления — подписями
         const text = rows.map((r) => cols.map((c) => tsvCell(val(r, c))).join('\t')).join('\r\n');
         const html = `<table>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(val(r, c))}</td>`).join('')}</tr>`).join('')}</table>`;
         e.clipboardData.setData('text/plain', text);
@@ -727,7 +727,7 @@ class Grid {
         let added = 0;
         for (let i = 0; i < tileR; i++) {
             let row = this.view[r1 + i];
-            if (!row && this.opts.fixedRows) break; // A320 · тарифы: строки — только существующие продукты
+            if (!row && this.opts.fixedRows) break; // A330 · тарифы: строки — только существующие продукты
             if (!row) { // ниже последней строки — новые строки в конец
                 row = this.newRow();
                 actions.push({ t: 'add', row, index: base + added++ });
@@ -752,7 +752,7 @@ class Grid {
     }
 
     /**
-     * A320 · Вставка таблицы с заголовками поверх существующих строк (тарифы): строка находится по банку и названию
+     * A330 · Вставка таблицы с заголовками поверх существующих строк (тарифы): строка находится по банку и названию
      * (колонки «Банк» и «Карта»/«Пакет»/«Кредит» в буфере), меняются только узнанные колонки.
      */
     pasteOnto(m, head) {
@@ -842,7 +842,7 @@ export function sheet(config) {
         canRedo: false,
         columns: config.columns,
         hiddenKeys: [],
-        // A321 · история записи под курсором (тарифы)
+        // A331 · история записи под курсором (тарифы)
         histOpen: false,
         hist: null,
         histFor: null,
@@ -855,7 +855,7 @@ export function sheet(config) {
                 label: config.label,
                 columns: config.columns,
                 storeKey: config.storeKey,
-                groups: !!config.groups, // A320
+                groups: !!config.groups, // A330
                 frozen: config.frozen ?? 0,
                 fixedRows: !!config.fixedRows,
                 currency: () => config.currency || '',
@@ -970,7 +970,7 @@ export function sheet(config) {
             if (this.histOpen) this.loadHistory();
         },
 
-        /** A321 · История строки под курсором: правки полей и (у ставок) прежние ставки того же условия. */
+        /** A331 · История строки под курсором: правки полей и (у ставок) прежние ставки того же условия. */
         async loadHistory() {
             const id = this.cur?.id ?? null;
             this.histFor = id;
@@ -1004,7 +1004,7 @@ export function sheet(config) {
             this.hiddenKeys = [...this.grid.hidden];
         },
 
-        toast(text) { // A322 · общие уведомления админки (layouts/admin, Alpine.store('toasts'))
+        toast(text) { // A332 · общие уведомления админки (layouts/admin, Alpine.store('toasts'))
             window.dispatchEvent(new CustomEvent('toast', { detail: { text } }));
         },
     };
