@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RatingKind;
+use App\Models\AuthorRating;
 use App\Models\Review;
 use App\Services\Banks\BankDirectory;
 use App\Services\Ratings\ObjectiveRating;
@@ -21,6 +22,10 @@ class RatingController extends Controller
 
         return view('ratings.index', [
             'by' => $by,
+            // A301 · авторские рейтинги — первыми: мнение автора первично
+            'authorRatings' => AuthorRating::query()->published()->forCountry()->ordered()->take(3)->get()
+                ->each(fn (AuthorRating $r) => $r->setRelation('top', $r->ranked()->take(3))),
+            'authorRatingsTotal' => AuthorRating::query()->published()->forCountry()->count(),
             'tops' => collect(RatingKind::cases())->mapWithKeys(fn ($k) => [$k->value => $board->top($k, 5)]),
             'table' => $board->all()->sortBy(fn ($s) => [$s->rank($by) ?? PHP_INT_MAX, $s->bank->sort])->values(),
             'stats' => $directory->stats(),

@@ -65,6 +65,9 @@
         </section>
     </div>
 
+    @include('perks._block', ['about' => $package]) {{-- A306 --}}
+    @include('ratings._author_places', ['about' => $package]) {{-- A302 --}}
+
     @include('reviews._block', ['target' => $package]){{-- A90 --}}
 
     @include('blog._about', ['about' => $package, 'title' => 'О пакете в журнале', 'limit' => 3]) {{-- A37 --}}

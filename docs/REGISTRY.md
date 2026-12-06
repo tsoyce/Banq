@@ -342,6 +342,10 @@ HTTP запрос
 | `news_item_links` (A100) | news_item_id, linkable_type (morph map: bank, payment_system…), linkable_id, is_auto | EntityLinker, NewsItemResource | NewsItem::about() |
 | `harvest_sources` (A103) | country_id?, bank_id?, name, kind bundle/table/file, url (адрес или путь в database/data), entity (для table), config json (selector, columns, constants, percent, skip_empty, format), frequency manual/daily/weekly, is_active, respect_robots, terms_note, last_run_at, last_status, last_error | админка → Данные → Источники данных | HarvestManager::run (cron `banq:harvest`, кнопка) |
 | `harvests` (A103) | harvest_source_id?, country_id?, title, status pending/applied/rejected/failed, bundle (JSON пакета обмена), bundle_hash, report json (dry-run: totals, stats, rows с изменениями ≤800), source_urls json, note, reviewed_by/at, import_id | HarvestManager::queue, `banq:harvest --file`, админка (загрузка) | админка → Данные → Сбор данных |
+| `author_ratings` (A300) | title, slug, subject (AuthorSubjects: bank/deposit/card/loan/package/payment_system/perk), country_id? (пусто — все страны), lead, method, criteria json [{key,label,weight 1–10,hint}], scale 5/10/100, status draft/published, published_at, is_featured, sort | Админка → Каталог → Авторские рейтинги; миграция — черновик «Цифровизация банков» | /ratings, /ratings/author, блок «В авторских рейтингах» |
+| `author_rating_entries` (A300) | author_rating_id (cascade), rateable_type/id (morph), scores json {критерий: балл}, total (взвешенное среднее заполненных), verdict, pros, cons | AuthorRatingController::saveScores (таблица целиком) | AuthorRating::ranked(), AuthorPlaces |
+| `perks` (A305) | kind lounge/insurance/fast_track/concierge/other, name, slug, provider, website, logo, summary, description, highlights json, country_id?, is_active, sort | Админка → Каталог → Плюшки (справочник PerkCatalog) | /perks, связи публикаций (`perk`) |
+| `perk_links` (A305) | perk_id (cascade), linkable_type (card/package/card_tier/payment_system/bank), linkable_id, terms, visits?, is_unlimited; unique | PerkLinksController (форма «Где есть» справа от плюшки) | PerkFinder::forModel/holders |
 | `widgets` (A60) | area (header/sidebar/home_top/home_main/home_aside/blog_aside A178), type, title?, settings json (поля вида), sort, is_active, country_id? (пусто — все страны) | WidgetController (сохраняет зону целиком) | WidgetRegistry::for — нет строк в зоне → набор по умолчанию |
 
 ## 4. Переменные окружения (.env)
@@ -482,6 +486,10 @@ HTTP запрос
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
 | GET, PUT, POST | `/admin/author`, `/admin/author/refresh` | admin.author.* | admin, editor (A55); refresh — throttle 10/мин |
 | GET | `/site.webmanifest` | manifest | все (A67): имя сайта из настроек, иконки `images/brand/icon-*.png` |
+| GET | `/ratings/author`, `/ratings/author/{rating:slug}` | ratings.author, ratings.author.show | все (A301); черновик — только admin/editor |
+| GET | `/perks?kind=`, `/perks/{perk:slug}` | perks.index, perks.show | все (A307) |
+| GET, POST, GET, PUT, GET, PUT, DELETE | `/admin/author-ratings`, `/create`, `/{id}` (оценки), `/{id}/scores`, `/{id}/edit`, `/{id}` | admin.author-ratings.* | admin, editor (A303) |
+| PUT | `/admin/perks/{id}/links` (links[]: key тип:slug, terms, visits, unlimited) | admin.perks.links | admin, editor (A308) |
 | GET, PUT, DELETE | `/admin/widgets?area=`, `/admin/widgets/{area}` (rows — JSON), `/admin/widgets/{area}` | admin.widgets.index, admin.widgets.save, admin.widgets.reset | admin, editor без ограничения по странам (A63) |
 
 ## 7. Фронтенд: токены и функции (v2 «Bento», A13)
@@ -641,3 +649,12 @@ HTTP запрос
 - Роли (SsoUsers::sync): admin/editor из `roles` (карта ролей) или `access_level` ≥70/≥60. Повышает всегда, понижает только роль, выданную SSO (`claim_sources.role = tsoy-id`). Без scope roles права не трогаются.
 - События (SsoEvents): logout — по sid; user.blocked, user.deleted, access.revoked — отключение (данные целы); user.restored, access.granted, успешный вход — включение; merged — перенос sub.
 - Профиль: OidcClaims::apply (A211) при каждом входе; кабинет → карточка «TSOY ID» (привязать / открыть).
+
+## 18. Авторские рейтинги и плюшки — A300–A309
+
+- Авторский рейтинг: `AuthorRating` (критерии, шкала, `score()` — среднее с весами, `ranked()` — места, одинаковый итог — одно место) + `AuthorRatingEntry`. Что можно оценивать — `App\Services\Ratings\AuthorSubjects` (ReviewTargets + плюшки). Места предмета — `AuthorPlaces::for()`, блок `ratings._author_places` на страницах банка, карты, вклада, кредита, пакета, МПС и плюшки.
+- Старая авторская оценка банка 0–5 (`ratings.kind=author`, A18) осталась как была — колонка «Авторский» на /ratings.
+- Плюшка: `Perk` + `PerkLink`. `PerkFinder::forModel()` — свои и унаследованные (карта ← уровень ← МПС; пакет ← карты; банк ← карты и пакеты сводкой «у N карт»; МПС ← уровни). Блок `perks._block`.
+- Публикации связываются с плюшками (`perk:slug`) и авторскими рейтингами (`author_rating:slug`) — `Post::LINK_TYPES`; материал выходит на их страницах.
+- JS: `ratingGrid`, `perkLinks`, общий `entityLookup` (поиск через `/admin/blog/lookup`) — `resources/js/app.js`. Стили — `resources/css/perks.css`.
+- Пункт меню «Плюшки» (`Navigation::sections['perks']`), миграция ставит его в настроенное боковое меню после «Кредитов».

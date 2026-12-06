@@ -19,6 +19,7 @@ use App\Admin\Resources\NewsItemResource;
 use App\Admin\Resources\NewsSourceResource;
 use App\Admin\Resources\PageResource;
 use App\Admin\Resources\PaymentSystemResource;
+use App\Admin\Resources\PerkResource;
 use App\Admin\Resources\PostCategoryResource;
 use App\Admin\Resources\PostResource;
 use App\Admin\Resources\PostSectionResource;
@@ -36,7 +37,7 @@ class ResourceRegistry
     {
         // A32 · карты, пакеты, платёжные системы и уровни
         foreach ([new CountryResource, new BankResource, new DepositProductResource, new DepositRateResource,
-            new CardResource, new ServicePackageResource, new PaymentSystemResource, new CardTierResource, new LoanResource, new UserResource, // A83 · кредиты
+            new CardResource, new ServicePackageResource, new PaymentSystemResource, new CardTierResource, new LoanResource, new PerkResource, new UserResource, // A83 · кредиты; A308 · плюшки
             new PostResource, new PostSectionResource, new PostCategoryResource, new CommentResource, // A37 · блог; A136 · разделы журнала
             new PageResource, new RedirectResource, // A42 · страницы и редиректы
             new AdCampaignResource, new AdCreativeResource, new AdSlotResource, new CodeSnippetResource, // A51 реклама, A50 коды
