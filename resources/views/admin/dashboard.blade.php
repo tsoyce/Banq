@@ -10,9 +10,6 @@
         <p class="label">{{ now()->translatedFormat('l, j F') }}</p>
         <h1 class="font-display font-bold text-3xl mt-1">{{ $greeting }}, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}</h1>
     </div>
-    <button type="button" class="input !w-auto !py-2.5 flex items-center gap-2 faint text-sm min-w-64" @click="$dispatch('palette')">
-        @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4']) Найти раздел или запись <kbd class="ml-auto chip !py-0 !px-1.5 mono text-[11px]">⌘K</kbd>
-    </button>
 </header>
 
 {{-- Быстрые действия --}}

@@ -1,5 +1,7 @@
 {{-- A09 · Макет админки. A24: поиск ⌘K, мобильное меню. A70: меню из App\Admin\Navigation — группы сворачиваются,
-     режим «только иконки» (запоминается в браузере), хлебные крошки, бейджи очередей; палитра ⌘K ищет и страницы, и записи. --}}
+     режим «только иконки» (запоминается в браузере), хлебные крошки, бейджи очередей; палитра ⌘K ищет и страницы, и записи.
+     A332: тёмная панель меню; в режиме иконок — значок группы и выпадающее подменю; верхняя стеклянная панель
+     (крошки, страна, поиск, тема); уведомления — тостами справа внизу; $wide — страница во всю ширину (таблицы). --}}
 <!DOCTYPE html>
 <html lang="ru" data-theme="{{ settings('theme.default', 'light') }}" style="--cur-sym: '{{ currency_symbol() }}'">
 <head>@include('partials.head', ['title' => ($title ?? 'Админка')])</head>
@@ -9,51 +11,59 @@
     $navGroups = $nav->groups();
     $crumb = $nav->current();
     $onDashboard = request()->routeIs('admin.dashboard');
+    $scope = app(\App\Support\AdminScope::class);
+    $scopeCountries = $scope->countries();
+    $scopeSel = $scope->selected();
 @endphp
 <body x-data="adminNav(@js($crumb[0]['key'] ?? null))">
 @include('partials.backdrop')
-<div class="admin-shell min-h-dvh grid" :class="compact ? 'is-compact' : ''">
+<div class="admin-shell min-h-dvh grid" :class="mini ? 'is-compact' : ''">
     {{-- Мобильная шапка --}}
     <div class="lg:hidden flex items-center gap-3 p-4 pb-0">
         <button class="btn btn-ghost !p-2.5" @click="mobile = !mobile" :aria-expanded="mobile" aria-label="Меню">@include('partials.icon', ['i' => 'menu'])</button>
         @include('partials.logo')
         <button class="btn btn-ghost !p-2.5 ml-auto" @click="$dispatch('palette')" aria-label="Поиск">@include('partials.icon', ['i' => 'search'])</button>
     </div>
-    <aside class="admin-side lg:sticky lg:top-0 lg:h-dvh p-4 lg:block" :class="mobile ? 'block' : 'hidden'">
-        <div class="card h-full p-3 flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
-            <div class="hidden lg:flex items-center justify-between gap-2 px-2 pt-2">
+    <aside class="admin-side lg:sticky lg:top-0 lg:h-dvh lg:z-40 p-4 lg:block" :class="mobile ? 'block' : 'hidden'">
+        <div class="admin-panel h-full p-3 flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
+            <div class="admin-panel-top hidden lg:flex items-center justify-between gap-2 px-1 pt-1">
                 <span class="admin-side-logo">@include('partials.logo')</span>
-                <a href="{{ url('/') }}" class="admin-side-mark" aria-label="{{ settings('site.name') }}" title="{{ settings('site.name') }}">T</a>
-                <button type="button" class="btn btn-ghost !p-2 admin-side-toggle" @click="toggleCompact()" :aria-pressed="compact" :title="compact ? 'Развернуть меню' : 'Только иконки'" aria-label="Режим меню">
+                <a href="{{ url('/') }}" class="admin-side-mark" aria-label="{{ settings('site.name') }}" title="{{ settings('site.name') }}"><img src="{{ asset('images/brand/ta.svg') }}" alt="" width="20" height="12"></a>
+                <button type="button" class="admin-side-toggle" @click="toggleCompact()" :aria-pressed="compact" :title="compact ? 'Развернуть меню' : 'Только иконки'" aria-label="Режим меню">
                     @include('partials.icon', ['i' => 'menu', 'c' => 'w-[18px] h-[18px]'])
                 </button>
             </div>
-            <button type="button" class="admin-side-search input !py-2.5 flex items-center gap-2 text-left faint text-sm" @click="$dispatch('palette')" title="Поиск и переход · ⌘K">
-                @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Поиск и переход</span> <kbd class="admin-side-text ml-auto chip !py-0 !px-1.5 mono text-[11px]">⌘K</kbd>
+            <button type="button" class="admin-side-search flex items-center gap-2 text-left text-sm" @click="$dispatch('palette')" title="Поиск и переход · ⌘K">
+                @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Поиск и переход</span> <kbd class="admin-side-text ml-auto mono text-[11px]">⌘K</kbd>
             </button>
             <nav class="grid gap-1 text-sm font-semibold" aria-label="Разделы админки">
                 <a href="{{ route('admin.dashboard') }}" class="admin-link {{ $onDashboard ? 'is-on' : '' }}" title="Обзор" @if ($onDashboard) aria-current="page" @endif>
                     @include('partials.icon', ['i' => 'home', 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="admin-side-text">Обзор</span>
                 </a>
                 @foreach ($navGroups as $g)
-                    @php $groupBadge = collect($g['items'])->sum('badge'); @endphp
-                    <div class="admin-group" data-group="{{ $g['key'] }}">
-                        <button type="button" class="admin-group-head" @click="toggle('{{ $g['key'] }}')" :aria-expanded="isOpen('{{ $g['key'] }}')" title="{{ $g['label'] }}">
+                    @php
+                        $groupBadge = collect($g['items'])->sum('badge');
+                        $groupOn = collect($g['items'])->contains('active', true);
+                    @endphp
+                    <div class="admin-group {{ $groupOn ? 'is-on' : '' }}" data-group="{{ $g['key'] }}"
+                         @mouseenter="fly('{{ $g['key'] }}', $el)" @mouseleave="fly(null)" @focusin="fly('{{ $g['key'] }}', $el)" @focusout="$el.contains($event.relatedTarget) || fly(null)">
+                        <button type="button" class="admin-group-head" @click="toggle('{{ $g['key'] }}')" :aria-expanded="mini ? flyKey === '{{ $g['key'] }}' : isOpen('{{ $g['key'] }}')" title="{{ $g['label'] }}">
+                            <span class="admin-group-icon" aria-hidden="true">@include('partials.icon', ['i' => $g['icon'], 'c' => 'w-[18px] h-[18px]'])@if ($groupBadge)<i class="admin-dot"></i>@endif</span>
                             <span class="admin-side-text label !text-[0.68rem] mr-auto">{{ $g['label'] }}</span>
                             @if ($groupBadge)<span class="admin-side-text admin-badge" x-show="!isOpen('{{ $g['key'] }}')">{{ $groupBadge }}</span>@endif
                             <svg class="admin-side-text w-3.5 h-3.5 faint transition-transform" :class="isOpen('{{ $g['key'] }}') ? 'rotate-90' : ''" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
-                            <span class="admin-group-rule" aria-hidden="true"></span>
                         </button>
-                        <div class="admin-group-items grid gap-0.5" x-show="compact || isOpen('{{ $g['key'] }}')">
+                        <div class="admin-group-items grid gap-0.5" x-show="mini ? flyKey === '{{ $g['key'] }}' : isOpen('{{ $g['key'] }}')" :style="mini && { top: flyTop + 'px' }">
+                            <p class="admin-fly-title" aria-hidden="true">{{ $g['label'] }}</p>
                             @foreach ($g['items'] as $it)
                                 @if ($it['soon'])
                                     <span class="admin-link is-soon" title="{{ $it['label'] }} — скоро" aria-disabled="true">
-                                        @include('partials.icon', ['i' => $it['icon'], 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="admin-side-text">{{ $it['label'] }}</span>
-                                        <span class="admin-side-text ml-auto chip !py-0 !px-1.5 text-[10px] faint">скоро</span>
+                                        @include('partials.icon', ['i' => $it['icon'], 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="truncate">{{ $it['label'] }}</span>
+                                        <span class="ml-auto chip !py-0 !px-1.5 text-[10px] faint">скоро</span>
                                     </span>
                                 @else
                                     <a href="{{ $it['url'] }}" class="admin-link {{ $it['active'] ? 'is-on' : '' }}" title="{{ $it['label'] }}" @if ($it['active']) aria-current="page" @endif>
-                                        @include('partials.icon', ['i' => $it['icon'], 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="admin-side-text truncate">{{ $it['label'] }}</span>
+                                        @include('partials.icon', ['i' => $it['icon'], 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="truncate">{{ $it['label'] }}</span>
                                         @if ($it['badge'])<span class="admin-badge ml-auto">{{ $it['badge'] }}</span>@endif
                                     </a>
                                 @endif
@@ -63,21 +73,19 @@
                 @endforeach
             </nav>
             <div class="mt-auto space-y-3 text-sm px-2 pb-1">
-                <a href="{{ url('/') }}" class="muted hover:text-[var(--text)] flex items-center gap-2" title="Открыть сайт">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Открыть сайт</span></a>
-                <a href="{{ route('admin.changelog') }}" class="faint hover:text-[var(--text)] flex items-center gap-2 mono text-xs" title="Версия сайта и что нового">@include('partials.icon', ['i' => 'clock', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">v{{ banq_version() }}</span></a>{{-- A110 --}}
+                <a href="{{ route('admin.changelog') }}" class="admin-side-ver flex items-center gap-2 mono text-xs" title="Версия сайта и что нового">@include('partials.icon', ['i' => 'clock', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">v{{ banq_version() }}</span></a>{{-- A110 --}}
                 <div class="admin-side-user flex items-center justify-between gap-2">
-                    <span class="admin-side-text truncate">{{ auth()->user()->name }} <span class="faint text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
-                    <div class="flex gap-1">
-                        @include('partials.theme-toggle')
-                        <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-ghost !p-2.5" aria-label="Выйти" title="Выйти">@include('partials.icon', ['i' => 'logout', 'c' => 'w-[18px] h-[18px]'])</button></form>
-                    </div>
+                    <span class="admin-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                    <span class="admin-side-text truncate mr-auto">{{ auth()->user()->name }} <span class="admin-side-role text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="admin-side-btn" aria-label="Выйти" title="Выйти">@include('partials.icon', ['i' => 'logout', 'c' => 'w-[18px] h-[18px]'])</button></form>
                 </div>
             </div>
         </div>
     </aside>
-    <main class="p-4 lg:p-8 space-y-6 min-w-0">
-        {{-- A70 · Хлебные крошки: Админка › группа › раздел (› запись — у страниц правки) --}}
-        @unless ($onDashboard)
+    <div class="admin-main min-w-0">
+        {{-- A332 · Верхняя панель: крошки, страна, поиск, тема, сайт --}}
+        <header class="admin-top">
+            @if ($onDashboard)<span></span>@else
             <nav class="admin-crumbs" aria-label="Хлебные крошки">
                 <a href="{{ route('admin.dashboard') }}">Админка</a>
                 @if ($crumb)
@@ -89,33 +97,57 @@
                     <span aria-hidden="true">›</span><span aria-current="page">{{ $title }}</span>
                 @endif
             </nav>
-        @endunless
-        {{-- A46 · Страна в плашке: сужает списки, таблицу и выгрузки; сотрудник видит только свои страны (App\Support\AdminScope) --}}
-        @php $scope = app(\App\Support\AdminScope::class); $scopeCountries = $scope->countries(); @endphp
-        @if ($scopeCountries->count() > 1 || $scope->isRestricted())
-            @php $scopeSel = $scope->selected(); @endphp
-            <form method="POST" action="{{ route('admin.country') }}" class="admin-scope" aria-label="Страна в админке">
-                @csrf <input type="hidden" name="_back" value="{{ request()->fullUrl() }}">
-                <span class="label shrink-0 hidden sm:inline">Страна</span>
-                @if ($scopeCountries->count() > 1)
-                    <button name="country" value="" class="admin-scope-pill {{ $scopeSel ? '' : 'is-on' }}" @unless ($scopeSel) aria-current="true" @endunless>
-                        @include('partials.icon', ['i' => 'globe', 'c' => 'w-4 h-4']) {{ $scope->isRestricted() ? 'Все мои' : 'Все страны' }}
-                    </button>
+            @endif
+            <div class="admin-top-tools">
+                {{-- A46 · Страна: сужает списки, таблицы и выгрузки; сотрудник видит только свои страны (App\Support\AdminScope) --}}
+                @if ($scopeCountries->count() > 1 || $scope->isRestricted())
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                        <button type="button" class="admin-top-btn" @click="open = !open" :aria-expanded="open" aria-haspopup="true" title="Страна в админке">
+                            @if ($scopeSel){!! $scopeSel->flagImg('h-4', true) !!} <span class="hidden sm:inline">{{ $scopeSel->name }}</span>
+                            @else @include('partials.icon', ['i' => 'globe', 'c' => 'w-4 h-4']) <span class="hidden sm:inline">{{ $scope->isRestricted() ? 'Все мои' : 'Все страны' }}</span>@endif
+                            <svg class="w-3 h-3 faint" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+                        </button>
+                        <form method="POST" action="{{ route('admin.country') }}" class="admin-menu" x-show="open" x-cloak x-transition.opacity aria-label="Страна в админке">
+                            @csrf <input type="hidden" name="_back" value="{{ request()->fullUrl() }}">
+                            @if ($scopeCountries->count() > 1)
+                                <button name="country" value="" class="{{ $scopeSel ? '' : 'is-on' }}" @unless ($scopeSel) aria-current="true" @endunless>
+                                    @include('partials.icon', ['i' => 'globe', 'c' => 'w-4 h-4']) {{ $scope->isRestricted() ? 'Все мои' : 'Все страны' }}
+                                </button>
+                            @endif
+                            @foreach ($scopeCountries as $sc)
+                                <button name="country" value="{{ $sc->id }}" class="{{ $scopeSel?->is($sc) ? 'is-on' : '' }}" @if ($scopeSel?->is($sc)) aria-current="true" @endif>
+                                    {!! $sc->flagImg('h-4', true) !!} {{ $sc->name }}
+                                </button>
+                            @endforeach
+                        </form>
+                    </div>
                 @endif
-                @foreach ($scopeCountries as $sc)
-                    <button name="country" value="{{ $sc->id }}" class="admin-scope-pill {{ $scopeSel?->is($sc) ? 'is-on' : '' }}" @if ($scopeSel?->is($sc)) aria-current="true" @endif>
-                        {!! $sc->flagImg('h-4', true) !!} {{ $sc->name }}
-                    </button>
-                @endforeach
-                @if ($scope->isRestricted())<span class="faint text-xs ml-auto shrink-0">ваши страны</span>@endif
-            </form>
-        @endif
-        @if (session('status'))
-            <div class="card px-5 py-4 text-sm flex items-center gap-2" role="status" style="border-color: color-mix(in oklab, var(--ok) 40%, transparent)">@include('partials.icon', ['i' => 'check', 'c' => 'w-4 h-4 text-[var(--ok)]']) {{ session('status') }}</div>
-        @endif
-        @error('bulk')<div class="card px-5 py-4 text-sm error" role="alert">{{ $message }}</div>@enderror
-        @yield('content')
-    </main>
+                <button type="button" class="admin-top-btn hidden md:inline-flex" @click="$dispatch('palette')" title="Поиск и переход">@include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4']) <kbd class="mono text-[11px] faint">⌘K</kbd></button>
+                @include('partials.theme-toggle')
+                <a href="{{ url('/') }}" class="admin-top-btn" title="Открыть сайт" target="_blank" rel="noopener">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4']) <span class="hidden sm:inline">Сайт</span></a>
+            </div>
+        </header>
+        <main class="admin-content {{ ($wide ?? false) ? 'is-wide' : '' }}">
+            @error('bulk')<div class="card px-5 py-4 text-sm error" role="alert">{{ $message }}</div>@enderror
+            @yield('content')
+        </main>
+    </div>
+</div>
+
+{{-- A332 · Уведомления: session('status') и window 'toast' (таблицы, действия без перезагрузки) --}}
+<div class="toaster" x-data="toaster()" @toast.window="push($event.detail)" aria-live="polite">
+    @if (session('status'))
+        <div class="toast" x-data="{ on: true }" x-init="setTimeout(() => on = false, 5200)" x-show="on" x-transition.opacity role="status">
+            @include('partials.icon', ['i' => 'check', 'c' => 'w-4 h-4 shrink-0 text-[var(--ok)]']) <span>{{ session('status') }}</span>
+            <button type="button" class="toast-x" @click="on = false" aria-label="Закрыть">@include('partials.icon', ['i' => 'x', 'c' => 'w-3.5 h-3.5'])</button><i class="toast-bar"></i>
+        </div>
+    @endif
+    <template x-for="t in items" :key="t.id">
+        <div class="toast" role="status" x-transition.opacity>
+            <span x-text="t.text"></span>
+            <button type="button" class="toast-x" @click="drop(t.id)" aria-label="Закрыть">@include('partials.icon', ['i' => 'x', 'c' => 'w-3.5 h-3.5'])</button><i class="toast-bar"></i>
+        </div>
+    </template>
 </div>
 
 {{-- A24 · Палитра поиска ⌘K / Ctrl+K. A70: разделы и действия — сразу, записи — с сервера. --}}

@@ -7,6 +7,7 @@
 
 const ROW_H = 32;
 const HEAD_H = 44;
+const GROUP_H = 26; // A330 · строка групп колонок над заголовками (тарифы)
 const NUM_W = 52;
 const OVERSCAN = 12;
 
@@ -24,6 +25,13 @@ function toCell(v) {
     if (typeof v === 'object') return JSON.stringify(v);
     return String(v);
 }
+
+/** A330 · Число для показа: разряды пробелом, дробная часть как есть («1500000.5» → «1 500 000,5»). Копируется исходное. */
+const pretty = (v) => {
+    const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(v);
+    if (!m) return v;
+    return m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, '\u2009') + (m[3] ? ',' + m[3] : '');
+};
 
 const toNumber = (s) => {
     const t = String(s).replace(/[\s  %₸$€]/g, '').replace(',', '.');
@@ -78,16 +86,18 @@ class Grid {
         this.filter = '';
         this.sort = null; // {key, dir}
         this.dragging = false;
+        this.marks = {}; // A331 · {id: {поле: дата}} — недавно изменённые ячейки
+        this.headH = HEAD_H + (opts.groups ? GROUP_H : 0);
         this.build();
     }
 
     // ── хранение мелочей (ширина, скрытые колонки) ─────────────
     load(k, def) {
-        try { return JSON.parse(localStorage.getItem(`banq.sheet.${this.opts.entity}.${k}`)) ?? def; } catch { return def; }
+        try { return JSON.parse(localStorage.getItem(`banq.sheet.${this.opts.storeKey ?? this.opts.entity}.${k}`)) ?? def; } catch { return def; }
     }
 
     store(k, v) {
-        try { localStorage.setItem(`banq.sheet.${this.opts.entity}.${k}`, JSON.stringify(v)); } catch {}
+        try { localStorage.setItem(`banq.sheet.${this.opts.storeKey ?? this.opts.entity}.${k}`, JSON.stringify(v)); } catch {}
     }
 
     get cols() {
@@ -95,7 +105,35 @@ class Grid {
     }
 
     width(c) {
-        return this.widths[c.key] ?? WIDTH[c.type] ?? 160;
+        return this.widths[c.key] ?? c.w ?? WIDTH[c.type] ?? 160;
+    }
+
+    /** A330 · Текст ячейки на экране: подпись значения перечисления, число с разрядами. */
+    shown(c, v) {
+        if (v === '') return '';
+        if (c.labels) return c.labels[v] ?? v;
+        if (c.display) return c.display[v] ?? v; // только показ: правится и копируется исходное (slug вклада)
+        if (c.type === 'int' || c.type === 'decimal') return pretty(v);
+        return v;
+    }
+
+    /** A330 · Ввод → значение: подпись перечисления («Дебетовая») → код («debit»). */
+    parseIn(c, v) {
+        if (!c.labels || v === '') return v;
+        const t = v.trim().toLowerCase();
+        return Object.keys(c.labels).find((k) => k.toLowerCase() === t || String(c.labels[k]).toLowerCase() === t) ?? v;
+    }
+
+    /** A330 · Закреплённые слева колонки: стиль sticky для j-й видимой колонки. */
+    pin(j) {
+        const n = this.opts.frozen ?? 0;
+        if (j >= n) return '';
+        return ` style="left:${this.offsets[j]}px"`;
+    }
+
+    pinClass(j) {
+        const n = this.opts.frozen ?? 0;
+        return j < n ? (j === n - 1 ? ' is-pin is-pin-last' : ' is-pin') : '';
     }
 
     // ── разметка ────────────────────────────────────────────────
@@ -139,18 +177,32 @@ class Grid {
         const cols = this.cols;
         this.colgroup.innerHTML = `<col style="width:${NUM_W}px">` + cols.map((c) => `<col style="width:${this.width(c)}px">`).join('');
         this.table.style.width = `${NUM_W + cols.reduce((s, c) => s + this.width(c), 0)}px`;
-        this.thead.innerHTML = `<tr><th class="sheet-corner" data-all title="Выделить всё (${isMac ? '⌘' : 'Ctrl'}+A)"></th>${cols.map((c, i) => {
+        this.offsets = [NUM_W];
+        cols.forEach((c) => this.offsets.push(this.offsets[this.offsets.length - 1] + this.width(c)));
+        // A330 · строка групп: подряд идущие видимые колонки одной группы — одна ячейка
+        let groups = '';
+        if (this.opts.groups) {
+            const spans = [];
+            cols.forEach((c, j) => {
+                const last = spans[spans.length - 1];
+                if (last && last.label === (c.group ?? '') && (j >= (this.opts.frozen ?? 0) || last.pinned)) last.n++;
+                else spans.push({ label: c.group ?? '', n: 1, j, pinned: j < (this.opts.frozen ?? 0) });
+            });
+            groups = `<tr class="sheet-groups"><th class="sheet-corner"></th>${spans.map((g) => `<th colspan="${g.n}" class="${g.label ? 'has-label' : ''}${g.pinned ? ' is-pin' : ''}"${g.pinned ? ` style="left:${this.offsets[g.j]}px"` : ''}><span>${esc(g.label)}</span></th>`).join('')}</tr>`;
+        }
+        this.thead.innerHTML = `${groups}<tr><th class="sheet-corner" data-all title="Выделить всё (${isMac ? '⌘' : 'Ctrl'}+A)"></th>${cols.map((c, i) => {
             const sorted = this.sort?.key === c.key ? (this.sort.dir > 0 ? '↑' : '↓') : '';
-            return `<th data-c="${i}" title="${esc([c.hint, c.values ? `варианты: ${c.values.join(', ')}` : '', c.example ? `пример: ${c.example}` : ''].filter(Boolean).join('\n'))}">
-                <span class="sheet-letter">${colName(i)}</span>
-                <span class="sheet-name">${esc(c.key)}${c.required ? '<b>*</b>' : ''}</span>
-                ${c.ru ? `<span class="sheet-ru">${esc(c.ru)}</span>` : ''}
+            const unit = c.unit === 'cur' ? this.opts.currency?.() : c.unit;
+            const title = esc([c.label ? `${c.label} · ${c.key}` : '', c.hint, c.values && !c.labels ? `варианты: ${c.values.join(', ')}` : '', c.labels ? `варианты: ${Object.values(c.labels).join(', ')}` : '', c.example ? `пример: ${c.example}` : ''].filter(Boolean).join('\n'));
+            const name = c.label
+                ? `<span class="sheet-label">${esc(c.label)}${c.required ? '<b>*</b>' : ''}${unit ? ` <i>${esc(unit)}</i>` : ''}</span>`
+                : `<span class="sheet-letter">${colName(i)}</span><span class="sheet-name">${esc(c.key)}${c.required ? '<b>*</b>' : ''}</span>${c.ru ? `<span class="sheet-ru">${esc(c.ru)}</span>` : ''}`;
+            return `<th data-c="${i}" class="${c.label ? 'is-labeled' : ''}${(c.type === 'int' || c.type === 'decimal') ? ' is-num' : ''}${this.pinClass(i)}"${this.pin(i)} title="${title}">
+                ${name}
                 <button type="button" class="sheet-sort${sorted ? ' is-on' : ''}" data-sort="${i}" aria-label="Сортировать">${sorted || '⇅'}</button>
                 <span class="sheet-resize" data-resize="${i}"></span>
             </th>`;
         }).join('')}</tr>`;
-        this.offsets = [NUM_W];
-        cols.forEach((c) => this.offsets.push(this.offsets[this.offsets.length - 1] + this.width(c)));
         this.render(true);
     }
 
@@ -162,7 +214,7 @@ class Grid {
     render(force = false) {
         const total = this.view.length;
         const h = this.scroll.clientHeight || 600;
-        const first = Math.max(0, Math.floor((this.scroll.scrollTop - HEAD_H) / ROW_H) - OVERSCAN);
+        const first = Math.max(0, Math.floor((this.scroll.scrollTop - this.headH) / ROW_H) - OVERSCAN);
         const last = Math.min(total, first + Math.ceil(h / ROW_H) + OVERSCAN * 2);
         if (!force && first === this.first && last === this.last) return;
         this.first = first;
@@ -178,13 +230,16 @@ class Grid {
             html += `<th class="sheet-num${i >= r1 && i <= r2 ? ' is-hl' : ''}" data-r="${i}" title="${esc(row.error || (row.id ? `id ${row.id}` : 'новая строка'))}">${row.error ? '!' : i + 1}</th>`;
             cols.forEach((c, j) => {
                 const v = row.cells[c.key] ?? '';
-                const cls = ['sheet-cell', `t-${c.type}`];
+                const cls = ['sheet-cell', `t-${c.type}${this.pinClass(j)}`];
+                const mark = row.id && this.marks[row.id]?.[c.key];
+                if (mark) cls.push('has-mark');
                 if (i >= r1 && i <= r2 && j >= c1 && j <= c2) cls.push('is-sel');
                 if (i === this.sel.r && j === this.sel.c) cls.push('is-focus');
                 if (row.id && !row.deleted && v !== (row.orig[c.key] ?? '')) cls.push('is-dirty');
                 if ((!row.id || this.isDirty(row)) && !row.deleted && c.required && v === '') cls.push('is-missing');
                 if (v !== '' && (c.type === 'int' || c.type === 'decimal') && toNumber(v) === null) cls.push('is-invalid');
-                html += `<td class="${cls.join(' ')}" data-c="${j}">${esc(v.length > 300 ? v.slice(0, 300) + '…' : v)}</td>`;
+                const out = this.shown(c, v);
+                html += `<td class="${cls.join(' ')}" data-c="${j}"${this.pin(j)}${mark ? ` title="изменено ${mark.split('-').reverse().join('.')}"` : ''}>${esc(out.length > 300 ? out.slice(0, 300) + '…' : out)}</td>`;
             });
             html += '</tr>';
         }
@@ -288,7 +343,7 @@ class Grid {
             }
         }
         const fmt = (x) => x.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
-        return [addr, n > 1 ? `${n.toLocaleString('ru-RU')} яч.` : cols[c1].key, nums > 1 ? `сумма ${fmt(sum)} · среднее ${fmt(sum / nums)}` : ''].filter(Boolean).join(' · ');
+        return [addr, n > 1 ? `${n.toLocaleString('ru-RU')} яч.` : cols[c1].label ?? cols[c1].key, nums > 1 ? `сумма ${fmt(sum)} · среднее ${fmt(sum / nums)}` : ''].filter(Boolean).join(' · ');
     }
 
     // ── правки с отменой ───────────────────────────────────────
@@ -358,6 +413,7 @@ class Grid {
     }
 
     insertRows(below = true) {
+        if (this.opts.fixedRows) return this.opts.toast?.('Здесь — тарифы существующих продуктов. Новый продукт — в его разделе каталога');
         const { r1, r2 } = this.range();
         const n = this.view.length ? r2 - r1 + 1 : 1;
         const anchor = this.view[below ? r2 : r1];
@@ -372,6 +428,7 @@ class Grid {
     }
 
     deleteRows() {
+        if (this.opts.fixedRows) return this.opts.toast?.('Удалить продукт — в его разделе каталога');
         const { r1, r2 } = this.range();
         const actions = [];
         const targets = this.view.slice(r1, r2 + 1);
@@ -395,12 +452,14 @@ class Grid {
 
     reveal(r, c) {
         const sc = this.scroll;
-        const top = HEAD_H + r * ROW_H;
-        if (top - HEAD_H < sc.scrollTop) sc.scrollTop = top - HEAD_H;
+        const top = this.headH + r * ROW_H;
+        if (top - this.headH < sc.scrollTop) sc.scrollTop = top - this.headH;
         else if (top + ROW_H > sc.scrollTop + sc.clientHeight) sc.scrollTop = top + ROW_H - sc.clientHeight;
         const left = this.offsets[c];
         const right = this.offsets[c + 1];
-        if (left - NUM_W < sc.scrollLeft) sc.scrollLeft = left - NUM_W;
+        const pinned = this.offsets[Math.min(this.opts.frozen ?? 0, this.cols.length)] ?? NUM_W; // A330 · за закреплёнными колонками
+        if (c < (this.opts.frozen ?? 0)) { /* закреплённая — всегда видна */ }
+        else if (left - pinned < sc.scrollLeft) sc.scrollLeft = left - pinned;
         else if (right > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = right - sc.clientWidth;
     }
 
@@ -489,7 +548,7 @@ class Grid {
                 if (dr) r = dr > 0 ? maxR : 0;
                 if (dc) c = dc > 0 ? maxC : 0;
             } else { r += dr; c += dc; }
-            if (!ext && dr > 0 && r > maxR && !mod) { // ниже последней строки — новая строка
+            if (!ext && dr > 0 && r > maxR && !mod && !this.opts.fixedRows) { // ниже последней строки — новая строка
                 const last = this.view[maxR];
                 if (last && (last.id || this.hasData(last))) { this.insertRows(true); return; }
             }
@@ -542,14 +601,15 @@ class Grid {
         this.sel.r2 = this.sel.r; this.sel.c2 = this.sel.c;
         this.render(true);
         this.reveal(this.sel.r, this.sel.c);
-        const opts = this.opts.options?.()[col.key] ?? [];
+        const opts = col.labels ? Object.values(col.labels) : this.opts.options?.()[col.key] ?? [];
         this.datalist.innerHTML = opts.map((o) => `<option value="${esc(o)}"></option>`).join('');
         const ed = this.editor;
         ed.hidden = false;
         ed.style.left = `${this.offsets[this.sel.c]}px`;
-        ed.style.top = `${HEAD_H + this.sel.r * ROW_H}px`;
+        ed.style.top = `${this.headH + this.sel.r * ROW_H}px`;
+        ed.style.left = `${this.sel.c < (this.opts.frozen ?? 0) ? this.scroll.scrollLeft + this.offsets[this.sel.c] : this.offsets[this.sel.c]}px`;
         ed.style.width = `${Math.max(this.width(col), col.type === 'json' || col.type === 'text' ? 360 : 0)}px`;
-        ed.value = keepValue ? row.cells[col.key] ?? '' : initial ?? '';
+        ed.value = keepValue ? (col.labels ? this.shown(col, row.cells[col.key] ?? '') : row.cells[col.key] ?? '') : initial ?? '';
         ed.placeholder = col.example ? `напр. ${col.example}` : '';
         // «ввод» (напечатали поверх) — стрелки завершают правку; «правка» (Enter/F2/двойной клик) — двигают курсор
         this.editing = { row, key: col.key, mode: keepValue ? 'edit' : 'enter' };
@@ -564,13 +624,14 @@ class Grid {
         if (!st) return;
         this.editing = null;
         ed.hidden = true;
-        const value = ed.value.trim() === '' ? '' : ed.value;
-        if ((st.row.cells[st.key] ?? '') !== value) this.setCells([[st.row, st.key, value]], `ячейка ${st.key}`);
+        const col = this.allCols.find((c) => c.key === st.key);
+        const value = ed.value.trim() === '' ? '' : this.parseIn(col, ed.value);
+        if ((st.row.cells[st.key] ?? '') !== value) this.setCells([[st.row, st.key, value]], `ячейка ${col?.label ?? st.key}`);
         this.scroll.focus({ preventScroll: true });
         if (move) {
             const [dr, dc] = move;
             const maxR = this.view.length - 1;
-            if (dr > 0 && this.sel.r >= maxR) return this.insertRows(true);
+            if (dr > 0 && this.sel.r >= maxR && !this.opts.fixedRows) return this.insertRows(true);
             this.select(Math.min(Math.max(this.sel.r + dr, 0), maxR), Math.min(Math.max(this.sel.c + dc, 0), this.cols.length - 1));
         } else this.render(true);
     }
@@ -602,8 +663,9 @@ class Grid {
         if (!this.view.length) return;
         const cols = this.cols.slice(c1, c2 + 1);
         const rows = this.view.slice(r1, r2 + 1);
-        const text = rows.map((r) => cols.map((c) => tsvCell(r.cells[c.key] ?? '')).join('\t')).join('\r\n');
-        const html = `<table>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r.cells[c.key] ?? '')}</td>`).join('')}</tr>`).join('')}</table>`;
+        const val = (r, c) => (c.labels ? this.shown(c, r.cells[c.key] ?? '') : r.cells[c.key] ?? ''); // A330 · перечисления — подписями
+        const text = rows.map((r) => cols.map((c) => tsvCell(val(r, c))).join('\t')).join('\r\n');
+        const html = `<table>${rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(val(r, c))}</td>`).join('')}</tr>`).join('')}</table>`;
         e.clipboardData.setData('text/plain', text);
         e.clipboardData.setData('text/html', html);
         e.preventDefault();
@@ -627,18 +689,20 @@ class Grid {
 
         const all = this.allCols;
         const names = new Map();
-        all.forEach((c) => [c.key, c.ru, ...(c.aliases ?? [])].filter(Boolean).forEach((n) => names.set(headerKey(n), c.key)));
+        all.forEach((c) => [c.key, c.ru, c.label && c.group ? `${c.group} ${c.label}` : null, c.label, ...(c.aliases ?? [])].filter(Boolean).forEach((n) => { if (!names.has(headerKey(n))) names.set(headerKey(n), c.key); }));
         const head = m[0].map((h) => names.get(headerKey(h)) ?? null);
         const hits = head.filter(Boolean).length;
         const filled = m[0].filter((x) => x.trim() !== '').length;
         const actions = [];
 
-        if (m.length > 1 && hits >= Math.max(1, Math.ceil(filled / 2)) && hits >= Math.min(2, filled)) {
+        const isHead = m.length > 1 && hits >= Math.max(1, Math.ceil(filled / 2)) && hits >= Math.min(2, filled);
+        if (isHead && this.opts.fixedRows) return this.pasteOnto(m, head);
+        if (isHead) {
             // строка заголовков: сопоставляем колонки, все строки — новые (сервер сам найдёт существующие по ключу)
             let index = this.rows.length;
             for (const line of m.slice(1)) {
                 const cells = {};
-                head.forEach((key, j) => { if (key) cells[key] = (line[j] ?? '').trim(); });
+                head.forEach((key, j) => { if (key) cells[key] = this.parseIn(all.find((c) => c.key === key), (line[j] ?? '').trim()); });
                 actions.push({ t: 'add', row: this.newRow(cells), index: index++ });
             }
             this.sort = null;
@@ -663,6 +727,7 @@ class Grid {
         let added = 0;
         for (let i = 0; i < tileR; i++) {
             let row = this.view[r1 + i];
+            if (!row && this.opts.fixedRows) break; // A330 · тарифы: строки — только существующие продукты
             if (!row) { // ниже последней строки — новые строки в конец
                 row = this.newRow();
                 actions.push({ t: 'add', row, index: base + added++ });
@@ -670,7 +735,7 @@ class Grid {
             if (row.deleted) continue;
             for (let j = 0; j < tileC && c1 + j < cols.length; j++) {
                 const v = (m[i % m.length][j % m[i % m.length].length] ?? '').trim();
-                set.push([row, cols[c1 + j].key, v]);
+                set.push([row, cols[c1 + j].key, this.parseIn(cols[c1 + j], v)]);
             }
         }
         for (const [row, key, value] of set) {
@@ -684,6 +749,31 @@ class Grid {
         this.sel.c2 = Math.min(cols.length - 1, c1 + tileC - 1);
         this.render(true);
         this.opts.toast?.(`Вставлено ${tileR} × ${Math.min(tileC, cols.length - c1)}${added ? `, новых строк: ${added}` : ''}`);
+    }
+
+    /**
+     * A330 · Вставка таблицы с заголовками поверх существующих строк (тарифы): строка находится по банку и названию
+     * (колонки «Банк» и «Карта»/«Пакет»/«Кредит» в буфере), меняются только узнанные колонки.
+     */
+    pasteOnto(m, head) {
+        const keyCols = ['bank', 'name', 'product'].filter((k) => head.includes(k));
+        if (!keyCols.includes('name') && !keyCols.includes('product')) {
+            return this.opts.toast?.('Чтобы найти строки, в буфере нужна колонка с названием продукта (и лучше — банка)');
+        }
+        const norm = (x) => String(x ?? '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ');
+        const find = (line) => this.rows.find((r) => keyCols.every((k) => norm(r.cells[k]) === norm(line[head.indexOf(k)])));
+        const set = [];
+        const missed = [];
+        for (const line of m.slice(1)) {
+            const row = find(line);
+            if (!row) { missed.push(line[head.indexOf(keyCols.includes('name') ? 'name' : 'product')]); continue; }
+            head.forEach((key, j) => {
+                if (!key || keyCols.includes(key)) return;
+                set.push([row, key, this.parseIn(this.allCols.find((c) => c.key === key), (line[j] ?? '').trim())]);
+            });
+        }
+        this.setCells(set, `вставка ${m.length - 1 - missed.length} строк`);
+        this.opts.toast?.(`Обновлено строк: ${m.length - 1 - missed.length}${missed.length ? `. Не нашлись: ${missed.slice(0, 5).join(', ')}${missed.length > 5 ? '…' : ''}` : ''}`);
     }
 
     // ── ответ сервера ──────────────────────────────────────────
@@ -746,19 +836,29 @@ export function sheet(config) {
         info: '',
         counts: { total: 0, changed: 0, added: 0, deleted: 0, errors: 0 },
         report: null,
-        toastText: '',
         help: false,
         colsOpen: false,
         canUndo: false,
         canRedo: false,
         columns: config.columns,
         hiddenKeys: [],
+        // A331 · история записи под курсором (тарифы)
+        histOpen: false,
+        hist: null,
+        histFor: null,
+        histBusy: false,
+        cur: null,
 
         init() {
             this.grid = new Grid(this.$refs.grid, {
                 entity: config.entity,
                 label: config.label,
                 columns: config.columns,
+                storeKey: config.storeKey,
+                groups: !!config.groups, // A330
+                frozen: config.frozen ?? 0,
+                fixedRows: !!config.fixedRows,
+                currency: () => config.currency || '',
                 options: () => ({ ...this.options, bank: this.banks.map((b) => b.code) }),
                 defaults: () => {
                     const keys = new Set(config.columns.map((c) => c.key));
@@ -772,6 +872,13 @@ export function sheet(config) {
                     this.info = g.selectionInfo();
                     this.canUndo = g.undoStack.length > 0;
                     this.canRedo = g.redoStack.length > 0;
+                    const row = g.view[g.sel.r];
+                    const col = g.cols[g.sel.c];
+                    const id = row?.id ?? null;
+                    const pc = g.allCols.find((x) => x.key === 'product');
+                    const name = row ? (row.cells.name || (pc ? g.shown(pc, row.cells.product ?? '') : '')) : '';
+                    if (this.cur?.id !== id || this.cur?.field !== col?.key) this.cur = { id, field: col?.key, name, bank: row?.cells.bank ?? '' };
+                    if (this.histOpen && id !== this.histFor) this.loadHistory();
                 },
                 toast: (t) => this.toast(t),
                 onFind: () => this.$refs.search.focus(),
@@ -810,6 +917,8 @@ export function sheet(config) {
                 const data = await res.json();
                 this.banks = data.banks;
                 this.options = data.options;
+                this.grid.marks = data.marks ?? {};
+                Object.entries(data.display ?? {}).forEach(([k, map]) => { const c = this.grid.allCols.find((x) => x.key === k); if (c) c.display = map; });
                 this.grid.setRows(data.rows);
                 if (keep.length) this.grid.restore(keep);
             } catch (e) {
@@ -856,16 +965,47 @@ export function sheet(config) {
             this.busy = false;
         },
 
+        toggleHistory() {
+            this.histOpen = !this.histOpen;
+            if (this.histOpen) this.loadHistory();
+        },
+
+        /** A331 · История строки под курсором: правки полей и (у ставок) прежние ставки того же условия. */
+        async loadHistory() {
+            const id = this.cur?.id ?? null;
+            this.histFor = id;
+            if (!id || !config.historyUrl) { this.hist = null; return; }
+            clearTimeout(this.histTimer);
+            this.histTimer = setTimeout(async () => {
+                this.histBusy = true;
+                try {
+                    const res = await fetch(config.historyUrl.replace('__ID__', id), { headers: { Accept: 'application/json' } });
+                    if (res.ok && this.histFor === id) this.hist = await res.json();
+                } catch { /* сеть — оставляем прежнее */ }
+                this.histBusy = false;
+            }, 160);
+        },
+
+        fmt(v) {
+            if (v === null || v === undefined || v === '') return '—';
+            if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
+            if (typeof v === 'number') return v.toLocaleString('ru-RU', { maximumFractionDigits: 3 });
+            if (Array.isArray(v)) return v.join(', ');
+            return String(v);
+        },
+
+        date(iso) {
+            return iso ? iso.slice(0, 10).split('-').reverse().join('.') : '';
+        },
+
         toggleCol(key) {
             const hide = !this.hiddenKeys.includes(key);
             this.grid.setHidden(key, hide);
             this.hiddenKeys = [...this.grid.hidden];
         },
 
-        toast(text) {
-            this.toastText = text;
-            clearTimeout(this.toastTimer);
-            this.toastTimer = setTimeout(() => { this.toastText = ''; }, 5200);
+        toast(text) { // A332 · общие уведомления админки (layouts/admin, Alpine.store('toasts'))
+            window.dispatchEvent(new CustomEvent('toast', { detail: { text } }));
         },
     };
 }
