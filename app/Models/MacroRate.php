@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A290 · Значение показателя центробанка с даты (App\Services\Macro\MacroIndicators). */
+/** A310 · Значение показателя центробанка с даты (App\Services\Macro\MacroIndicators). */
 class MacroRate extends Model
 {
     protected $guarded = ['id'];

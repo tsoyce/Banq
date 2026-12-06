@@ -15,7 +15,7 @@ use Throwable;
 use function Illuminate\Support\defer;
 
 /**
- * A290 · Ключевая ставка и инфляция по странам.
+ * A310 · Ключевая ставка и инфляция по странам.
  * - источник страны — config('banq.macro.providers')[код] (RU → ЦБ РФ, KZ → НБРК); у остальных — ручной ввод в админке;
  * - sync() складывает значения в macro_rates: датированные — upsert по дате, без даты — новой строкой, только если значение другое;
  * - board() — витрина: последнее действующее значение, изменение к прошлому другому, история, объявленное на будущее.
@@ -73,7 +73,7 @@ class MacroIndicators
             $points = $provider->fetch($today);
         } catch (Throwable $e) {
             $this->status($country, ['ok' => false, 'error' => $e->getMessage()]);
-            Log::warning('A290 · ставка и инфляция: '.$country->code.' — '.$e->getMessage());
+            Log::warning('A310 · ставка и инфляция: '.$country->code.' — '.$e->getMessage());
             throw $e;
         }
 

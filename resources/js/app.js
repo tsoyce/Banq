@@ -682,9 +682,11 @@ if (document.querySelector('[data-post-editor]')) {
 }
 
 // Появление блоков
+// A286: порог — заход блока в экран, а не доля его площади. С threshold 0.12 лист статьи выше 8 экранов не набирал 12%
+// на телефоне и оставался прозрачным (opacity 0) — текст проявлялся с опозданием или не проявлялся вовсе.
 const io = new IntersectionObserver((entries) => entries.forEach((e) => {
     if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-}), { threshold: 0.12 });
+}), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
 document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
 
 // Подсветка граней за курсором (v1, на карточках .glow-edge)

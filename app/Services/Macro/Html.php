@@ -5,7 +5,7 @@ namespace App\Services\Macro;
 use DOMDocument;
 use DOMXPath;
 
-/** A290 · Разбор HTML-страниц центробанков: строки таблиц как массивы текстов ячеек. */
+/** A310 · Разбор HTML-страниц центробанков: строки таблиц как массивы текстов ячеек. */
 final class Html
 {
     public static function xpath(string $html): DOMXPath

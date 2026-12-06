@@ -3,7 +3,7 @@
     $best = $d['best'] ?? null; $fxi = $d['fxItem'] ?? null; $fx = $d['fx'] ?? null;
     $num = fn ($v, $dec = 2) => number_format((float) $v, $dec, ',', ' ');
     // A68 · пустые цифры («—», «0 банков») не показываем: страна без данных получает только то, что есть
-    $mis = $d['macroItems'] ?? []; // A293 · ставка и инфляция вместо курса
+    $mis = $d['macroItems'] ?? []; // A313 · ставка и инфляция вместо курса
     $show = ['best' => (bool) $best, 'macro' => (bool) $mis, 'fx' => (bool) $fxi, 'banks' => ($d['banks'] ?? 0) > 0, 'cards' => ($d['cards'] ?? 0) > 0];
     $count = count(array_filter($show));
 @endphp
@@ -25,7 +25,7 @@
         <span class="pulse-foot">@if ($best){{ $best->product->bank->markHtml('!w-7 !h-7 !text-[0.5rem]') }} {{ $best->product->bank->displayName() }} · {{ mb_strtolower($best->product->type->label()) }}@endif</span>
     </a>
     @endif
-    {{-- A293 · ставка ЦБ и инфляция: та же живая карточка, что у курса (fxPulse) — листает показатели --}}
+    {{-- A313 · ставка ЦБ и инфляция: та же живая карточка, что у курса (fxPulse) — листает показатели --}}
     @if ($show['macro'])
     @php $mc = $d['macro']; $n = count($mis); $pct = fn ($v) => rtrim(rtrim(number_format((float) $v, 2, ',', ' '), '0'), ','); @endphp
     <div class="card lift pulse-card fx-pulse macro-pulse" data-reveal style="--d:.05s" role="group" aria-roledescription="карусель" aria-label="Ставка и инфляция"

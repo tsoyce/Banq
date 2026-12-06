@@ -6,7 +6,7 @@ use App\Models\Country;
 use App\Services\Macro\MacroIndicators;
 use App\Services\Ticker\TickerSource;
 
-/** A295 · Лента: ключевая ставка и инфляция страны (ЦБ или ручной ввод в админке). */
+/** A315 · Лента: ключевая ставка и инфляция страны (ЦБ или ручной ввод в админке). */
 class MacroSource implements TickerSource
 {
     public function __construct(private MacroIndicators $macro) {}

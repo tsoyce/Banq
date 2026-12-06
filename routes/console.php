@@ -48,7 +48,7 @@ Artisan::command('banq:fx-sync {--country= : код страны (KZ); по ум
 
 Schedule::command('banq:fx-sync')->hourlyAt(7)->withoutOverlapping();
 
-// A290 · Ключевая ставка и инфляция с сайтов центробанков (ЦБ РФ, НБРК); у остальных стран — ручной ввод в админке
+// A310 · Ключевая ставка и инфляция с сайтов центробанков (ЦБ РФ, НБРК); у остальных стран — ручной ввод в админке
 Artisan::command('banq:macro-sync {--country= : код страны (RU); по умолчанию все активные с источником}', function (App\Services\Macro\MacroIndicators $macro) {
     $countries = App\Models\Country::query()->active()->get()
         ->filter(fn ($c) => $macro->provider($c) && (! $this->option('country') || $c->code === strtoupper($this->option('country'))));
@@ -136,3 +136,14 @@ Artisan::command('banq:harvest {--source= : id источника} {--file= : п
     return 0;
 })->purpose('Собрать данные продуктов банков в очередь проверки');
 Schedule::command('banq:harvest')->dailyAt('05:15')->withoutOverlapping();
+
+// A285 · Превью видео YouTube для статей — копия на своём сервере (посетитель не ходит на YouTube до нажатия)
+Artisan::command('banq:youtube-thumbs', function () {
+    $n = 0;
+    App\Models\Post::withoutGlobalScopes()->where('body', 'like', '%data-embed="youtube"%')->each(function ($p) use (&$n) {
+        $n += App\Support\Blog\YoutubeThumbs::fetchFor($p, 10);
+    });
+    $this->info('Скачано превью: '.$n);
+})->purpose('Скачать недостающие превью видео YouTube из статей');
+
+Schedule::command('banq:youtube-thumbs')->hourly()->withoutOverlapping();

@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
-/** A296 · Админка → Ставка и инфляция: по стране — источник и статус, «обновить сейчас», ручной ввод и история значений. */
+/** A316 · Админка → Ставка и инфляция: по стране — источник и статус, «обновить сейчас», ручной ввод и история значений. */
 class MacroController extends Controller
 {
     public function index(MacroIndicators $macro, AdminScope $scope): View

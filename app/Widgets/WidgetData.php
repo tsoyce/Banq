@@ -148,7 +148,7 @@ class WidgetData
             $fxItems = collect($fx['items'] ?? [])->sortBy(fn ($i) => $i['code'] === 'USD' ? 0 : 1)->values()->all();
             $usd = $fxItems[0] ?? null;
 
-            // A293 · вторая плитка — ставка и инфляция (курс дублирует ленту и карточку); нет данных — курс
+            // A313 · вторая плитка — ставка и инфляция (курс дублирует ленту и карточку); нет данных — курс
             $second = array_key_exists($s['second'] ?? 'macro', WidgetRegistry::PULSE_SECOND) ? ($s['second'] ?? 'macro') : 'macro';
             $macro = in_array($second, ['macro', 'key_rate', 'inflation'], true) ? $this->macro() : null;
             $macroItems = $macro ? array_values(array_intersect_key($macro['items'], array_flip($second === 'macro' ? ['key_rate', 'inflation'] : [$second]))) : [];
@@ -240,7 +240,7 @@ class WidgetData
         return ['fx' => $this->fx()];
     }
 
-    /** A294 · Ставка и инфляция страны. */
+    /** A314 · Ставка и инфляция страны. */
     private function typeMacro(array $s): array
     {
         return ['macro' => $this->macro()];

@@ -13,6 +13,12 @@ return [
     'install_lock' => env('BANQ_INSTALL_LOCK'),
     // A36 · Экранная типографика (неразрывные пробелы) для HTML-ответов — App\Http\Middleware\Typography
     'typograph' => env('BANQ_TYPOGRAPH', true),
+
+    // A291 · Журнал медленных показов (storage/logs/perf-*.log): порог по времени, мс, и по числу SQL; 0 — выключить
+    'perf' => [
+        'slow_ms' => (int) env('BANQ_PERF_SLOW_MS', 1000),
+        'slow_queries' => (int) env('BANQ_PERF_SLOW_QUERIES', 100),
+    ],
     // A55 · Соцсети: ключи API для счётчиков подписчиков (можно задать и в админке → «Автор и соцсети»)
     'social' => [
         'auto_refresh' => env('BANQ_SOCIAL_AUTO_REFRESH', true),
@@ -107,7 +113,7 @@ return [
         'retry_minutes' => 30,   // не чаще раза в N минут на страну
         'trend_days' => 30,      // глубина спарклайна
     ],
-    // A290 · Ключевая ставка и инфляция: источник — центробанк страны (код → App\Services\Macro\MacroProvider); у остальных — ручной ввод
+    // A310 · Ключевая ставка и инфляция: источник — центробанк страны (код → App\Services\Macro\MacroProvider); у остальных — ручной ввод
     'macro' => [
         'providers' => [
             'RU' => App\Services\Macro\Providers\CbrMacroProvider::class,
@@ -122,7 +128,7 @@ return [
     'ticker' => [
         'sources' => [
             'currency' => App\Services\Ticker\Sources\CurrencySource::class,
-            'macro' => App\Services\Ticker\Sources\MacroSource::class, // A295
+            'macro' => App\Services\Ticker\Sources\MacroSource::class, // A315
             'deposit_rates' => App\Services\Ticker\Sources\DepositRatesSource::class,
             'text' => App\Services\Ticker\Sources\TextSource::class,
         ],

@@ -24,7 +24,8 @@ app/
 │  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
-│  ├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
+│  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
+├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
 │  ├─ Middleware/AuthenticateApiToken A23 Bearer-токен для /api/v1, право read|write|delete (delete — A39)
 │  └─ Controllers/
 │     ├─ HomeController.php ......... A10 главная-дашборд
@@ -55,7 +56,7 @@ app/
 ├─ Services/Database/DatabaseSwitcher  A34 переключение SQLite ⇄ MySQL: миграции, перенос таблиц, копии .env, откат; A38 только таблицы своей базы, explain() ошибок SQL; A41 пересоздание остатков прошлой попытки
 ├─ Http/Controllers/Admin/DatabaseController  A34 /admin/database (только admin)
 ├─ Services/Currency/ CurrencyRates (scoped: sync, backfill, ensureFresh → defer, board — A160 `since`: в выходные изменение к последнему другому курсу, available, статус в кеше), RateProvider,
-├─ Services/Macro/ MacroIndicators (A290: sync, board — текущее/изменение/next/история, put — ручной ввод, ensureFresh), MacroProvider, Providers/CbrMacroProvider (A291), NbrkMacroProvider (A292), Html (разбор таблиц); Ticker/Sources/MacroSource (A295); Admin/MacroController (A296); виджеты `macro` (A294) и настройка `pulse.second` (A293)
+├─ Services/Macro/ MacroIndicators (A310: sync, board — текущее/изменение/next/история, put — ручной ввод, ensureFresh), MacroProvider, Providers/CbrMacroProvider (A311), NbrkMacroProvider (A312), Html (разбор таблиц); Ticker/Sources/MacroSource (A315); Admin/MacroController (A316); виджеты `macro` (A314) и настройка `pulse.second` (A313)
 │                    Providers/{Nbrk (KZ), Cbu (UZ), Cbr (RU)}Provider   A40 официальные курсы центробанков
 ├─ Services/Ticker/ Ticker (scoped: группы ленты, длительность круга), TickerSource, Sources/{Currency,DepositRates,Text}Source   A40
 ├─ Models/CurrencyRate · Support/CurrencyInfo (название, знак, флаг валюты)   A40
@@ -73,9 +74,9 @@ app/
 ├─ views: compare/{index,show,_tabs}, partials/compare-toggle ($type, $item, $wide, $class)   A53
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
-├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached(), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
+├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached() (A275: в кеше post_sections.v2 — массивы атрибутов, модели — раз за запрос в контейнере post_sections.memo), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
 ├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
-├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы)  A37
+├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы), YoutubeThumbs (превью видео в public/uploads/yt, A285)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52
 ├─ Http/Controllers/BlogController (лента, рубрика, тег, статья, реакции, комментарии, RSS)  A37
 ├─ Http/Controllers/Admin/BlogController (загрузка картинок, поиск связей, превью вставки)  A37
@@ -138,6 +139,7 @@ app/
 │          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
+│          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO)  A282–A284
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural()
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
@@ -175,6 +177,7 @@ resources/
    ├─ blog/ index, show, rss, _card, _cover, _meta, _category, _grid, _reactions, _share, _linked, _comment(s), _about,
    │        embeds/{bank,deposit,card,package,payment_system}  A37 (_about — блок «В журнале» на страницах банка, вклада, карты, пакета, системы)
 public/build/ ....................... собранный фронтенд (коммитится: на сервере нет Node)
+public/.htaccess .................... A276 сжатие ответов brotli/gzip силами Apache (nginx панели — gzip off) и Cache-Control на год для /build/assets/
 public/uploads/branding/ ............ логотип и фавикон из админки (в git не попадают)
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
@@ -187,9 +190,14 @@ app/Services/Autofill/BankLookup.php .......... A183 банк: с сайта, и
 app/Support/Reference/CardMaterials.php ....... A246 материалы карт (пластик, металлы, свой) — подсказки админки, отлив нарисованной карты
 app/Support/RemoteImage.php ................... A244 картинка по ссылке с чужого сайта → public/uploads/{папка} (поля type=image админки, логотипы)
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
+app/Support/Perf/QueryTally.php ...... A290 счёт SQL одного показа (число, время, повтор, запросы к схеме); слушатель QueryExecuted в AppServiceProvider пишет в экземпляр из контейнера
+app/Console/Commands/PerfCommand.php  A292 banq:perf {uri*} --runs --top — замер страниц на живых данных; PAGES — ключевые страницы
+tests/Feature/PerformanceBudgetTest . A294 бюджет SQL ключевых страниц (файловый кеш, второй показ), журнал медленных показов, banq:perf
+tests/TestCase.php .................. A293 guardCacheWrites: объект в кеше роняет любой тест
+docs/PERFORMANCE.md ................. A295 методология производительности: правила, бюджет, замер, когда расширять сервер
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
-resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback
+resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback, tip (подсказка; A284)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18),
                                        обмен данными + API (A22 A23: DataExchangeTest), ресурсы админки и страны на витрине (A24: AdminResourceTest)
 public/uploads/avatars/ ............. A28 фото пользователей (в git не попадают)
@@ -301,6 +309,8 @@ HTTP запрос
 | `imports` (+A22) | api_token_id, format (json/ndjson/xml/yaml/csv/tsv/xlsx/grid/matrix/form; A39), rows_updated включает удалённые (A39), source (admin/cli/api), mode, rows_failed, stats json; kind = список сущностей | DataExchange, DepositImporter | админка (история, журнал), API |
 | `users` (+A28) | username (unique, /u/…), avatar (путь в public), city, country_code ISO-2, bio ≤280, is_public, notify json {review_status, review_reply, rate_changes}, last_seen_at | регистрация (username — хук creating), кабинет → настройки | шапка, кабинет, профиль, отзывы |
 | `users` (+A208) | **given_name, family_name, middle_name, birthdate, gender (female\|male), phone_number (E.164), phone_verified_at, website, locale, zoneinfo** — имена = claims OIDC; **privacy** json {full_name, birthdate (age\|birthday\|full\|private), gender, location, phone, website: public\|members\|private}; **claim_sources** json {колонка: провайдер} — поля от провайдера входа (только чтение в кабинете), claims_synced_at. В toArray скрыты phone_number, birthdate, claim_sources | кабинет → «Личные данные» (A213), админка → Пользователи (A215), OidcClaims::apply (A211, будущий TSOY ID) | /u/{username} (ProfileFields::facts, A214), кабинет |
+| `sso_sessions` (A281) | session_id (PK), user_id (FK cascade), subject, sid, revoked_at | SsoController::callback, SsoEvents (revoked_at) | middleware SsoSession — выкидывает отозванную сессию |
+| `users` (+A281) | email NULL (люди из SSO без почты), disabled_at, disabled_reason (user.blocked\|user.deleted\|access.revoked) | SsoEvents, SsoUsers::sync (снимает) | SsoSession, LoginController |
 | `user_identities` (A209) | user_id (FK cascade), provider (`tsoy-id`), subject (claim sub), email, claims json (скрыт), last_login_at; unique(provider, subject), unique(user_id, provider) | OidcClaims::apply | User::identities(), админка (метка «TSOY ID») |
 | `users` (+A46) | **admin_countries** json — id стран сотрудника (null — все); ставит только админ без ограничений | админка → Пользователи | AdminScope: списки, правка, выгрузки, таблица, импорт по умолчанию |
 | `favorites` | user_id, favoritable_type (`deposit`\|`bank`\|`card` A30\|`loan` A85), favoritable_id; unique тройка | FavoriteController | кабинет, кнопки-сердца (User::hasFavorite) |
@@ -312,7 +322,7 @@ HTTP запрос
 | `service_packages` (A30) + `card_service_package` | bank_id, name, slug, segment, monthly/annual fee, fee_note, perks json, conditions, description, color, source_url, is_active, sort | админка, обмен | /packages, карточка карты, банк |
 | `saved_comparisons` | user_id, type (A53: deposits·cards·packages·banks·payment-systems; A86: loans), title, product_ids json, amount, term_months | ComparisonController (≤30 на пользователя) | кабинет → Сравнения |
 | `currency_rates` (A40) | country_id, currency ISO, name, nominal (курс за N единиц), rate, change (к прошлому курсу по источнику), date, source (nbrk/cbu/cbr); unique(country_id, currency, date) | CurrencyRates::sync (cron `banq:fx-sync`, заход посетителя, админка) | карточка курсов, лента, админка → Курсы валют |
-| `macro_rates` (A290) | country_id, indicator (key_rate/inflation/inflation_target), value %, date (ставка — с даты; инфляция — 1-е число месяца), monthly, source (cbr/nbrk/manual), note; unique(country_id, indicator, date) | MacroIndicators::sync (cron `banq:macro-sync`), админка → Ставка и инфляция | плитка «Больших цифр», виджет `macro`, лента |
+| `macro_rates` (A310) | country_id, indicator (key_rate/inflation/inflation_target), value %, date (ставка — с даты; инфляция — 1-е число месяца), monthly, source (cbr/nbrk/manual), note; unique(country_id, indicator, date) | MacroIndicators::sync (cron `banq:macro-sync`), админка → Ставка и инфляция | плитка «Больших цифр», виджет `macro`, лента |
 | `post_sections` (A130) | slug (unique, /blog/{slug}), name, tagline, description, icon, color, kind (формат новых), market_news, in_nav, is_active, sort; сидер: news, reviews, analytics, guides, opinion, tech, life | миграция, Разделы журнала, обмен | лента и вкладки журнала, меню, виджеты главной |
 | `post_categories` (A37) | slug, name, description, color, icon, is_active, sort (сидер: news, analytics, reviews, guides, opinion); **section_id** (A130, без внешнего ключа — раздел по умолчанию) | миграция, админка, обмен | лента, рубрики |
 | `posts` (A37) | country_id?, category_id?, **section_id?** (A130, без внешнего ключа), author_id?, kind (article/news/review/guide/analytics), status draft/published, published_at (в будущем — отложено), title, slug, lead, body (HTML после санитайзера), cover, cover_alt, cover_caption, reading_minutes, is_featured (один), allow_comments, **layout** (A59: null — авто: широкая при таблице 4+ колонок, standard, wide, full — `Post::LAYOUTS`, `resolvedLayout()`), views, seo_title, seo_description, source_name, source_url, meta | редактор, обмен | /blog, главная, страницы продуктов |
@@ -344,6 +354,8 @@ HTTP запрос
 | `APP_TIMEZONE` | вручную | Asia/Almaty |
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_PREFIX` | мастер установки (шаг 2); A34: админка → База данных (копии прежнего .env — `storage/app/env-backups`) | sqlite |
 | `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | .env.example | — до установки БД нет, поэтому file |
+| `SSO_ISSUER` | вручную (A280) | https://id.tsoy.my |
+| `SSO_LOCAL_LOGIN` | вручную (A280): `false` — формы пароля и регистрации нет, только TSOY ID. Пока SSO не подключён, пароль работает всегда | true |
 | `DB_ENGINE` | вручную (необязательно) | InnoDB (A20: MyISAM на BrainyCP не вмещает ключи) |
 | `BANQ_INSTALL_LOCK` | тесты | storage/app/installed.json |
 | `BANQ_TYPOGRAPH` | phpunit.xml (`false`), вручную | true — A36 middleware типографики включён |
@@ -361,6 +373,7 @@ HTTP запрос
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
+| `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
 | `site.founded_year` | установка, админка | `project_years()` → «2026» или «2024–2026» |
 | `site.copyright`, `site.footer_text` | админка | подвал |
@@ -386,6 +399,12 @@ HTTP запрос
 | Метод | URL | Имя | Доступ |
 |---|---|---|---|
 | GET | `/` | home | все (после установки) |
+| GET/POST | `/sso/login` (`?link=1` — привязка из кабинета, `?to=`) | sso.login | все (A285); `X-Requested-With: sso.js` → JSON {authorize_url} |
+| GET | `/sso/callback` | sso.callback | все (A285) |
+| POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
+| GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |
+| GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check` | admin.sso.* | только role=admin (A288) |
+| GET | `/.well-known/sso-portal.json` | статика | манифест портала для SSO (A280) |
 | GET | `/deposits` | deposits.index | все. Фильтры: `type[]` `currency` `term` `amount` `bank[]` (slug) `replenish` `withdraw` `online` `q` `sort`=rate\|effective\|income\|bank; заголовок `X-Partial: results` → только список |
 | GET | `/deposits/compare?ids=1,2,3` | deposits.compare | все; до 4 вкладов, учитывает `amount`/`term` |
 | GET | `/compare`, `/compare/{type}?ids=` | compare.index, compare.show | все (A53); type ∈ CompareRegistry::TYPES, deposits/cards → редирект на свои страницы |
@@ -439,7 +458,7 @@ HTTP запрос
 | GET | `/payment-systems`, `/payment-systems/{system:slug}` | payment-systems.* | все (A33) |
 | GET | `/packages`, `/packages/{package:slug}` | packages.* | все (A33) |
 | GET, PUT | `/admin/ticker` | admin.ticker.* | admin, editor (A40) |
-| GET, POST, DELETE | `/admin/macro`, `/admin/macro/{country}`, `/admin/macro/{country}/sync`, `/admin/macro/value/{rate}` | admin.macro.* | admin, editor (A296) |
+| GET, POST, DELETE | `/admin/macro`, `/admin/macro/{country}`, `/admin/macro/{country}/sync`, `/admin/macro/value/{rate}` | admin.macro.* | admin, editor (A316) |
 | GET | `/admin/changelog` | admin.changelog | admin, editor (A110): версия, коммит и время выкладки, все выпуски |
 | GET, PUT, POST | `/admin/currency`, `/admin/currency/{country}/sync` (`days=30` — история) | admin.currency.* | admin, editor (A40); sync — throttle 10/мин |
 | GET, POST, POST, GET, POST | `/admin/wordpress`, `/wordpress/scan`, `/wordpress/step`, `/wordpress/report`, `/wordpress/reset` | admin.wordpress.* | только admin (A43); scan — throttle 10/мин |
@@ -520,6 +539,7 @@ HTTP запрос
 | `php artisan banq:export [entities*] [--format] [--country] [--bank=*] [--current] [--output]` | A22 экспорт |
 | `php artisan banq:schema [entity]`, `php artisan banq:token {name} [--write] [--days]` | A22 схема формата, A23 токен API |
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
+| `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 
 - `slug($text, $sep = '-')` — A187 адрес из названия, русская транслитерация (`Str::slug(…, 'ru')`); использовать вместо `Str::slug` без языка
 
@@ -541,7 +561,7 @@ HTTP запрос
 | `loans.features`, `loans.compare_limit`, `loans.default_amount` (по валюте, `*` — прочие), `loans.score` (rate, effective, amount, term, ease) | A80 A81 особенности кредитов, сумма по умолчанию в калькуляторе каталога, веса «Оценки Banq» | фильтры, админка, LoanFilters, LoanScore |
 | `fx.providers` | A40: код страны → класс RateProvider (KZ → НБРК, UZ → ЦБ РУз, RU → ЦБ РФ) | CurrencyRates::provider() |
 | `fx.defaults`, `fx.auto_refresh` (env `BANQ_FX_AUTO_REFRESH`), `fx.retry_minutes`, `fx.trend_days` | A40: валюты по умолчанию, обновление при заходе, пауза между попытками (30 мин), глубина спарклайна (30 дн.) | CurrencyRates |
-| `macro.providers`, `macro.rate_labels`, `macro.auto_refresh` (env `BANQ_MACRO_AUTO_REFRESH`), `macro.retry_hours` | A290: RU → ЦБ РФ, KZ → НБРК; название ставки по стране; обновление без cron раз в 6 ч | MacroIndicators |
+| `macro.providers`, `macro.rate_labels`, `macro.auto_refresh` (env `BANQ_MACRO_AUTO_REFRESH`), `macro.retry_hours` | A310: RU → ЦБ РФ, KZ → НБРК; название ставки по стране; обновление без cron раз в 6 ч | MacroIndicators |
 | `ticker.sources` | A40: типы контента ленты (ключ → TickerSource) | Ticker, админка → Бегущая строка |
 | `social.auto_refresh`, `social.keys.{youtube,telegram,vk}` | A55: обновление счётчиков при заходе, ключи API из .env | SocialStats |
 | `Post::cascade($type, $model)`, `Post::syncLinks($keys, &$missing)`, `Post::about($model)`, `Post::linked()`, `Post::resolveLink('card:slug')` | A37 связи публикации с каскадом (не конфиг — справка) | редактор, обмен, страницы продуктов |
@@ -612,3 +632,12 @@ HTTP запрос
 - Шаблоны условий вклада — `DepositProductResource::templates()` (образовательный, жилстройсбережения, ПДС, исламский, ежедневная капитализация, штраф за досрочное…).
 - Обмен данными: `banks.kind/is_state/features`, `deposit_products.kind/state_support/insured/interest_period/interest_to/early_*/penalty_*`; старое `capitalization` принимается при импорте и раскладывается на два поля, в экспорт не попадает.
 - Новый вид вклада/тип организации — case в enum (label, hint, fromLabel); если нужен шаблон — строка в `templates()` / `SPECIAL`.
+
+## 17. Вход через TSOY ID (SSO) — A280–A289
+
+- Протокол — `integration.md` и `PORTAL_PROTOCOL.md` из репозитория TSID; здесь — OIDC Authorization Code + PKCE, RS256.
+- Подключение: в SSO завести портал (адреса — на экране «Сайт → Вход через TSOY ID»), выдать «Ссылку установки», вставить её на этом экране. Подробно — `docs/SSO.md`.
+- Сопоставление (SsoUsers::resolve): привязка из кабинета → sub → подтверждённая почта (одна запись, без TSOY ID) → владелец установки по почте → новая запись. По логину не сопоставляем.
+- Роли (SsoUsers::sync): admin/editor из `roles` (карта ролей) или `access_level` ≥70/≥60. Повышает всегда, понижает только роль, выданную SSO (`claim_sources.role = tsoy-id`). Без scope roles права не трогаются.
+- События (SsoEvents): logout — по sid; user.blocked, user.deleted, access.revoked — отключение (данные целы); user.restored, access.granted, успешный вход — включение; merged — перенос sub.
+- Профиль: OidcClaims::apply (A211) при каждом входе; кабинет → карточка «TSOY ID» (привязать / открыть).

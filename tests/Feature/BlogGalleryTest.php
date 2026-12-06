@@ -93,7 +93,7 @@ class BlogGalleryTest extends TestCase
         $html = $this->get('/blog/gallery')->assertOk()->getContent();
         $this->assertStringContainsString('id="post-body" data-lightbox', $html);
         $this->assertStringContainsString('<figure data-gallery="grid" data-count="3">', $html);
-        $this->assertStringContainsString('<figure data-gallery="slider" data-count="2"><div class="gallery-track"><figure><img src="/d.jpg"', $html);
+        $this->assertStringContainsString('<figure data-gallery="slider" data-count="2"><div class="gallery-track"><figure><img decoding="async" src="/d.jpg"', $html);
         $this->assertStringContainsString('</div><figcaption>Слайды</figcaption></figure>', $html);
         $this->assertStringNotContainsString('<li><figure>', $html);
     }

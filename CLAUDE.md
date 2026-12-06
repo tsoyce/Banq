@@ -11,3 +11,4 @@
 7. Тесты: `php artisan test`. Импорт Excel проверяется на `tests/fixtures/deposits-matrix.xlsx`.
 8. Боевой сервер: BrainyCP, `/home/tsoy/sites/banqofbank`. Деплой — автоматически после слияния в `main` и зелёных тестов (A35, `docs/DEPLOY.md`); руками — `bash deploy.sh` на сервере.
 9. Каждый PR добавляет `changelog/<номер PR>.md` — что нового для посетителей простыми словами (формат — `docs/CHANGELOG.md`). Без файла проверка Tests не пройдёт. Номер PR = версия сайта `v0.<номер>`.
+10. Производительность — по `docs/PERFORMANCE.md`: в кеш только массивы и скаляры, без N+1 и `Schema::hasTable` на витрине; ключевые страницы держат бюджет SQL (`PerformanceBudgetTest`), поднимать его — только с записью в журнале. На боевом: `php artisan banq:perf` и журнал `storage/logs/perf-*.log`. Прежде чем расширять сервер — замерить.

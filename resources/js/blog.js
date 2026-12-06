@@ -119,13 +119,18 @@ export default function registerBlog(Alpine) {
         init() {
             const body = document.getElementById('post-body');
             if (!body) return;
+            // A282: не чаще кадра и только при заметной разнице — раньше каждое событие прокрутки пересчитывало стили
+            let queued = false;
             const update = () => {
+                queued = false;
                 const r = body.getBoundingClientRect();
                 const total = r.height - window.innerHeight * 0.6;
-                this.p = Math.min(1, Math.max(0, -r.top / Math.max(1, total))).toFixed(4);
+                const p = Math.min(1, Math.max(0, -r.top / Math.max(1, total))).toFixed(3);
+                if (p !== this.p) this.p = p;
             };
-            addEventListener('scroll', update, { passive: true });
-            addEventListener('resize', update);
+            const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+            addEventListener('scroll', queue, { passive: true });
+            addEventListener('resize', queue);
             update();
         },
     }));
@@ -136,12 +141,14 @@ export default function registerBlog(Alpine) {
         init() {
             const heads = [...document.querySelectorAll('#post-body h2[id], #post-body h3[id]')];
             if (!heads.length) return;
+            let queued = false; // A282: раз в кадр
             const update = () => {
+                queued = false;
                 let cur = heads[0].id;
                 for (const h of heads) if (h.getBoundingClientRect().top < 140) cur = h.id;
-                this.active = cur;
+                if (cur !== this.active) this.active = cur;
             };
-            addEventListener('scroll', update, { passive: true });
+            addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
             update();
         },
     }));

@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-/** A290–A296 · Ключевая ставка и инфляция: разбор сайтов ЦБ, история, плитка вместо второго курса, виджет, лента, админка. */
+/** A310–A316 · Ключевая ставка и инфляция: разбор сайтов ЦБ, история, плитка вместо второго курса, виджет, лента, админка. */
 class MacroIndicatorsTest extends TestCase
 {
     use RefreshDatabase;

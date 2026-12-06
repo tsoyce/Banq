@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * A291 · Банк России. Две официальные таблицы:
+ * A311 · Банк России. Две официальные таблицы:
  * - https://www.cbr.ru/hd_base/KeyRate/ — ключевая ставка по дням («04.12.2026 | 14,00»), берём даты смены;
  * - https://www.cbr.ru/hd_base/infl/ — по месяцам «10.2026 | ключевая | инфляция г/г | цель».
  */
