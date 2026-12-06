@@ -25,6 +25,7 @@ app/
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
 │  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
+├─ Middleware/CanonicalHost.php .. A317 первый глобальный: хост из BANQ_HOST_ALIASES (bank.tsoy.in, www.tsoy.in) → 301 на APP_URL, только GET/HEAD
 ├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
 │  ├─ Middleware/AuthenticateApiToken A23 Bearer-токен для /api/v1, право read|write|delete (delete — A39)
 │  └─ Controllers/

@@ -17,7 +17,7 @@ APP_USER="${BANQ_APP_USER:-tsoy}"
 APP_HOME="$(getent passwd "$APP_USER" | cut -d: -f6)"
 BACKUP_ROOT="${BANQ_BACKUP_DIR:-/var/backups/banq}"
 BACKUP_KEEP="${BANQ_BACKUP_KEEP:-15}"
-SITE_URL="${BANQ_SITE_URL:-https://bank.tsoy.in}"
+SITE_URL="${BANQ_SITE_URL:-https://tsoy.in}" # A317 · переезд с bank.tsoy.in
 LOG_FILE="${BANQ_DEPLOY_LOG:-/var/log/banq-deploy.log}"
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
