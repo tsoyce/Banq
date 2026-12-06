@@ -2,6 +2,7 @@
 
 namespace App\Services\Exchange;
 
+
 use App\Models\Import;
 use App\Services\Exchange\Formats\CsvFormat;
 use App\Services\Exchange\Formats\Format;
@@ -10,6 +11,7 @@ use App\Services\Exchange\Formats\NdjsonFormat;
 use App\Services\Exchange\Formats\XlsxFormat;
 use App\Services\Exchange\Formats\XmlFormat;
 use App\Services\Exchange\Formats\YamlFormat;
+use App\Support\Tariffs\ChangeLog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -193,6 +195,9 @@ class DataExchange
             DB::transaction(function () use ($entity, $row, $ctx, $key, $n, $label, $delete) {
                 [$action, $changes, $message] = ($delete ? $entity->remove($row, $ctx) : $entity->persist($row, $ctx)) + [null, [], null];
                 $ctx->report->add($key, $n, $action, $label, $changes, $message);
+                if ($action === 'updated' && ! $ctx->options->dryRun) { // A321 · журнал правок тарифов
+                    ChangeLog::record($key, $ctx->recordId ?? $ctx->rowId, $changes, ChangeLog::sourceOf($ctx->options->source, $ctx->options->format), $ctx->options->userId, $ctx->importId);
+                }
             });
         } catch (RowError $e) {
             $ctx->report->add($key, $n, 'error', $label ?? $entity->rowLabel($raw), [], $e->getMessage());
@@ -201,6 +206,7 @@ class DataExchange
             $ctx->report->add($key, $n, 'error', $label ?? $entity->rowLabel($raw), [], 'ошибка записи: '.$e->getMessage());
         } finally {
             $ctx->rowId = null;
+            $ctx->recordId = null;
         }
     }
 

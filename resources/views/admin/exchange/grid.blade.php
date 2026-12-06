@@ -8,7 +8,7 @@
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
             <h1 class="font-display font-bold text-3xl">{{ $entity->label() }} <span class="faint mono text-base font-normal">{{ $entity->key() }}</span></h1>
-            <p class="muted text-sm mt-1 max-w-3xl">Правьте как в Excel: стрелки, Enter, Tab, {{ $mod }}+C / {{ $mod }}+V — диапазоны прямо из Excel и Google Таблиц. Строка заголовков в буфере — колонки сопоставятся сами. Записывается только при сохранении; сначала можно проверить.</p>
+            <p class="muted text-sm mt-1">Все поля записи. Только тарифы, по группам — <a href="{{ route('admin.tariffs.index') }}" class="underline">Тарифы</a>.</p>
         </div>
         <x-hscroll>
             @foreach ($entities as $key => $e)
@@ -108,6 +108,5 @@
         <span class="faint ml-auto"><span x-text="counts.total"></span> в базе · <span class="mono">*</span> — обязательное поле</span>
     </div>
 
-    <div x-show="toastText" x-cloak x-transition.opacity class="sheet-toast" role="status" x-text="toastText"></div>
 </div>
 @endsection

@@ -1,0 +1,159 @@
+/* A322 · Оболочка админки: тёмная панель меню (в обеих темах), режим «только иконки» с выпадающими подменю,
+   верхняя стеклянная панель, тосты. A70 — группы, бейджи, крошки. A320 — тарифы таблицей. */
+
+@layer components {
+    /* ---------- Каркас ---------- */
+    .admin-shell { grid-template-columns: 1fr; }
+    @media (min-width: 64rem) {
+        .admin-shell { grid-template-columns: 272px minmax(0, 1fr); transition: grid-template-columns .25s var(--ease-out); }
+        .admin-shell.is-compact { grid-template-columns: 88px minmax(0, 1fr); }
+        .admin-shell.is-compact .admin-side-text, .admin-shell.is-compact .admin-side-logo { display: none; }
+        .admin-shell.is-compact .admin-panel-top { flex-direction: column; }
+        .admin-shell.is-compact .admin-side-mark { display: grid; }
+        .admin-shell.is-compact .admin-link, .admin-shell.is-compact .admin-side-search { justify-content: center; padding-inline: 0; }
+        .admin-shell.is-compact .admin-panel > nav > .admin-link .admin-side-text { display: none; }
+        .admin-shell.is-compact .admin-group { margin-top: 0; }
+        .admin-shell.is-compact .admin-group-head { justify-content: center; padding: .6rem 0; border-radius: .8rem; cursor: default; }
+        .admin-shell.is-compact .admin-group-icon { display: grid; }
+        .admin-shell.is-compact .admin-group.is-on > .admin-group-head { background: var(--card-2); color: var(--text); }
+        .admin-shell.is-compact .admin-group-head:hover, .admin-shell.is-compact .admin-group-head[aria-expanded='true'] { background: var(--card-2); color: var(--text); }
+        /* подменю группы — выпадает справа от значка */
+        .admin-shell.is-compact .admin-group-items {
+            position: fixed; left: 96px; z-index: 40; width: 248px; padding: .5rem; gap: .15rem;
+            border-radius: 18px; background: var(--side-bg); border: 1px solid var(--line);
+            box-shadow: 0 24px 48px -20px rgb(0 0 0 / .55);
+        }
+        .admin-shell.is-compact .admin-group-items::before { content: ''; position: absolute; inset: 0 auto 0 -16px; width: 16px; }
+        .admin-shell.is-compact .admin-group-items .admin-link { justify-content: flex-start; padding: .5rem .75rem; }
+        .admin-shell.is-compact .admin-fly-title { display: block; }
+        .admin-shell.is-compact .admin-side-user { flex-direction: column; }
+    }
+
+    /* ---------- Тёмная панель меню ---------- */
+    .admin-panel {
+        --side-bg: #0d0d11;
+        --text: #f4f4f5; --muted: #a1a1aa; --faint: #6b6b75; --card-2: rgb(255 255 255 / .07); --line: rgb(255 255 255 / .08);
+        --ink: #fafafa; --ink-text: #0a0a0b;
+        color: var(--text); background: var(--side-bg); border-radius: var(--radius);
+        background-image: radial-gradient(120% 60% at 0% 0%, rgb(154 74 224 / .16), transparent 60%), radial-gradient(90% 50% at 100% 100%, rgb(74 179 198 / .1), transparent 60%);
+        scrollbar-width: none;
+    }
+    .admin-panel::-webkit-scrollbar { display: none; }
+    [data-theme='dark'] .admin-panel { --side-bg: #111115; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+    .admin-panel .logo-pill { background: rgb(255 255 255 / .08); color: var(--text); }
+    .admin-side-mark { display: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: rgb(255 255 255 / .08); }
+    .admin-side-toggle, .admin-side-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .7rem; color: var(--muted); transition: background .18s, color .18s; }
+    .admin-side-toggle:hover, .admin-side-btn:hover { background: var(--card-2); color: var(--text); }
+    .admin-side-search { padding: .6rem .8rem; border-radius: .9rem; background: var(--card-2); color: var(--faint); transition: color .18s, box-shadow .18s; }
+    .admin-side-search:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+    .admin-side-search kbd { padding: .1rem .35rem; border-radius: .4rem; background: rgb(255 255 255 / .08); }
+
+    .admin-link { position: relative; display: flex; align-items: center; gap: .75rem; padding: .5rem .75rem; border-radius: .8rem; color: var(--muted);
+        transition: background .18s, color .18s, transform .18s var(--ease-out); }
+    .admin-link:hover { background: var(--card-2); color: var(--text); }
+    .admin-link:active { transform: scale(.98); }
+    .admin-link.is-on { color: #fff; background: linear-gradient(100deg, rgb(154 74 224 / .38), rgb(74 127 216 / .22)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+    .admin-link.is-on::before { content: ''; position: absolute; left: -.75rem; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--grad); }
+    .admin-link.is-soon { opacity: .5; cursor: default; }
+    .admin-link.is-soon:hover { background: transparent; color: var(--muted); }
+    .admin-group { display: grid; gap: .15rem; margin-top: .35rem; }
+    .admin-group-head { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .4rem .75rem; border-radius: .6rem; text-align: left; color: var(--muted); transition: background .18s, color .18s; }
+    .admin-group-head .label { color: var(--faint); }
+    .admin-group-head:hover .label { color: var(--text); }
+    .admin-group-icon { display: none; position: relative; place-items: center; }
+    .admin-dot { position: absolute; top: -3px; right: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--brand-3); box-shadow: 0 0 0 2px var(--side-bg); }
+    .admin-fly-title { display: none; padding: .35rem .75rem .25rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+    .admin-badge { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .4rem; border-radius: 999px; font-size: .7rem;
+        font-weight: 700; font-variant-numeric: tabular-nums; color: #fff; background: var(--brand-3); }
+    .admin-side-ver { color: var(--faint); }
+    .admin-side-ver:hover { color: var(--text); }
+    .admin-avatar { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; font-weight: 800; color: #fff; background: var(--grad); }
+    .admin-side-role { color: var(--faint); }
+
+    /* ---------- Верхняя панель ---------- */
+    .admin-main { display: flex; flex-direction: column; min-height: 100dvh; }
+    .admin-top {
+        position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+        margin: 0 1rem; padding: .75rem 0;
+        background: color-mix(in oklab, var(--bg) 78%, transparent); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    }
+    @media (min-width: 64rem) { .admin-top { margin: 0 2rem 0 1rem; padding-top: 1rem; } }
+    .admin-top-tools { display: flex; align-items: center; gap: .35rem; flex: none; }
+    .admin-top-btn { display: inline-flex; align-items: center; gap: .45rem; height: 2.5rem; padding: 0 .85rem; border-radius: 999px; font-size: .85rem; font-weight: 600;
+        color: var(--muted); background: var(--card); transition: color .18s, box-shadow .18s; }
+    .admin-top-btn:hover, .admin-top-btn[aria-expanded='true'] { color: var(--text); box-shadow: 0 0 0 1px var(--line), var(--shadow-hover); }
+    .admin-top-btn .flag { width: 1rem; height: 1rem; }
+    .admin-menu { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 40; display: grid; gap: .15rem; min-width: 13rem; padding: .4rem;
+        border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 24px 48px -20px rgb(0 0 0 / .35); }
+    .admin-menu button { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: .7rem; font-size: .875rem; font-weight: 600; text-align: left; color: var(--muted); }
+    .admin-menu button:hover { background: var(--card-2); color: var(--text); }
+    .admin-menu button.is-on { color: var(--text); background: var(--card-2); }
+    .admin-menu .flag { width: 1rem; height: 1rem; }
+    .admin-crumbs { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .8rem; font-weight: 600; color: var(--faint); min-width: 0; }
+    .admin-crumbs a { color: var(--muted); }
+    .admin-crumbs a:hover { color: var(--text); text-decoration: underline; }
+    .admin-crumbs [aria-current] { color: var(--text); }
+
+    .admin-content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.5rem; padding: .5rem 1rem 2rem; min-width: 0; }
+    @media (min-width: 64rem) { .admin-content { padding: .75rem 2rem 2.5rem 1rem; } }
+    @media (min-width: 64rem) { .admin-content.is-wide { padding-right: 1.25rem; } }
+
+    /* стекло: полупрозрачная карточка с размытием */
+    .admin-glass { border-radius: 20px; background: color-mix(in oklab, var(--card) 72%, transparent); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text) 6%, transparent), var(--shadow); }
+
+    /* ---------- Тосты ---------- */
+    .toaster { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; display: grid; gap: .5rem; justify-items: end; pointer-events: none; }
+    .toast {
+        position: relative; overflow: hidden; display: flex; align-items: center; gap: .6rem; max-width: min(480px, calc(100vw - 2rem));
+        padding: .75rem .75rem .75rem 1rem; border-radius: 16px; font-size: .875rem; line-height: 1.35; pointer-events: auto;
+        color: var(--ink-text); background: var(--ink); box-shadow: 0 20px 44px -18px rgb(0 0 0 / .5);
+        animation: toast-in .35s var(--ease-out);
+    }
+    .toast-x { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; opacity: .55; }
+    .toast-x:hover { opacity: 1; background: color-mix(in oklab, var(--ink-text) 12%, transparent); }
+    .toast-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--grad); transform-origin: left; animation: toast-bar 5.2s linear forwards; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+    @keyframes toast-bar { to { transform: scaleX(0); } }
+
+    /* ---------- A320 · Тарифы ---------- */
+    .tariffs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .tariffs-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .tariffs-head .seg { overflow-x: auto; scrollbar-width: none; }
+    .tariffs-head .seg > a { display: inline-flex; align-items: center; gap: .45rem; flex: none; }
+    .tariffs-save { display: flex; gap: .5rem; margin-left: auto; }
+    .seg-count { font: 500 11px/1 var(--font-mono); color: var(--faint); }
+    .tariffs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .5rem; }
+    .tariffs-sep { width: 1px; height: 1.5rem; background: var(--line); margin: 0 .25rem; }
+    .tariffs-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+    @media (min-width: 80rem) { .tariffs-body.has-aside { grid-template-columns: minmax(0, 1fr) 320px; } }
+    .tariffs-aside { padding: 1.1rem; align-self: start; max-height: calc(100dvh - 250px); overflow-y: auto; }
+    .hist-rate { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .35rem .6rem; border-radius: .6rem; }
+    .hist-rate.is-current { background: var(--card-2); font-weight: 700; }
+    .hist-item { padding: .55rem .7rem; border-radius: .8rem; border: 1px solid var(--line); }
+    .hist-item.is-field { border-color: color-mix(in oklab, var(--brand-1) 50%, transparent); background: color-mix(in oklab, var(--brand-1) 6%, transparent); }
+    .sheet-skeleton { position: absolute; inset: 0; display: grid; align-content: start; gap: 14px; padding: 80px 24px 24px; border-radius: 1.25rem; background: var(--card); border: 1px solid var(--line); }
+    .sheet-skeleton span { display: block; height: 14px; width: var(--w); border-radius: 7px; }
+}
+
+/* A320 · Таблица тарифов: строка групп, подписи вместо ключей, закреплённые колонки, отметка недавней правки */
+.sheet--tariffs .sheet-scroll { height: calc(100dvh - 268px); }
+.sheet-groups th { height: 26px !important; padding: 0 10px !important; font: 700 10.5px/1 var(--font-sans) !important; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); background: var(--card) !important; }
+.sheet-groups th.has-label { color: var(--muted); box-shadow: inset 0 2px 0 color-mix(in oklab, var(--brand-1) 55%, transparent); }
+.sheet-groups + tr th { top: 26px !important; }
+.sheet-table thead th.is-labeled { vertical-align: middle; }
+.sheet-table thead th.is-num { text-align: right; }
+.sheet-label { display: block; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: normal; padding-right: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sheet-label b { color: var(--bad); }
+.sheet-label i { font-style: normal; font-weight: 500; color: var(--faint); }
+.sheet-table th.is-num .sheet-label { padding: 0 0 0 12px; }
+.sheet-table th.is-num .sheet-sort { right: auto; left: 4px; }
+.sheet-table .is-pin { position: sticky; z-index: 1; background: var(--card); }
+.sheet-table thead .is-pin { z-index: 3; background: var(--card-2); }
+.sheet-table .sheet-groups .is-pin { background: var(--card) !important; }
+.sheet-table .is-pin-last { box-shadow: 6px 0 10px -8px rgb(0 0 0 / .25); }
+.sheet--tariffs .sheet-cell.t-int, .sheet--tariffs .sheet-cell.t-decimal { font-family: var(--font-sans); font-size: 13px; font-variant-numeric: tabular-nums; }
+.sheet--tariffs .sheet-cell.t-enum, .sheet--tariffs .sheet-cell.t-ref { font-family: var(--font-sans); font-size: 13px; }
+.sheet-cell.is-pin.is-sel { background: color-mix(in oklab, var(--brand-1) 11%, var(--card)); }
+.sheet-cell.has-mark { background-image: radial-gradient(circle at calc(100% - 5px) 5px, var(--brand-1) 2.5px, transparent 3px); }
+.sheet-legend i.is-mark { background: radial-gradient(circle, var(--brand-1) 3px, transparent 3.5px); }

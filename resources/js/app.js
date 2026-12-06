@@ -491,14 +491,26 @@ Alpine.data('sitePalette', (endpoint, page, icons = {}) => {
 Alpine.data('adminNav', (current = null) => {
     const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватное окно */ } };
+    const mq = window.matchMedia('(min-width: 1024px)');
     return {
         mobile: false,
         compact: read('banq.admin.compact', false),
         closed: read('banq.admin.closed', []),
         current,
+        wide: mq.matches,
+        flyKey: null, // A322 · группа, чьё подменю выпало в режиме «только иконки»
+        flyTop: 0,
+        init() { mq.addEventListener('change', (e) => { this.wide = e.matches; }); },
+        /** Режим «только иконки» — только на широком экране; на телефоне меню всегда полное. */
+        get mini() { return this.compact && this.wide; },
+        fly(g, el = null) {
+            if (!this.mini) return;
+            this.flyKey = g;
+            if (g && el) this.flyTop = Math.max(12, Math.min(el.getBoundingClientRect().top - 8, window.innerHeight - 80 - el.querySelectorAll('.admin-link').length * 40));
+        },
         isOpen(g) { return g === this.current || !this.closed.includes(g); },
         toggle(g) {
-            if (this.compact) return;
+            if (this.mini) return;
             if (g === this.current) { this.current = null; if (!this.closed.includes(g)) this.closed.push(g); }
             else this.closed = this.isOpen(g) ? [...this.closed, g] : this.closed.filter((x) => x !== g);
             write('banq.admin.closed', this.closed);
@@ -506,6 +518,17 @@ Alpine.data('adminNav', (current = null) => {
         toggleCompact() { this.compact = !this.compact; write('banq.admin.compact', this.compact); },
     };
 });
+
+// A322 · Уведомления админки: window.dispatchEvent(new CustomEvent('toast', { detail: { text } }))
+Alpine.data('toaster', () => ({
+    items: [],
+    push(d) {
+        const id = Date.now() + Math.random();
+        this.items = [...this.items.slice(-3), { id, text: typeof d === 'string' ? d : d?.text ?? '' }];
+        setTimeout(() => this.drop(id), 5200);
+    },
+    drop(id) { this.items = this.items.filter((t) => t.id !== id); },
+}));
 
 // A24 · Админка: выбор строк для массовых действий (+ «все по фильтру»)
 Alpine.data('bulkSelect', (total = 0) => ({

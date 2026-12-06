@@ -112,6 +112,7 @@ class DepositRateEntity extends Entity
             $own = DepositRate::query()->find($ctx->rowId) ?? throw new RowError("ставка #{$ctx->rowId} не найдена — её уже удалили?");
             if ($own->valid_to !== null) {
                 $own->fill(array_diff_key($a, ['source' => 1]));
+                $ctx->recordId = $own->id; // A321
                 $changes = self::diff($own);
                 $own->save();
 
@@ -158,7 +159,7 @@ class DepositRateEntity extends Entity
             }
             $current->update(['valid_to' => $a['valid_from']]);
         }
-        DepositRate::create($a + ['import_id' => $ctx->importId]);
+        $ctx->recordId = DepositRate::create($a + ['import_id' => $ctx->importId])->id; // A321 · правка ставки — на новой записи
 
         return [$current ? 'updated' : 'created', $changes, null];
     }

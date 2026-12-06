@@ -219,6 +219,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
         Route::post('/{entity}', 'save')->middleware('throttle:60,1')->name('.save');
     });
 
+    // A320 · Тарифы таблицей: карты, пакеты, ставки вкладов, кредиты; A321 — история записи
+    Route::prefix('tariffs')->name('tariffs.')->controller(Admin\TariffController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{kind}', 'show')->name('show');
+        Route::get('/{kind}/rows', 'rows')->name('rows');
+        Route::get('/{kind}/history/{id}', 'history')->whereNumber('id')->name('history');
+    });
+
     // A63 · Виджеты: меню шапки и боковое, блоки главной — порядок, состав, настройки
     Route::get('/widgets', [Admin\WidgetController::class, 'index'])->name('widgets.index');
     Route::put('/widgets/{area}', [Admin\WidgetController::class, 'save'])->name('widgets.save');

@@ -10,6 +10,7 @@ use App\Services\Exchange\DataExchange;
 use App\Services\Exchange\EntityRegistry;
 use App\Services\Exchange\ImportOptions;
 use App\Support\AdminScope;
+use App\Support\Tariffs\ChangeLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -138,8 +139,13 @@ class ResourceController extends Controller
         $r->fill($model, $data);
         $r->saving($model, $data, $request);
         $this->guardCountry($r, $model); // A46
+        $changes = $r->exchangeEntity() ? collect($model->getDirty())->mapWithKeys(fn ($v, $f) => [$f => [$model->getOriginal($f), $v]])
+            ->reject(fn ($c) => $c[0] == $c[1])->all() : []; // A321 · журнал правок тарифов
         $model->save();
         $r->saved($model, $data, $request); // A32
+        if ($changes) {
+            ChangeLog::record($r->exchangeEntity(), $model->getKey(), $changes, 'form', $request->user()->id);
+        }
 
         return $this->afterSave($request, $r, $model, 'сохранён');
     }

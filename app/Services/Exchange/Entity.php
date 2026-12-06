@@ -156,6 +156,7 @@ abstract class Entity
         }
 
         $existing->fill($attrs);
+        $ctx->recordId = $existing->getKey(); // A321
         $changes = self::diff($existing);
         if ($changes) {
             $existing->save();
