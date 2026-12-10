@@ -1,4 +1,4 @@
-{{-- A70 · группа раздела — в хлебных крошках макета. A24 · Список ресурса: сводка, поиск, фильтры, сортировка по колонкам, выбор строк и массовые действия, экспорт. --}}
+{{-- A333 · новая вёрстка под оболочку A332: полоса сводки, стеклянные фильтры, плавающие массовые действия, строка открывает запись. A70 · группа раздела — в хлебных крошках макета. A24 · Список ресурса: сводка, поиск, фильтры, сортировка по колонкам, выбор строк и массовые действия, экспорт. --}}
 @extends('layouts.admin', ['title' => $resource->label()])
 
 @php
@@ -55,26 +55,31 @@
     </section>
 @endif
 
-@if ($summary = $resource->summary())
-    <div class="grid grid-cols-2 {{ ['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4'][min(4, count($summary))] }} gap-3">
+@if ($summary = $resource->summary()){{-- A333 · сводка одной полосой вместо ряда больших плиток --}}
+    <div class="stat-strip">
         @foreach ($summary as $label => $value)
-            <div class="card p-4"><p class="label">{{ $label }}</p><p class="font-display font-bold text-2xl tabular mt-1">{{ number_format($value, 0, ',', ' ') }}</p></div>
+            <div><span>{{ $label }}</span><b class="tabular">{{ number_format($value, 0, ',', ' ') }}</b></div>
         @endforeach
     </div>
 @endif
 
-{{-- Поиск и фильтры: обычная GET-форма, состояние в URL --}}
-{{-- A36 · на телефоне фильтры — ровной сеткой 2 колонки, а не лесенкой --}}
-<form method="GET" class="card p-3 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" x-data @change="$el.requestSubmit()">
-    <label class="relative col-span-2 sm:flex-1 sm:min-w-56">
+{{-- Поиск и фильтры: GET-форма, состояние в URL. A333 · одна стеклянная полоса: выбор сразу применяет фильтр, «Найти» не нужна;
+     заданный фильтр подсвечен; «по N» — внизу, у страниц (form="list-filters"). --}}
+<form method="GET" id="list-filters" class="admin-glass list-bar" x-data="{ open: false }" :class="open && 'is-open'" @change="$el.requestSubmit()">
+    <label class="list-search">
         <span class="sr-only">Поиск</span>
-        @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 faint'])
-        <input name="q" value="{{ request('q') }}" class="input !pl-10 !py-2.5" placeholder="Поиск…" @change.stop>
+        @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4'])
+        <input name="q" value="{{ request('q') }}" placeholder="Поиск" @change.stop type="search">
     </label>
+    @php($withOptions = collect($filters)->filter(fn ($f) => isset($f['options'])))
+    @if ($withOptions->isNotEmpty()){{-- на телефоне фильтры прячутся за кнопкой --}}
+        @php($on = $withOptions->keys()->filter(fn ($n) => request()->filled($n))->count())
+        <button type="button" class="list-ftoggle {{ $on ? 'is-on' : '' }}" @click="open = !open" :aria-expanded="open">@include('partials.icon', ['i' => 'filter', 'c' => 'w-4 h-4']) Фильтры @if ($on)<span class="tabular">{{ $on }}</span>@endif</button>
+    @endif
     @foreach ($filters as $name => $f)
         @if (isset($f['options']))
-            <select name="{{ $name }}" class="input sm:!w-auto !py-2.5 text-sm min-w-0" aria-label="{{ $f['label'] }}">
-                <option value="">{{ $f['label'] }}: все</option>
+            <select name="{{ $name }}" class="pill-select {{ request()->filled($name) ? 'is-on' : '' }}" aria-label="{{ $f['label'] }}">
+                <option value="">{{ $f['label'] }}</option>
                 @foreach ($resource->options($f['options']) as $v => $l)<option value="{{ $v }}" @selected((string) request($name) === (string) $v)>{{ $l }}</option>@endforeach
             </select>
         @elseif (request()->filled($name))
@@ -82,66 +87,43 @@
             <span class="chip">{{ $f['label'] }}: {{ request($name) }}</span>
         @endif
     @endforeach
-    <select name="per" class="input sm:!w-auto !py-2.5 text-sm min-w-0" aria-label="На странице">
-        @foreach ([25, 50, 100, 200] as $n)<option value="{{ $n }}" @selected($perPage === $n)>по {{ $n }}</option>@endforeach
-    </select>
     @if (request('sort'))<input type="hidden" name="sort" value="{{ request('sort') }}"><input type="hidden" name="dir" value="{{ request('dir') }}">@endif
-    <button class="btn btn-primary !py-2.5 text-sm">Найти</button>
-    @if ($activeFilters)<a href="{{ route('admin.resource.index', $resource->key()) }}" class="btn btn-ghost !py-2.5 text-sm">Сбросить · {{ $activeFilters }}</a>@endif
+    <button class="sr-only" tabindex="-1">Найти</button>
+    @if ($activeFilters)<a href="{{ route('admin.resource.index', $resource->key()) }}" class="list-reset">@include('partials.icon', ['i' => 'x', 'c' => 'w-3.5 h-3.5']) Сбросить {{ $activeFilters }}</a>@endif
 </form>
 
-<form method="POST" action="{{ route('admin.resource.bulk', $resource->key()) }}" class="card overflow-hidden" x-data="bulkSelect({{ $items->total() }})" @submit="confirmRun($event)">
+<form method="POST" action="{{ route('admin.resource.bulk', $resource->key()) }}" class="list-card" x-data="bulkSelect({{ $items->total() }})" @submit="confirmRun($event)">
     @csrf
     @foreach (request()->only(['q', ...array_keys($filters)]) as $k => $v)<input type="hidden" name="filters[{{ $k }}]" value="{{ $v }}">@endforeach
     <template x-for="id in ids" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
     <input type="hidden" name="all" :value="all ? 1 : 0">
 
-    {{-- Панель массовых действий --}}
-    @if ($actions || $resource->exchangeEntity())
-        <div class="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-[var(--line)]" :class="count ? 'bg-[var(--card-2)]' : ''">
-            <p class="text-sm font-semibold mr-auto" x-show="!count">Отметь строки, чтобы изменить их разом</p>
-            <p class="text-sm font-semibold mr-auto" x-show="count" x-cloak>
-                Выбрано: <span class="tabular" x-text="count"></span>
-                <button type="button" class="underline ml-2 font-normal muted" x-show="!all && ids.length && ids.length < total" @click="all = true">выбрать все {{ $items->total() }} по фильтру</button>
-                <button type="button" class="underline ml-2 font-normal muted" @click="clear()">снять</button>
-            </p>
-            <select name="action" class="input !w-auto !py-2 text-sm" :disabled="!count" aria-label="Действие">
-                @foreach ($actions as $k => $a)<option value="{{ $k }}" @if (! empty($a['confirm'])) data-confirm="{{ $a['confirm'] }}" @endif>{{ $a['label'] }}</option>@endforeach
-                @if ($resource->exchangeEntity())
-                    <option value="export">Экспорт выбранного</option>
-                @endif
-            </select>
-            @if ($resource->exchangeEntity())
-                <select name="format" class="input !w-auto !py-2 text-sm" :disabled="!count" aria-label="Формат экспорта">@foreach (\App\Services\Exchange\DataExchange::FORMAT_LABELS as $fk => $fl)<option value="{{ $fk }}">{{ $fl }}</option>@endforeach</select>
-            @endif
-            <button class="btn btn-primary !py-2 text-sm" :disabled="!count">Применить</button>
-        </div>
-    @endif
-
     <div class="overflow-x-auto">
-        <table class="table">
+        <table class="table list-table">
             <thead>
             <tr>
-                <th class="w-10"><input type="checkbox" class="accent-[var(--text)] w-4 h-4" @change="toggleAll($event)" :checked="ids.length && ids.length === {{ $items->count() }}" aria-label="Выбрать все на странице"></th>
+                <th class="w-10"><input type="checkbox" class="list-check" @change="toggleAll($event)" :checked="ids.length && ids.length === {{ $items->count() }}" aria-label="Выбрать все на странице"></th>
                 @foreach ($resource->columns() as $col)
                     <th>
                         @if (! empty($col['sort']))
                             @php($isSorted = $sortCol === $col['sort'])
-                            <a href="{{ request()->fullUrlWithQuery(['sort' => $col['sort'], 'dir' => $isSorted && $sortDir === 'asc' ? 'desc' : 'asc', 'page' => null]) }}" class="inline-flex items-center gap-1 hover:text-[var(--text)] {{ $isSorted ? 'text-[var(--text)]' : '' }}">
-                                {{ $col['label'] }} <span class="text-[10px]">{{ $isSorted ? ($sortDir === 'asc' ? '▲' : '▼') : '' }}</span>
+                            <a href="{{ request()->fullUrlWithQuery(['sort' => $col['sort'], 'dir' => $isSorted && $sortDir === 'asc' ? 'desc' : 'asc', 'page' => null]) }}" class="list-sort {{ $isSorted ? 'is-on' : '' }}">
+                                {{ $col['label'] }} <span aria-hidden="true">{{ $isSorted ? ($sortDir === 'asc' ? '↑' : '↓') : '↕' }}</span>
                             </a>
                         @else
                             {{ $col['label'] }}
                         @endif
                     </th>
                 @endforeach
-                <th></th>
+                <th><span class="sr-only">Действия</span></th>
             </tr>
             </thead>
             <tbody>
             @forelse ($items as $m)
-                <tr :class="ids.includes('{{ $m->getKey() }}') || all ? 'bg-[var(--card-2)]' : ''">
-                    <td><input type="checkbox" data-row value="{{ $m->getKey() }}" x-model="ids" class="accent-[var(--text)] w-4 h-4" aria-label="Выбрать"></td>
+                @php($editUrl = $resource->canEdit($m) ? route('admin.resource.edit', [$resource->key(), $m->getKey()]) : null)
+                {{-- A333 · строка целиком открывает запись; флажок, ссылки и кнопки — сами по себе --}}
+                <tr :class="ids.includes('{{ $m->getKey() }}') || all ? 'is-sel' : ''" @if ($editUrl) data-href="{{ $editUrl }}" @click="open($event)" @endif>
+                    <td><input type="checkbox" data-row value="{{ $m->getKey() }}" x-model="ids" class="list-check" aria-label="Выбрать"></td>
                     @foreach ($resource->columns() as $col)
                         <td class="{{ $col['class'] ?? '' }}">
                             @if (isset($col['render']))
@@ -151,9 +133,9 @@
                             @endif
                         </td>
                     @endforeach
-                    <td class="text-right whitespace-nowrap">
-                        @if ($url = $resource->publicUrl($m))<a href="{{ $url }}" target="_blank" class="btn btn-ghost !p-2" title="На сайте" aria-label="На сайте">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>@endif
-                        @if ($resource->canEdit($m))<a href="{{ route('admin.resource.edit', [$resource->key(), $m->getKey()]) }}" class="btn btn-ghost !py-1.5 text-sm">Изменить</a>@endif
+                    <td class="list-acts">
+                        @if ($url = $resource->publicUrl($m))<a href="{{ $url }}" target="_blank" class="list-act" title="На сайте" aria-label="На сайте">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>@endif
+                        @if ($editUrl)<a href="{{ $editUrl }}" class="list-act" title="Изменить" aria-label="Изменить">@include('partials.icon', ['i' => 'pen', 'c' => 'w-4 h-4'])</a>@endif
                     </td>
                 </tr>
             @empty
@@ -165,6 +147,34 @@
             </tbody>
         </table>
     </div>
+
+    {{-- A333 · массовые действия — плавающая полоса, только когда что-то отмечено --}}
+    @if ($actions || $resource->exchangeEntity())
+        <div class="bulk-bar" x-show="count" x-cloak x-transition.opacity.duration.200ms>
+            <p class="text-sm font-semibold">
+                Выбрано <span class="tabular" x-text="count"></span>
+                <button type="button" class="bulk-link" x-show="!all && ids.length && ids.length < total" @click="all = true">все {{ $items->total() }}</button>
+            </p>
+            <select name="action" class="pill-select" aria-label="Действие">
+                @foreach ($actions as $k => $a)<option value="{{ $k }}" @if (! empty($a['confirm'])) data-confirm="{{ $a['confirm'] }}" @endif>{{ $a['label'] }}</option>@endforeach
+                @if ($resource->exchangeEntity())<option value="export">Экспорт</option>@endif
+            </select>
+            @if ($resource->exchangeEntity())
+                <select name="format" class="pill-select" aria-label="Формат экспорта">@foreach (\App\Services\Exchange\DataExchange::FORMAT_LABELS as $fk => $fl)<option value="{{ $fk }}">{{ $fl }}</option>@endforeach</select>
+            @endif
+            <button class="btn btn-primary !py-2 text-sm">Применить</button>
+            <button type="button" class="bulk-x" @click="clear()" title="Снять выбор" aria-label="Снять выбор">@include('partials.icon', ['i' => 'x', 'c' => 'w-4 h-4'])</button>
+        </div>
+    @endif
 </form>
-{{ $items->links() }}
+
+<footer class="list-foot">
+    <p class="faint text-sm tabular">@if ($items->total()){{ $items->firstItem() }}–{{ $items->lastItem() }} из {{ $items->total() }}@endif</p>
+    <div class="flex items-center gap-3 flex-wrap">
+        {{ $items->onEachSide(1)->links() }}
+        <select name="per" form="list-filters" class="pill-select" aria-label="На странице" onchange="this.form.requestSubmit()">
+            @foreach ([25, 50, 100, 200] as $n)<option value="{{ $n }}" @selected($perPage === $n)>по {{ $n }}</option>@endforeach
+        </select>
+    </div>
+</footer>
 @endsection
