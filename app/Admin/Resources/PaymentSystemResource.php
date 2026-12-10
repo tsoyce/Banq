@@ -25,7 +25,7 @@ class PaymentSystemResource extends Resource
 
     public function singular(): string
     {
-        return 'платёжная система';
+        return 'платёжную систему';
     }
 
     public function model(): string

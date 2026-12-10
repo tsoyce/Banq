@@ -33,7 +33,7 @@ class CardResource extends Resource
 
     public function singular(): string
     {
-        return 'карта';
+        return 'карту';
     }
 
     public function model(): string

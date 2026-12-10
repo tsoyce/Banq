@@ -531,6 +531,31 @@ Alpine.data('toaster', () => ({
 }));
 
 // A24 · Админка: выбор строк для массовых действий (+ «все по фильтру»)
+// A334 · Карточка записи: отметка несохранённых правок, предупреждение при уходе, ⌘S/Ctrl+S, полоса разделов следит за прокруткой.
+Alpine.data('recordForm', () => ({
+    dirty: false, busy: false, leaving: false, cur: 0,
+    init() {
+        window.addEventListener('beforeunload', (e) => { if (this.dirty && !this.busy && !this.leaving) e.preventDefault(); });
+        window.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!this.busy) this.$el.requestSubmit(); }
+        });
+        const secs = [...this.$el.querySelectorAll('[data-sec]')];
+        if (secs.length < 3 || !('IntersectionObserver' in window)) return;
+        const seen = new Map();
+        const io = new IntersectionObserver((list) => {
+            list.forEach((en) => seen.set(+en.target.dataset.sec, en.isIntersecting));
+            const first = secs.find((s) => seen.get(+s.dataset.sec));
+            if (first) this.cur = +first.dataset.sec;
+        }, { rootMargin: '-140px 0px -45% 0px' });
+        secs.forEach((s) => io.observe(s));
+    },
+    touch(e) { if (e.target.name && e.target.name !== '_token') this.dirty = true; },
+    go(i) {
+        this.cur = i;
+        document.getElementById('sec-' + i)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    },
+}));
+
 Alpine.data('bulkSelect', (total = 0) => ({
     ids: [], all: false, total,
     get count() { return this.all ? this.total : this.ids.length; },
@@ -540,6 +565,12 @@ Alpine.data('bulkSelect', (total = 0) => ({
         if (!e.target.checked) this.all = false;
     },
     clear() { this.ids = []; this.all = false; },
+    // A333 · щелчок по строке открывает запись; по флажку, ссылке, кнопке — нет. Выделенный текст — тоже нет.
+    open(e) {
+        if (e.target.closest('a, button, input, label, select, textarea') || String(getSelection())) return;
+        const url = e.currentTarget.dataset.href;
+        if (e.metaKey || e.ctrlKey) window.open(url, '_blank'); else location.href = url;
+    },
     confirmRun(e) {
         const opt = e.target.querySelector('select[name=action]')?.selectedOptions[0];
         if (opt?.dataset.confirm && !window.confirm(opt.dataset.confirm)) e.preventDefault();
