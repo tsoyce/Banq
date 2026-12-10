@@ -117,6 +117,16 @@ class HarvestTest extends TestCase
         $this->assertSame('pending', $r['status'], (string) $r['error']);
         $this->assertContains('https://www.bcc.kz/personal/cards/kartakarta/', $r['harvest']->source_urls);
         $this->assertSame(0, Card::count());
+
+        // A342 · декабрьские пакеты: вклады и карты в очередь, банк Jusan переименован только после «Применить»
+        $dec = HarvestSource::where('url', 'kz/deposits-2026-12.json')->firstOrFail();
+        $r = $m->run($dec);
+        $this->assertSame('pending', $r['status'], (string) $r['error']);
+        $this->assertSame(13, $r['harvest']->report['stats']['deposit_products']['created'] ?? null);
+        $this->assertSame(0, \App\Models\DepositProduct::count());
+        $m->apply($r['harvest'], null);
+        $this->assertSame('Alatau City Bank', \App\Models\Bank::where('code', 'JUSAN')->value('name'));
+        $this->assertSame('pending', $m->run(HarvestSource::where('url', 'kz/cards-2026-12.json')->firstOrFail())['status']);
     }
 
     public function test_upload_package_and_access(): void

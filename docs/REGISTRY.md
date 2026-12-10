@@ -78,6 +78,7 @@ app/
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
 ├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached() (A275: в кеше post_sections.v2 — массивы атрибутов, модели — раз за запрос в контейнере post_sections.memo), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
+├─ database/data/kz/*.json ........... пакеты обмена с первоисточниками: cards-2026-11 (A105), deposits-2026-12 и cards-2026-12 (A340–A342), источники-файлы ставят миграции
 ├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
 ├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы), YoutubeThumbs (превью видео в public/uploads/yt, A285)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52

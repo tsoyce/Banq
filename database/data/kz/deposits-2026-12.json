@@ -1,0 +1,693 @@
+{
+ "_note": "A340 · Вклады банков Казахстана с официальных страниц и таблиц ставок. Собрано 10.12.2026. Берутся только ставки, у которых на странице есть срок; где банк даёт лишь диапазон «от–до», ставка не заведена. У Freedom «Копилка» — ставки с ежемесячной выплатой. BCC «Моя цель», «Рахмет», «Чемпион»: на сайте только максимум по сроку — заведён он. Сверьте перед «Применить».",
+ "_checked": "2026-12-10",
+ "_sources": [
+  "https://halykbank.kz/s3/media/Deposits/2026/11/ENG_Stavki_5112026.pdf",
+  "https://halykbank.kz/en/deposit/srochnye-vklady",
+  "https://guide.kaspi.kz/client/ru/deposit/conditions/q574",
+  "https://www.bcc.kz/personal/deposits/",
+  "https://bankffin.kz/en/deposits/physical",
+  "https://alataucitybank.kz/ru/deposits"
+ ],
+ "banks": [
+  {
+   "country": "KZ",
+   "code": "JUSAN",
+   "name": "Alatau City Bank",
+   "short_name": "Alatau City Bank",
+   "aliases": [
+    "Jusan",
+    "Jusan Bank",
+    "Жусан",
+    "Alatau",
+    "Алатау Сити Банк"
+   ],
+   "website": "https://alataucitybank.kz",
+   "description": "Бывший Jusan Bank."
+  }
+ ],
+ "deposit_products": [
+  {
+   "country": "KZ",
+   "bank": "HSBK",
+   "slug": "halyk-universalnyj",
+   "name": "Универсальный",
+   "type": "demand",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR"
+   ],
+   "min_amount": 1000,
+   "term_min": 6,
+   "term_max": 12,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "online_opening": true,
+   "conditions": {
+    "Продление": "автоматически до 3 раз"
+   },
+   "source_url": "https://halykbank.kz/en/deposit/srochnye-vklady",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 14.32,
+     "effective_rate": 15.3,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.06,
+     "effective_rate": 15.0,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 0.98,
+     "effective_rate": 0.98,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "EUR",
+     "term_months": 12,
+     "rate": 0.98,
+     "effective_rate": 0.98,
+     "valid_from": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HSBK",
+   "slug": "halyk-qorjin",
+   "name": "QORJIN",
+   "type": "term",
+   "currencies": [
+    "KZT",
+    "USD"
+   ],
+   "min_amount": 50000,
+   "term_min": 3,
+   "term_max": 12,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "online_opening": true,
+   "conditions": {
+    "Мин. сумма в долларах": "50 $"
+   },
+   "source_url": "https://halykbank.kz/en/deposit/srochnye-vklady",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.45,
+     "effective_rate": 17.75,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 15.37,
+     "effective_rate": 16.5,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.5,
+     "effective_rate": 15.5,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "USD",
+     "term_months": 6,
+     "rate": 0.7,
+     "effective_rate": 0.7,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 0.98,
+     "effective_rate": 0.98,
+     "valid_from": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HSBK",
+   "slug": "halyk-maksimalnyj",
+   "name": "Максимальный",
+   "type": "savings",
+   "currencies": [
+    "KZT",
+    "USD"
+   ],
+   "min_amount": 15000,
+   "term_min": 6,
+   "term_max": 24,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "online_opening": true,
+   "early_note": "расторжение — с уведомлением за 30 дней",
+   "conditions": {
+    "Продление": "нет",
+    "Мин. сумма в долларах": "50 $"
+   },
+   "source_url": "https://halykbank.kz/en/deposit/srochnye-vklady",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 15.8,
+     "effective_rate": 17.0,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.93,
+     "effective_rate": 16.0,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 12.15,
+     "effective_rate": 12.85,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "USD",
+     "term_months": 6,
+     "rate": 0.7,
+     "effective_rate": 0.7,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 0.98,
+     "effective_rate": 0.98,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "USD",
+     "term_months": 24,
+     "rate": 2.37,
+     "effective_rate": 2.4,
+     "valid_from": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HSBK",
+   "slug": "halyk-aqyl",
+   "name": "AQYL",
+   "type": "term",
+   "kind": "education",
+   "state_support": "премия государства",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 36,
+   "term_max": 60,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "source_url": "https://halykbank.kz/en/deposit/obrazovatelnyj",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 14.3,
+     "effective_rate": 15.5,
+     "valid_from": "2026-11-05"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 60,
+     "rate": 13.9,
+     "effective_rate": 15.04,
+     "valid_from": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "KASPI",
+   "slug": "kaspi-depozit",
+   "name": "Kaspi Депозит",
+   "type": "demand",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 1000,
+   "term_min": 12,
+   "term_max": 12,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "early_withdrawal": "keep_rate",
+   "online_opening": true,
+   "conditions": {
+    "Продление": "автоматически"
+   },
+   "source_url": "https://guide.kaspi.kz/client/ru/deposit/conditions/q574",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.1,
+     "effective_rate": 15.0,
+     "valid_from": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "KASPI",
+   "slug": "kaspi-nakopitelnyj",
+   "name": "Накопительный Kaspi Депозит",
+   "type": "savings",
+   "currencies": [
+    "KZT",
+    "USD"
+   ],
+   "min_amount": 100000,
+   "term_min": 3,
+   "term_max": 3,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "early_withdrawal": "no_interest",
+   "early_note": "снять можно в любой день, но вознаграждение после последнего продления сгорает; без потерь — в день продления",
+   "online_opening": true,
+   "conditions": {
+    "Продление": "автоматически",
+    "Мин. сумма в долларах": "10 $"
+   },
+   "source_url": "https://guide.kaspi.kz/client/ru/deposit/conditions/q574",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.67,
+     "effective_rate": 18.0,
+     "valid_from": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BCC",
+   "slug": "bcc-moya-cel",
+   "name": "Моя цель",
+   "type": "term",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 1,
+   "term_min": 3,
+   "term_max": 12,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "в первый месяц — без вознаграждения, позже удерживают 50% начисленного",
+   "online_opening": true,
+   "source_url": "https://www.bcc.kz/personal/deposits/my-target/",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.7,
+     "effective_rate": 18.04,
+     "valid_from": "2026-10-16"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 15.0,
+     "effective_rate": 16.08,
+     "valid_from": "2026-10-16"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BCC",
+   "slug": "bcc-rakhmet",
+   "name": "Рахмет",
+   "type": "savings",
+   "currencies": [
+    "KZT",
+    "USD"
+   ],
+   "min_amount": 500000,
+   "term_min": 3,
+   "term_max": 13,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "досрочно — по ставке «До востребования»",
+   "conditions": {
+    "Мин. сумма в долларах": "1 000 $"
+   },
+   "source_url": "https://www.bcc.kz/personal/deposits/rakhmet/",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.7,
+     "effective_rate": 18.04,
+     "valid_from": "2026-11-05"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BCC",
+   "slug": "bcc-champion",
+   "name": "Чемпион",
+   "type": "demand",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR",
+    "RUB"
+   ],
+   "min_amount": 1000,
+   "term_min": 6,
+   "term_max": 24,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "online_opening": true,
+   "conditions": {
+    "Неснижаемый остаток": "1 000 ₸ / 10 $ / 10 € / 1 000 ₽",
+    "Ставка выше": "при открытии в приложении"
+   },
+   "source_url": "https://www.bcc.kz/personal/deposits/champion/",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 14.2,
+     "effective_rate": 15.16,
+     "valid_from": "2026-08-21"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 13,
+     "rate": 14.2,
+     "effective_rate": 15.16,
+     "valid_from": "2026-08-21"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "FFIN",
+   "slug": "freedom-kopilka",
+   "name": "Копилка",
+   "type": "demand",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR",
+    "RUB"
+   ],
+   "min_amount": 500,
+   "term_min": 6,
+   "term_max": 36,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "penalty",
+   "penalty_days": 15,
+   "penalty_fee": 2,
+   "early_note": "без комиссии, если деньги лежали 15 дней; раньше — до 2%",
+   "online_opening": true,
+   "source_url": "https://bankffin.kz/en/deposits/physical/moneybox",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 13.8,
+     "effective_rate": 14.75,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.46,
+     "effective_rate": 15.45,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 13,
+     "rate": 15.23,
+     "effective_rate": 16.31,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 9.79,
+     "effective_rate": 10.22,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 9.8,
+     "effective_rate": 10.24,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "USD",
+     "term_months": 24,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "USD",
+     "term_months": 36,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "EUR",
+     "term_months": 12,
+     "rate": 0.8,
+     "effective_rate": 0.8,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "EUR",
+     "term_months": 24,
+     "rate": 0.8,
+     "effective_rate": 0.8,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 12,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 24,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "FFIN",
+   "slug": "freedom-strategiya",
+   "name": "Стратегия",
+   "type": "term",
+   "currencies": [
+    "KZT",
+    "USD"
+   ],
+   "min_amount": 15000,
+   "term_min": 3,
+   "term_max": 24,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "online_opening": true,
+   "conditions": {
+    "Продление": "автоматически до 2 раз",
+    "Мин. сумма в долларах": "100 $"
+   },
+   "source_url": "https://bankffin.kz/en/deposits/physical/strategy",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 18.11,
+     "effective_rate": 19.5,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.4,
+     "effective_rate": 17.84,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 13.6,
+     "effective_rate": 14.47,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 7.95,
+     "effective_rate": 8.23,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "USD",
+     "term_months": 24,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "FFIN",
+   "slug": "freedom-kapital",
+   "name": "Капитал",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 100000,
+   "term_min": 1,
+   "term_max": 36,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "online_opening": true,
+   "conditions": {
+    "Продление": "автоматически до 2 раз"
+   },
+   "source_url": "https://bankffin.kz/en/deposits/physical/capital",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 1,
+     "rate": 16.96,
+     "effective_rate": 18.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.01,
+     "effective_rate": 17.5,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.62,
+     "effective_rate": 18.0,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 15.7,
+     "effective_rate": 16.87,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 11.75,
+     "effective_rate": 12.38,
+     "valid_from": "2026-12-10"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 7.2,
+     "effective_rate": 7.43,
+     "valid_from": "2026-12-10"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "JUSAN",
+   "slug": "alatau-sandyq",
+   "name": "Sandyq",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 10000,
+   "term_min": 6,
+   "term_max": 6,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "online_opening": true,
+   "source_url": "https://alataucitybank.kz/ru/deposit/sandyq",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.5,
+     "effective_rate": 17.81,
+     "valid_from": "2026-12-10"
+    }
+   ]
+  }
+ ]
+}
