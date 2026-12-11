@@ -35,6 +35,12 @@ class PerkResource extends Resource
         return Perk::class;
     }
 
+    /** A367 · «Экспорт» в списке и обмен файлом, таблицей, сбором данных. */
+    public function exchangeEntity(): ?string
+    {
+        return 'perks';
+    }
+
     public function icon(): string
     {
         return 'gift';
