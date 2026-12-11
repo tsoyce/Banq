@@ -1,0 +1,446 @@
+{
+ "_note": "A346 · Вклады Bank RBK с официальных страниц (условия КУАП № 33 от 05.10.2026, с 06.10.2026). Собрано 11.12.2026. У DEPOSITUM таблицы на странице не подписаны валютами: первая (тенге) взята по порядку вкладок. Сверьте перед «Применить».",
+ "_checked": "2026-12-11",
+ "_sources": [
+  "https://bankrbk.kz/ru/individuals/deposits",
+  "https://bankrbk.kz/ru/individuals/deposits/depozit-safe",
+  "https://bankrbk.kz/ru/individuals/deposits/smart-4",
+  "https://bankrbk.kz/ru/individuals/deposits/depozit-depositum",
+  "https://bankrbk.kz/ru/individuals/deposits/depozit-dream",
+  "https://bankrbk.kz/ru/individuals/deposits/depozit-grand"
+ ],
+ "deposit_products": [
+  {
+   "country": "KZ",
+   "bank": "RBK",
+   "slug": "rbk-safe",
+   "name": "SAFE",
+   "type": "savings",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR"
+   ],
+   "min_amount": 15000,
+   "term_min": 3,
+   "term_max": 36,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "end",
+   "interest_to": "deposit",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "по ставке «до востребования», уведомить за 30 дней",
+   "conditions": {
+    "Мин. сумма в валюте": "50 $ / 50 €"
+   },
+   "source_url": "https://bankrbk.kz/ru/individuals/deposits/depozit-safe",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 15.57,
+     "effective_rate": 16.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.33,
+     "effective_rate": 17.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.0,
+     "effective_rate": 14.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 5.0,
+     "effective_rate": 5.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 5.0,
+     "effective_rate": 5.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": null,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "EUR",
+     "term_months": null,
+     "rate": 0.1,
+     "effective_rate": 0.1,
+     "valid_from": "2026-10-06"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "RBK",
+   "slug": "rbk-smart",
+   "name": "Smart",
+   "type": "demand",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR",
+    "RUB"
+   ],
+   "min_amount": 1000,
+   "term_min": 3,
+   "term_max": 36,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "daily",
+   "interest_to": "choice",
+   "early_withdrawal": "keep_rate",
+   "early_note": "в первые 30 дней — без вознаграждения",
+   "conditions": {
+    "Неснижаемый остаток": "мин. сумма вклада"
+   },
+   "online_opening": true,
+   "source_url": "https://bankrbk.kz/ru/individuals/deposits/smart-4",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 8.34,
+     "effective_rate": 8.7,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 9.53,
+     "effective_rate": 10.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 11.87,
+     "effective_rate": 12.6,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 13,
+     "rate": 14.41,
+     "effective_rate": 15.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 7.51,
+     "effective_rate": 7.8,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 5.35,
+     "effective_rate": 5.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": null,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "EUR",
+     "term_months": null,
+     "rate": 0.1,
+     "effective_rate": 0.1,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 13,
+     "rate": 0.1,
+     "effective_rate": 0.1,
+     "valid_from": "2026-10-06"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "RBK",
+   "slug": "rbk-depositum",
+   "name": "DEPOSITUM",
+   "type": "demand",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR",
+    "RUB"
+   ],
+   "min_amount": 1000,
+   "term_min": 3,
+   "term_max": 36,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "keep_rate",
+   "early_note": "в первые 30 дней — без вознаграждения",
+   "conditions": {
+    "Мин. сумма": "1 000 ₸ в приложении, 15 000 ₸ в отделении"
+   },
+   "online_opening": true,
+   "source_url": "https://bankrbk.kz/ru/individuals/deposits/depozit-depositum",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 8.37,
+     "effective_rate": 8.7,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 9.57,
+     "effective_rate": 10.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 11.93,
+     "effective_rate": 12.6,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 13,
+     "rate": 14.5,
+     "effective_rate": 15.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 7.53,
+     "effective_rate": 7.8,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 5.37,
+     "effective_rate": 5.5,
+     "valid_from": "2026-10-06"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "RBK",
+   "slug": "rbk-dream",
+   "name": "DREAM",
+   "type": "term",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR"
+   ],
+   "min_amount": 15000,
+   "term_min": 3,
+   "term_max": 36,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "до 12 мес. — по ставке «до востребования», дальше — половина ставки",
+   "conditions": {
+    "Мин. сумма в валюте": "50 $ / 50 €"
+   },
+   "source_url": "https://bankrbk.kz/ru/individuals/deposits/depozit-dream",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.52,
+     "effective_rate": 19.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.67,
+     "effective_rate": 18.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 12.73,
+     "effective_rate": 13.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 4.41,
+     "effective_rate": 4.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 36,
+     "rate": 4.41,
+     "effective_rate": 4.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 24,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 36,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "EUR",
+     "term_months": 12,
+     "rate": 0.1,
+     "effective_rate": 0.1,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "EUR",
+     "term_months": 24,
+     "rate": 0.1,
+     "effective_rate": 0.1,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "EUR",
+     "term_months": 36,
+     "rate": 0.1,
+     "effective_rate": 0.1,
+     "valid_from": "2026-10-06"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "RBK",
+   "slug": "rbk-grand",
+   "name": "GRAND",
+   "type": "term",
+   "currencies": [
+    "KZT",
+    "USD"
+   ],
+   "min_amount": 15000,
+   "term_min": 3,
+   "term_max": 36,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "по ставке «до востребования», уведомить за 30 дней",
+   "conditions": {
+    "Мин. сумма в долларах": "50 $"
+   },
+   "source_url": "https://bankrbk.kz/ru/individuals/deposits/depozit-grand",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.18,
+     "effective_rate": 18.6,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.32,
+     "effective_rate": 17.6,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 12.73,
+     "effective_rate": 13.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 4.41,
+     "effective_rate": 4.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 6,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 12,
+     "rate": 1.0,
+     "effective_rate": 1.0,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 13,
+     "rate": 1.19,
+     "effective_rate": 1.2,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 24,
+     "rate": 1.49,
+     "effective_rate": 1.5,
+     "valid_from": "2026-10-06"
+    },
+    {
+     "currency": "USD",
+     "term_months": 36,
+     "rate": 1.98,
+     "effective_rate": 2.0,
+     "valid_from": "2026-10-06"
+    }
+   ]
+  }
+ ]
+}

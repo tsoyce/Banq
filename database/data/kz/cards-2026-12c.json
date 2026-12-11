@@ -1,0 +1,67 @@
+{
+ "_note": "A347 · Кредитные карты-рассрочки ForteBank One и Home Credit Özen с сайтов банков. Собрано 11.12.2026.",
+ "_checked": "2026-12-11",
+ "_sources": [
+  "https://bank.forte.kz/ru/one",
+  "https://home.kz/credit-cards/ozen"
+ ],
+ "cards": [
+  {
+   "country": "KZ",
+   "bank": "FORTE",
+   "slug": "forte-one",
+   "name": "One",
+   "kind": "credit",
+   "audience": "personal",
+   "currencies": [
+    "KZT"
+   ],
+   "annual_fee": 0,
+   "monthly_fee": 0,
+   "fee_note": "без абонентской платы и годового обслуживания",
+   "credit_limit_max": 3000000,
+   "credit_rate": 0,
+   "cash_fee": "7%, сумма уходит в рассрочку на 3 месяца",
+   "conditions": {
+    "Рассрочка": "6 мес. на все покупки, 12 мес. в ForteMarket, 3 мес. на переводы и наличные",
+    "ГЭСВ": "от 0% до 46%",
+    "Лимит": "от 50 000 ₸"
+   },
+   "online_opening": true,
+   "validity_years": 5,
+   "features": [
+    "installments",
+    "apple_pay",
+    "samsung_pay"
+   ],
+   "source_url": "https://bank.forte.kz/ru/one"
+  },
+  {
+   "country": "KZ",
+   "bank": "HCB",
+   "slug": "home-ozen",
+   "name": "Özen",
+   "kind": "credit",
+   "audience": "personal",
+   "currencies": [
+    "KZT"
+   ],
+   "credit_limit_max": 2000000,
+   "credit_rate": 38.1,
+   "credit_rate_effective": 46.0,
+   "cash_fee": "0 ₸ в банкоматах, но на наличные — 38,10% (ГЭСВ 46%)",
+   "transfer_fee": "38,10% (ГЭСВ 46%)",
+   "conditions": {
+    "Рассрочка": "6 мес. на покупки без процентов",
+    "Покупки": "0% (ГЭСВ 0%)",
+    "Возраст": "22–63 года, подтверждённый доход"
+   },
+   "age_from": 22,
+   "online_opening": true,
+   "features": [
+    "installments"
+   ],
+   "source_url": "https://home.kz/credit-cards/ozen"
+  }
+ ]
+}

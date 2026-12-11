@@ -133,6 +133,12 @@ class HarvestTest extends TestCase
         $this->assertSame('pending', $b['status'], (string) $b['error']);
         $this->assertSame(12, $b['harvest']->report['stats']['deposit_products']['created'] ?? null);
         $this->assertSame('pending', $m->run(HarvestSource::where('url', 'kz/cards-2026-12b.json')->firstOrFail())['status']);
+
+        // A348 · третья партия
+        $c = $m->run(HarvestSource::where('url', 'kz/deposits-2026-12c.json')->firstOrFail());
+        $this->assertSame('pending', $c['status'], (string) $c['error']);
+        $this->assertSame(5, $c['harvest']->report['stats']['deposit_products']['created'] ?? null);
+        $this->assertSame('pending', $m->run(HarvestSource::where('url', 'kz/cards-2026-12c.json')->firstOrFail())['status']);
     }
 
     public function test_upload_package_and_access(): void
