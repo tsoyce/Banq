@@ -4,12 +4,12 @@
 @php($posts = $d['posts'] ?? collect())
 @if ($u && $posts->isNotEmpty())
 <section class="card author-w {{ $narrow ? 'is-narrow' : '' }}" data-reveal aria-label="{{ $w['title'] ?: 'От автора' }}">
-    <img src="{{ asset('images/brand/ta.svg') }}" alt="" class="author-w-mark" aria-hidden="true">
+    <img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="author-w-mark" aria-hidden="true">
     <div class="author-w-who">
         <p class="kicker">{{ $w['title'] ?: 'От автора' }}</p>
         <a href="{{ route('author') }}" class="author-w-person group">
             <span class="author-w-ava">
-                @if ($u->avatarUrl())<img src="{{ $u->avatarUrl() }}" alt="">@else<img src="{{ asset('images/brand/ta.svg') }}" alt="" class="is-mono">@endif
+                @if ($u->avatarUrl())<img src="{{ $u->avatarUrl() }}" alt="">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="is-mono">@endif
             </span>
             <span class="min-w-0">
                 <span class="author-w-name">{{ $u->name }}</span>

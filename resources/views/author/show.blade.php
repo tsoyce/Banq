@@ -27,13 +27,13 @@
     {{-- ===== Кто это ===== --}}
     <section class="grid grid-cols-6 gap-4 lg:gap-6">
         <div class="card author-hero col-span-6 lg:col-span-4 p-6 lg:p-9 flex flex-col gap-6" data-reveal>
-            <img src="{{ asset('images/brand/ta.svg') }}" alt="" class="author-mono" aria-hidden="true">{{-- A67: вектор вместо PNG --}}
+            <img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="author-mono" aria-hidden="true">{{-- A67: вектор вместо PNG; A370: личный знак автора --}}
             <div class="flex flex-col sm:flex-row sm:items-center gap-5 relative">
                 <span class="author-ava">
                     @if ($user->avatarUrl())
                         <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}">
                     @else
-                        <img src="{{ asset('images/brand/ta.svg') }}" alt="{{ $user->name }}" class="is-mono">
+                        <img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="{{ $user->name }}" class="is-mono">
                     @endif
                 </span>
                 <div class="min-w-0 flex-1">
