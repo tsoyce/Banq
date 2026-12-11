@@ -7,7 +7,7 @@ use App\Models\Country;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A392–A395 · Телефон: иконки вместо подписей, стили телефона подключены, иконка не берёт чужой $c. */
+/** A396–A399 · Телефон: иконки вместо подписей, стили телефона подключены, иконка не берёт чужой $c. */
 class MobileLayoutTest extends TestCase
 {
     use RefreshDatabase;

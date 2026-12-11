@@ -13,7 +13,7 @@
 </header>
 
 {{-- Быстрые действия --}}
-{{-- A395 · на телефоне — одна листаемая строка вместо четырёх рядов --}}
+{{-- A399 · на телефоне — одна листаемая строка вместо четырёх рядов --}}
 <div class="flex gap-2 max-sm:overflow-x-auto max-sm:-mx-4 max-sm:px-4 max-sm:[scrollbar-width:none] sm:flex-wrap" aria-label="Быстрые действия">
     @foreach ($actions as $a)
         <a href="{{ $a['url'] }}" class="btn {{ $loop->last ? 'btn-primary' : 'btn-ghost' }} !py-2.5 text-sm whitespace-nowrap shrink-0">
@@ -50,7 +50,7 @@
     @endforeach
 </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">{{-- A395 · grid-cols-1: длинный заголовок правки распирал колонку до 600px на телефоне --}}
+<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">{{-- A399 · grid-cols-1: длинный заголовок правки распирал колонку до 600px на телефоне --}}
     {{-- Последние правки публикаций --}}
     <section class="card p-4">
         <div class="flex items-center justify-between px-3 py-2">
@@ -89,7 +89,7 @@
     </section>
 </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">{{-- A395 · grid-cols-1: длинный заголовок правки распирал колонку до 600px на телефоне --}}
+<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">{{-- A399 · grid-cols-1: длинный заголовок правки распирал колонку до 600px на телефоне --}}
     <section class="card p-4 overflow-x-auto">
         <div class="flex items-center justify-between px-3 py-2">
             <h2 class="font-display font-bold text-xl">Страны</h2>

@@ -46,7 +46,7 @@
                     @endforeach
                 </ul>
             @endif
-            <div class="act-row flex flex-wrap gap-2">{{-- A392 · на телефоне — иконки --}}
+            <div class="act-row flex flex-wrap gap-2">{{-- A396 · на телефоне — иконки --}}
                 <a href="#deposits" class="btn btn-primary act-main">Вклады банка @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
                 <a href="#review-form" class="btn btn-ghost" title="Оставить отзыв" aria-label="Оставить отзыв">@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4']) <span class="lbl">Оставить отзыв</span></a>
                 @include('partials.fav', ['type' => 'bank', 'id' => $bank->id, 'on' => auth()->user()?->hasFavorite($bank), 'wide' => true]){{-- A28 --}}

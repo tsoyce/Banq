@@ -78,8 +78,22 @@
             @if ($clientId)<div><p class="cell-label">client_id</p><p class="mono break-all mt-1">{{ $clientId }}</p></div>@endif
             @if (! empty($owner['email']) || ! empty($owner['login']))<div><p class="cell-label">Подключил</p><p class="mt-1">{{ $owner['name'] ?? '' }} <span class="muted">{{ ($owner['email'] ?? '') ?: ($owner['login'] ?? '') }}</span></p></div>@endif
             <div><p class="cell-label">Привязано аккаунтов</p><p class="mt-1 font-semibold">{{ $linked }}</p></div>
-            <div><p class="cell-label">Вход по паролю</p><p class="mt-1">{{ $local ? 'включён' : 'выключен' }} <span class="muted">· SSO_LOCAL_LOGIN в .env</span></p></div>
         </section>
+        {{-- A392 · Своя форма входа: выключена — «Войти» и «Регистрация» сразу ведут в SSO --}}
+        <form method="POST" action="{{ route('admin.sso.local') }}" class="card p-6 space-y-3 text-sm">
+            @csrf @method('PUT')
+            <label class="switch"><span class="font-semibold">Своя форма входа и регистрации</span>
+                <input type="hidden" name="on" value="0">
+                <input type="checkbox" name="on" value="1" class="sr-only" @checked($localForm) @disabled(! $localAllowed) onchange="this.form.submit()"><i></i></label>
+            @if (! $localAllowed)
+                <p class="muted">Закрыта в .env: SSO_LOCAL_LOGIN=false.</p>
+            @elseif (! $ready)
+                <p class="muted">Пока {{ $name }} не подключён, форма работает в любом случае.</p>
+            @elseif (! $localForm)
+                <p class="muted">«Войти» ведёт сразу в {{ $name }}. Если он недоступен — <a href="{{ route('login.staff') }}" class="underline">{{ route('login.staff') }}</a>, только для сотрудников.</p>
+            @endif
+            <noscript><button class="btn btn-ghost !py-1.5">Сохранить</button></noscript>
+        </form>
     </aside>
 </div>
 @endsection

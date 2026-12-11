@@ -91,7 +91,7 @@
                     <div><p class="cell-label">{{ $label }}</p><p class="font-display font-bold text-base sm:text-[1.6rem] leading-tight tabular mt-1 break-words {{ $hi ? 'text-grad' : '' }}">{{ $value }}</p></div>
                 @endforeach
             </div>
-            <div class="act-row flex flex-wrap items-center gap-2">{{-- A392 --}}
+            <div class="act-row flex flex-wrap items-center gap-2">{{-- A396 --}}
                 @include('partials.compare-toggle', ['type' => 'loans', 'item' => $loan, 'wide' => true])
                 @include('partials.fav', ['type' => 'loan', 'id' => $loan->id, 'on' => auth()->user()?->hasFavorite($loan), 'wide' => true])
                 @if ($loan->source_url || $bank->website)

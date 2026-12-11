@@ -114,7 +114,7 @@
                     <div><p class="cell-label">{{ $label }}</p><p class="font-display font-bold text-base sm:text-[1.6rem] leading-tight tabular mt-1 break-words {{ $hi ? 'text-grad' : '' }}">{{ $value }}</p></div>
                 @endforeach
             </div>
-            <div class="act-row flex flex-wrap items-center gap-2">{{-- A392 --}}
+            <div class="act-row flex flex-wrap items-center gap-2">{{-- A396 --}}
                 <button type="button" x-data class="btn" aria-label="Сравнить" :title="$store.cardCompare.has({{ $card->id }}) ? 'Убрать из сравнения' : 'Добавить к сравнению'" :class="$store.cardCompare.has({{ $card->id }}) ? 'btn-primary' : 'btn-ghost'" @click="$store.cardCompare.toggle(@js($cmp))">
                     @include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4'])
                     <span class="lbl" x-text="$store.cardCompare.has({{ $card->id }}) ? 'В сравнении' : 'Добавить к сравнению'">Добавить к сравнению</span>

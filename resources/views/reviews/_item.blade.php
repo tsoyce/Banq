@@ -58,7 +58,7 @@
                     <span class="chip">ваш отзыв · {{ $r->helpful }} «полезно»</span>
                 @endif
             @else
-                <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="btn btn-ghost !py-1.5 !px-3 text-[13px]">@include('partials.icon', ['i' => 'thumb', 'c' => 'w-4 h-4']) Полезно <span class="tabular opacity-70">{{ $r->helpful }}</span></a>
+                <a href="{{ login_url(request()->getRequestUri()) }}" class="btn btn-ghost !py-1.5 !px-3 text-[13px]">@include('partials.icon', ['i' => 'thumb', 'c' => 'w-4 h-4']) Полезно <span class="tabular opacity-70">{{ $r->helpful }}</span></a>
             @endauth
             @if ($r->edited_by_moderator)<span class="text-xs faint ml-auto">поправлен модератором</span>@endif
             @auth

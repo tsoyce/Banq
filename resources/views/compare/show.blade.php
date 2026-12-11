@@ -28,7 +28,7 @@
                             <button class="btn btn-primary !py-2">@include('partials.icon', ['i' => 'heart', 'c' => 'w-4 h-4']) Сохранить</button>
                         </form>
                     @else
-                        <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="btn btn-ghost !py-2 !bg-[var(--card)]" title="Войдите, чтобы сохранить сравнение">@include('partials.icon', ['i' => 'heart', 'c' => 'w-4 h-4']) Сохранить</a>
+                        <a href="{{ login_url(request()->getRequestUri()) }}" class="btn btn-ghost !py-2 !bg-[var(--card)]" title="Войдите, чтобы сохранить сравнение">@include('partials.icon', ['i' => 'heart', 'c' => 'w-4 h-4']) Сохранить</a>
                     @endauth
                 </div>
             @endif

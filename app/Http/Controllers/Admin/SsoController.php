@@ -33,7 +33,9 @@ class SsoController extends Controller
             'clientId' => SsoConfig::clientId(),
             'name' => SsoConfig::name(),
             'owner' => SsoConfig::owner(),
-            'local' => (bool) config('sso.local_login'),
+            'local' => SsoConfig::localLogin(),
+            'localForm' => (bool) settings('sso.local_form', true),
+            'localAllowed' => SsoConfig::localAllowed(),
             'linked' => UserIdentity::where('provider', OidcClaims::TSOY_ID)->count(),
             'urls' => [
                 'Адрес возврата (redirect_uri)' => SsoConfig::redirectUri(),
@@ -113,6 +115,16 @@ class SsoController extends Controller
         ], 'sso');
 
         return back()->with('status', 'Сохранено'.($ok === null ? ' — но '.$why.', проверьте связь позже.' : '.'));
+    }
+
+    /** A392 · Тумблер своей формы входа и регистрации. Выключена — «Войти» сразу ведёт в SSO. */
+    public function local(Request $request, Settings $settings): RedirectResponse
+    {
+        $this->only($request);
+        $on = $request->boolean('on');
+        $settings->set(['sso.local_form' => $on], 'sso');
+
+        return back()->with('status', $on ? 'Своя форма входа включена.' : 'Вход только через '.SsoConfig::name().'.');
     }
 
     /** Проверка связи: издатель, ключи и часы, секрет, манифест. */

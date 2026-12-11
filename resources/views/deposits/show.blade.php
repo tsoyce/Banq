@@ -38,7 +38,7 @@
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $product->name }}</h1>
                 @if ($product->description)<p class="muted mt-4 max-w-2xl">{{ $product->description }}</p>@endif
             </div>
-            <div class="act-row flex flex-wrap items-center gap-2">{{-- A392 --}}
+            <div class="act-row flex flex-wrap items-center gap-2">{{-- A396 --}}
                 <button type="button" x-data class="btn" aria-label="Сравнить" :title="$store.compare.has({{ $product->id }}) ? 'Убрать из сравнения' : 'Добавить к сравнению'" :class="$store.compare.has({{ $product->id }}) ? 'btn-primary' : 'btn-ghost'" @click="$store.compare.toggle(@js($cmp))">
                     @include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4'])
                     <span class="lbl" x-text="$store.compare.has({{ $product->id }}) ? 'В сравнении' : 'Добавить к сравнению'">Добавить к сравнению</span>

@@ -122,7 +122,7 @@ class SiteSearchTest extends TestCase
         $this->get('/')->assertOk()->assertSee('href="'.route('search').'" class="search-trigger"', false)->assertSee('sitePalette(', false);
     }
 
-    /** A393 · Порядок выдачи — только по существующим колонкам. SQLite молча принимает "sort" за строку, MySQL падает (поиск «halyk» отдавал 500). */
+    /** A397 · Порядок выдачи — только по существующим колонкам. SQLite молча принимает "sort" за строку, MySQL падает (поиск «halyk» отдавал 500). */
     public function test_every_order_by_column_exists(): void
     {
         DepositProduct::create(['bank_id' => $this->bank->id, 'slug' => 'halyk-saving', 'name' => 'Сберегательный', 'type' => 'savings', 'is_active' => true]);
