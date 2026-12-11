@@ -2,6 +2,7 @@
 
 namespace App\Services\Search;
 
+use App\Models\AuthorRating;
 use App\Models\Bank;
 use App\Models\Card;
 use App\Models\CardTier;
@@ -10,6 +11,7 @@ use App\Models\Loan;
 use App\Models\NewsItem;
 use App\Models\Page;
 use App\Models\PaymentSystem;
+use App\Models\Perk;
 use App\Models\Post;
 use App\Models\ServicePackage;
 use App\Support\CurrentCountry;
@@ -42,6 +44,8 @@ class SiteSearch
         'loans' => ['Кредиты', 'loan'],
         'packages' => ['Пакеты услуг', 'layers'],
         'systems' => ['Платёжные системы', 'globe'],
+        'perks' => ['Плюшки', 'plane'], // A364 · бизнес-залы, страховки — страницы были, а поиск их не знал
+        'ratings' => ['Авторские рейтинги', 'crown'], // A364
         'news' => ['Новости рынка', 'news'],
         'pages' => ['Страницы', 'info'],
     ];
@@ -171,6 +175,8 @@ class SiteSearch
             'posts' => $this->text(Post::query()->published()->with(['section', 'category']), ['title', 'lead', 'body']),
             'pages' => $this->text(Page::query()->published()->where('in_feed', false), ['title', 'lead', 'body']), // в ленте — уже среди публикаций
             'news' => $this->text(NewsItem::query()->published()->with('source'), ['title', 'summary']),
+            'perks' => $this->text(Perk::query()->active()->forCountry(), ['name', 'provider', 'summary']),
+            'ratings' => $this->text(AuthorRating::query()->published()->forCountry(), ['title', 'lead']),
         };
     }
 
@@ -299,6 +305,8 @@ class SiteSearch
             'pages' => ['title' => $m->title, 'sub' => 'Страница', 'url' => $m->url(), 'snippet' => $this->snippet($m->plainText())],
             'news' => ['title' => $m->title, 'sub' => trim($m->sourceName().' · '.$m->published_at?->translatedFormat('j F Y'), ' ·'),
                 'url' => route('news.go', $m), 'snippet' => $this->snippet((string) $m->summary), 'external' => true],
+            'perks' => ['title' => $m->name, 'sub' => trim($m->kindLabel().($m->provider ? ' · '.$m->provider : ''), ' ·'), 'url' => $m->url(), 'snippet' => $this->snippet((string) $m->summary)],
+            'ratings' => ['title' => $m->title, 'sub' => 'Авторский рейтинг', 'url' => $m->url(), 'snippet' => $this->snippet((string) $m->lead)],
         };
         $item['type'] = $type;
         $item['score'] = $this->score($item['title'], $item['sub'] ?? '') + (($item['country'] ?? null) && $item['country'] === $this->country->get()?->id ? 3 : 0);

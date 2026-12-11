@@ -11,7 +11,11 @@ use App\Models\Comment;
 use App\Models\Country;
 use App\Models\DepositProduct;
 use App\Models\DepositRate;
+use App\Models\Harvest;
+use App\Models\HarvestSource;
 use App\Models\Import;
+use App\Models\NewsItem;
+use App\Models\NewsSource;
 use App\Models\Post;
 use App\Models\Review;
 use App\Support\AdminScope;
@@ -94,6 +98,12 @@ class DashboardController extends Controller
             'attention' => collect([
                 ['Отзывы на модерации', $pendingReviews, route('admin.reviews.index'), 'quote'],
                 ['Комментарии на модерации', $pendingComments, $url('comments', ['status' => 'pending']), 'quote'],
+                // A363 · очереди сборщиков: собранное ждёт «Применить», новости — «На сайт»; раньше их видно было только в меню бейджем
+                ['Сборы данных ждут проверки', $scope->apply(Harvest::pending(), 'country_id', true)->count(), route('admin.harvest.index'), 'download'],
+                ['Источники данных ни разу не собраны', $scope->apply(HarvestSource::query()->where('is_active', true)->whereNull('last_run_at'), 'country_id', true)->count(), $url('harvest-sources'), 'download'],
+                ['Новости рынка ждут проверки', $scope->apply(NewsItem::pending(), 'country_id', true)->count(), $url('news', ['status' => 'pending']), 'news'],
+                ['Источники данных с ошибкой', $scope->apply(HarvestSource::query()->whereIn('last_status', ['error', 'blocked']), 'country_id', true)->count(), $url('harvest-sources'), 'download'],
+                ['Источники новостей с ошибкой', $scope->apply(NewsSource::query()->whereIn('last_status', ['error', 'blocked']), 'country_id', true)->count(), $url('news-sources', ['state' => 'error']), 'news'],
                 ['Банки без вкладов', $scope->apply(Bank::active()->doesntHave('depositProducts'), 'country_id')->count(), $url('banks', ['data' => 'empty']), 'bank'],
                 ['Банки без действующих ставок', $scope->apply(Bank::active()->whereDoesntHave('depositProducts', fn ($p) => $p->whereHas('currentRates')), 'country_id')->count(), $url('banks', ['data' => 'norates']), 'bank'],
                 ['Вклады без ставок', $scope->apply(DepositProduct::active()->doesntHave('currentRates'), 'bank.country_id')->count(), $url('deposits', ['rates' => 'none']), 'piggy'],
