@@ -1,4 +1,4 @@
-{{-- A21 · Переключатель страны в ленте. Выбор — ссылка ?country=xx (запоминается в cookie, см. ResolveCountry). --}}
+{{-- A21 · Переключатель страны в ленте. Выбор — адрес страны /xx/… в каталогах (A374) или ?country=xx (запоминается в cookie, см. ResolveCountry). --}}
 @php($cc = app(\App\Support\CurrentCountry::class))
 @php($current = $cc->get())
 <div class="relative hidden sm:block" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
@@ -11,7 +11,7 @@
     @if ($cc->hasChoice())
         <div x-show="open" x-cloak x-transition.origin.top.left class="absolute left-0 top-full mt-2 z-50 min-w-56 card p-1.5 text-[var(--text)] shadow-xl" role="listbox">
             @foreach ($cc->all() as $c)
-                <a href="{{ request()->fullUrlWithQuery(['country' => $c->slug, 'bank' => null, 'currency' => null, 'page' => null]) }}" role="option" @if ($current?->is($c)) aria-selected="true" @endif
+                <a href="{{ \App\Support\CountryUrl::switchTo($c) }}" role="option" @if ($current?->is($c)) aria-selected="true" @endif
                    class="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold {{ $current?->is($c) ? 'bg-[var(--card-2)]' : 'hover:bg-[var(--card-2)]' }}">
                     @include('partials.flag', ['code' => $c->flagCode(), 'c' => 'h-4 rounded-[3px]', 'fallback' => true])
                     <span class="flex-1">{{ $c->name }}</span>

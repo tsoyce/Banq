@@ -23,7 +23,8 @@ app/
 ├─ Http/
 │  ├─ Middleware/EnsureInstalled.php  A03 глобальный: .env/APP_KEY, редирект на /install
 │  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
-│  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (?country= → cookie → настройка)
+│  ├─ Middleware/CountryPrefix.php .. A374 глобальный: /kz/deposits → /deposits со страной kz (атрибут country_prefix)
+│  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (префикс A374 → ?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
 │  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
 ├─ Middleware/CanonicalHost.php .. A317 первый глобальный: хост из BANQ_HOST_ALIASES (bank.tsoy.in, www.tsoy.in) → 301 на APP_URL, только GET/HEAD
@@ -140,6 +141,7 @@ app/
 │              ReviewFeed (лента на странице предмета + свой отзыв), ReviewFlags (метки модератору)   A90–A93
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка, A21 — по стране)  A03 A05 A13
 │          CurrentCountry (текущая страна, scoped)  A21
+│          CountryUrl (адрес страны, canonical/hreflang разделов-каталогов, переключатель)  A374
 │          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
@@ -263,7 +265,7 @@ HTTP запрос
                                                    → DepositProduct::firstOrCreate → DepositRate, Import
 
 Все шаблоны ──► settings()/project_years() ──► Support\Settings ──► кеш 'banq.settings' ──► settings
-Витрина ──► ResolveCountry ──► CurrentCountry ──► countries; country()/currency_symbol() в шаблонах
+Витрина ──► CountryPrefix (/kz/…, A374) ──► ResolveCountry ──► CurrentCountry ──► countries; country()/currency_symbol() в шаблонах
            Market, DepositCatalog, RatingBoard, BankDirectory, Home ──► Bank::inCountry() (A21)
 
 Обмен данными (A22/A23):
