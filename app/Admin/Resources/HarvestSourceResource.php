@@ -9,6 +9,7 @@ use App\Services\Exchange\EntityRegistry;
 use App\Services\Harvest\HarvestManager;
 use App\Support\AdminScope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -117,6 +118,24 @@ class HarvestSourceResource extends Resource
         if ($m->kind === 'table' && ! $m->entity) {
             throw ValidationException::withMessages(['entity' => 'Для таблицы выберите сущность строк']);
         }
+    }
+
+    /** A349 · «Собрать» выбранные источники из списка — раньше кнопка была только в карточке источника и в «Сборе данных». */
+    public function bulkActions(): array
+    {
+        return [
+            'run' => ['label' => 'Собрать', 'run' => function (Collection $models) {
+                @set_time_limit(600);
+                $n = ['pending' => 0, 'unchanged' => 0, 'error' => 0];
+                foreach ($models as $source) {
+                    $r = app(HarvestManager::class)->run($source);
+                    $n[$r['status'] === 'pending' ? 'pending' : ($r['status'] === 'unchanged' ? 'unchanged' : 'error')]++;
+                }
+
+                return 'Собрано: на проверку '.$n['pending'].', без изменений '.$n['unchanged'].($n['error'] ? ', с ошибкой '.$n['error'] : '').'. Проверить и применить — в «Сборе данных».';
+            }],
+            ...parent::bulkActions(),
+        ];
     }
 
     public function editAside(Model $m): ?string

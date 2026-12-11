@@ -141,6 +141,26 @@ class HarvestTest extends TestCase
         $this->assertSame('pending', $m->run(HarvestSource::where('url', 'kz/cards-2026-12c.json')->firstOrFail())['status']);
     }
 
+    public function test_bulk_run_and_apply_all(): void
+    {
+        // A349 · «Собрать» выбранные источники из списка и «Применить все» в «Сборе данных»
+        $this->seed(\Database\Seeders\BankSeeder::class);
+        $this->seed(\Database\Seeders\PaymentSystemSeeder::class);
+        $admin = $this->admin();
+        $ids = HarvestSource::whereIn('url', ['kz/deposits-2026-12c.json', 'kz/cards-2026-12c.json'])->pluck('id')->all();
+        $this->actingAs($admin)->get(route('admin.resource.index', 'harvest-sources'))->assertOk()->assertSee('Собрать');
+        $this->actingAs($admin)->post(route('admin.resource.bulk', 'harvest-sources'), ['action' => 'run', 'ids' => $ids])
+            ->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, 'на проверку 2'));
+        $this->assertSame(2, Harvest::where('status', 'pending')->count());
+        $this->actingAs($admin)->get(route('admin.harvest.index'))->assertOk()->assertSee('Применить все · 2');
+
+        $this->actingAs(User::factory()->create(['role' => 'user']))->post(route('admin.harvest.apply-all'))->assertForbidden();
+        $this->actingAs($admin)->post(route('admin.harvest.apply-all'))->assertRedirect();
+        $this->assertSame(0, Harvest::where('status', 'pending')->count());
+        $this->assertSame(5, \App\Models\DepositProduct::count());
+        $this->assertSame(2, Card::count());
+    }
+
     public function test_upload_package_and_access(): void
     {
         $json = json_encode(['_sources' => ['https://www.bcc.kz/'], '_note' => 'проверено вручную'] + $this->cardBundle(), JSON_UNESCAPED_UNICODE);

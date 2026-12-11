@@ -52,6 +52,27 @@ class HarvestController extends Controller
         return redirect()->route('admin.harvest.show', $harvest)->with('status', 'Применено: новых '.($t['created'] ?? 0).', изменено '.($t['updated'] ?? 0).($t['error'] ?? 0 ? ', с ошибкой '.$t['error'] : ''));
     }
 
+    /** A349 · Применить всё, что на проверке, одной кнопкой (в рамках страны сотрудника). */
+    public function applyAll(AdminScope $scope, HarvestManager $manager): RedirectResponse
+    {
+        @set_time_limit(600);
+        $q = Harvest::query()->where('status', 'pending')->oldest();
+        $scope->apply($q, 'country_id', true);
+        $done = 0;
+        $failed = [];
+        foreach ($q->get() as $h) {
+            try {
+                $manager->apply($h, auth()->id());
+                $done++;
+            } catch (Throwable $e) {
+                $failed[] = $h->title.': '.$e->getMessage();
+            }
+        }
+        $back = redirect()->route('admin.harvest.index', ['status' => 'applied'])->with('status', 'Применено сборов: '.$done);
+
+        return $failed ? $back->withErrors(['harvest' => 'Не применено: '.implode('; ', $failed)]) : $back;
+    }
+
     public function reject(Request $request, Harvest $harvest, HarvestManager $manager): RedirectResponse
     {
         $this->authorizeCountry($harvest->country_id);
