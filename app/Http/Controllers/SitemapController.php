@@ -43,6 +43,15 @@ class SitemapController extends Controller
                 $add(route($name));
             }
         }
+        // A374 · разделы-каталоги в каждой стране (/kz/deposits, /uz/deposits), когда стран больше одной
+        $cc = app(\App\Support\CurrentCountry::class);
+        if ($cc->hasChoice()) {
+            foreach ($cc->all() as $country) {
+                foreach (\App\Support\CountryUrl::SCOPED as $path) {
+                    $add(\App\Support\CountryUrl::for($country, $path));
+                }
+            }
+        }
         $safe = function (callable $fn) {
             try {
                 $fn();

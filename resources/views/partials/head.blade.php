@@ -10,6 +10,11 @@
 {{-- A67 · цвет панели браузера в обеих темах, манифест со знаком TA --}}
 <meta name="theme-color" content="#efeff1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+{{-- A374 · раздел-каталог при нескольких странах: canonical на адрес страны и hreflang на соседние --}}
+@if ($countryHead = \App\Support\CountryUrl::head())
+    <link rel="canonical" href="{{ $countryHead['canonical'] }}">
+    @foreach ($countryHead['alternates'] as $alt)<link rel="alternate" hreflang="{{ $alt['lang'] }}" href="{{ $alt['href'] }}">@endforeach
+@endif
 <link rel="manifest" href="{{ route('manifest') }}">
 @if (settings('site.favicon'))
     <link rel="icon" href="{{ settings('site.favicon') }}">
