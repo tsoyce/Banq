@@ -9,7 +9,7 @@ use Throwable;
 
 /**
  * A21 · Текущая страна витрины (scoped — одна на запрос).
- * Порядок: ?country=kz в URL → cookie banq_country → настройка country.default → первая активная.
+ * Порядок: префикс адреса /kz/… (A374) → ?country=kz в URL → cookie banq_country → настройка country.default → первая активная.
  * Ставит App\Http\Middleware\ResolveCountry; читают каталоги (Market, DepositCatalog, RatingBoard…) и шаблоны.
  */
 class CurrentCountry
@@ -40,7 +40,8 @@ class CurrentCountry
         $all = $this->all();
         $pick = fn (?string $slug) => $slug ? $all->first(fn (Country $c) => $c->slug === strtolower($slug) || $c->code === strtoupper($slug)) : null;
 
-        $this->country = $pick($request?->query('country'))
+        $this->country = $pick($request?->attributes->get(CountryUrl::ATTR)) // A374 · /kz/… — страна из адреса
+            ?? $pick($request?->query('country'))
             ?? $pick($request?->cookie(self::COOKIE))
             ?? $pick((string) settings('country.default', ''))
             ?? $all->first();
