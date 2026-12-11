@@ -1,0 +1,64 @@
+{
+ "_note": "A344 · Карты Halyk Bonus Digital и Freedom Card с сайтов банков. Собрано 11.12.2026. Бонусы Halyk — в отдельном PDF банка, в пакете их нет.",
+ "_checked": "2026-12-11",
+ "_sources": [
+  "https://halykbank.kz/en/card/digital",
+  "https://bankffin.kz/ru/cards",
+  "https://bankffin.kz/ru/card-issuance/freedom-card"
+ ],
+ "cards": [
+  {
+   "country": "KZ",
+   "bank": "HSBK",
+   "slug": "halyk-bonus-digital",
+   "name": "Halyk Bonus Digital",
+   "kind": "debit",
+   "audience": "personal",
+   "format": "both",
+   "currencies": [
+    "KZT"
+   ],
+   "issue_fee": 0,
+   "annual_fee": 0,
+   "fee_note": "цифровая — бесплатно; пластик — первый год 0 ₸, дальше 150 ₸ в месяц",
+   "cashback_note": "бонусы за оплату по QR и Apple Pay, Samsung Pay, Google Pay в терминалах Halyk и за платежи в приложении",
+   "free_cash_limit": 300000,
+   "cash_fee": "зарплата, пенсия и депозиты — 0 ₸; прочее до 300 000 ₸ в месяц — 0 ₸, сверх — 1% (банкоматы Halyk)",
+   "transfer_fee": "на карты Halyk — 0 ₸",
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "apple_pay",
+    "google_pay",
+    "samsung_pay"
+   ],
+   "source_url": "https://halykbank.kz/en/card/digital"
+  },
+  {
+   "country": "KZ",
+   "bank": "FFIN",
+   "slug": "freedom-card",
+   "name": "Freedom Card",
+   "kind": "debit",
+   "audience": "personal",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR",
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "cashback_max": 25,
+   "cashback_note": "до 25% в валюте Freedom по программе лояльности",
+   "free_cash_limit": 500000,
+   "cash_fee": "до 500 000 ₸ в месяц — 0 ₸ в любом банкомате",
+   "transfer_fee": "на карты Freedom Bank — 0 ₸",
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "multicurrency"
+   ],
+   "source_url": "https://bankffin.kz/ru/card-issuance/freedom-card"
+  }
+ ]
+}

@@ -1,0 +1,492 @@
+{
+ "_note": "A343 · Вклады Bereke, Home Credit, Евразийского и Отбасы с официальных страниц. Собрано 11.12.2026. У Bereke «Салем» ставка первого месяца выше (18,37%, ГЭСВ 20%) — заведена ставка 2–3 месяцев. У «Простой Плюс» ставка плавает: базовая НБРК − 0,99 п.п. У «Баспаны» ГЭСВ с премией государства до 14,4% — в ставке только 2% банка. Сверьте перед «Применить».",
+ "_checked": "2026-12-11",
+ "_sources": [
+  "https://berekebank.kz/ru/personal/deposits",
+  "https://berekebank.kz/ru/personal/deposits/top-up",
+  "https://berekebank.kz/ru/personal/deposits/bereke",
+  "https://berekebank.kz/ru/personal/deposits/salem",
+  "https://home.kz/deposits",
+  "https://eubank.kz/ru/news/s-07-avgusta-2026-goda-vnosyatsya-izmeneniya-v-stavki-po-vkladam-fizicheskih-lic-v-tengge-04-08-2026",
+  "https://hcsbk.kz/ru/save/deposit-baspana/"
+ ],
+ "deposit_products": [
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-srochnyj",
+   "name": "Bereke депозит",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 5000,
+   "term_min": 3,
+   "term_max": 24,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "no_interest",
+   "early_note": "деньги вернут за 7 дней, вознаграждение — по 0%",
+   "online_opening": true,
+   "source_url": "https://berekebank.kz/ru/personal/deposits/bereke",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.67,
+     "effective_rate": 18.01,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.49,
+     "effective_rate": 17.8,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.67,
+     "effective_rate": 15.7,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 11.57,
+     "effective_rate": 12.2,
+     "valid_from": "2026-10-09"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-s-popolneniem",
+   "name": "Bereke с пополнением",
+   "type": "term",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 5000,
+   "term_min": 3,
+   "term_max": 24,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "no_interest",
+   "early_note": "деньги вернут за 7 дней, вознаграждение — по 0%",
+   "online_opening": true,
+   "source_url": "https://berekebank.kz/ru/personal/deposits/top-up",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.52,
+     "effective_rate": 19.0,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 17.09,
+     "effective_rate": 18.5,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.06,
+     "effective_rate": 15.0,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 4.98,
+     "effective_rate": 5.1,
+     "valid_from": "2026-10-09"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-so-snyatiem",
+   "name": "Bereke со снятием",
+   "type": "demand",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 5000,
+   "term_min": 3,
+   "term_max": 24,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "в первый месяц — без вознаграждения, дальше — по половине ставки",
+   "conditions": {
+    "Снятие": "до неснижаемого остатка"
+   },
+   "source_url": "https://berekebank.kz/ru/personal/deposits",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 13.17,
+     "effective_rate": 14.0,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 15.8,
+     "effective_rate": 17.0,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.41,
+     "effective_rate": 15.4,
+     "valid_from": "2026-10-09"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 11.3,
+     "effective_rate": 11.9,
+     "valid_from": "2026-10-09"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-tabys",
+   "name": "Bereke Табыс",
+   "type": "demand",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 5000,
+   "term_min": 1,
+   "term_max": 1,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "daily",
+   "interest_to": "deposit",
+   "early_withdrawal": "keep_rate",
+   "source_url": "https://berekebank.kz/ru/personal/deposits",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 1,
+     "rate": 7.66,
+     "effective_rate": 7.96,
+     "valid_from": "2026-10-09"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-amanat-plus",
+   "name": "Аманат плюс",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 5000,
+   "term_min": 3,
+   "term_max": 3,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "early_withdrawal": "reduced_rate",
+   "early_rate": 0.1,
+   "early_note": "деньги вернут через 30 дней, вознаграждение — по 0,1%",
+   "source_url": "https://berekebank.kz/ru/personal/deposits",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.95,
+     "effective_rate": 19.5,
+     "valid_from": "2026-10-09"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-salem",
+   "name": "Салем",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 5000,
+   "term_min": 3,
+   "term_max": 3,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "early_withdrawal": "reduced_rate",
+   "early_rate": 0.1,
+   "conditions": {
+    "Первый месяц": "18,37% (ГЭСВ 20%)",
+    "Пополнение": "до 500 000 ₸ в сутки"
+   },
+   "source_url": "https://berekebank.kz/ru/personal/deposits/salem",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.52,
+     "effective_rate": 19.0,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HCB",
+   "slug": "home-sberegatelnyj",
+   "name": "Сберегательный Хоум",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 100000,
+   "term_min": 6,
+   "term_max": 24,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "daily",
+   "interest_to": "deposit",
+   "early_withdrawal": "no_interest",
+   "early_note": "сумма без вознаграждения — через 30 дней",
+   "online_opening": true,
+   "source_url": "https://home.kz/deposits/depozit-sberegatelnyj",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.55,
+     "effective_rate": 18.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 13.98,
+     "effective_rate": 15.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 24,
+     "rate": 9.53,
+     "effective_rate": 10.0,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HCB",
+   "slug": "home-sberegatelnyj-plus",
+   "name": "Сберегательный Хоум+",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 1000,
+   "term_min": 3,
+   "term_max": 12,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "daily",
+   "interest_to": "deposit",
+   "early_withdrawal": "no_interest",
+   "early_note": "сумма без вознаграждения — через 30 дней",
+   "conditions": {
+    "Prime": "6 мес. — 17,40% (ГЭСВ 19%) от 15 млн ₸"
+   },
+   "online_opening": true,
+   "source_url": "https://home.kz/deposits/depozit-sberegatelnyj-plus",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.4,
+     "effective_rate": 19.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.98,
+     "effective_rate": 18.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 13.98,
+     "effective_rate": 15.0,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HCB",
+   "slug": "home-prostoj",
+   "name": "Простой",
+   "type": "demand",
+   "currencies": [
+    "KZT",
+    "USD",
+    "EUR"
+   ],
+   "min_amount": 1000,
+   "term_min": 12,
+   "term_max": 13,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "daily",
+   "interest_to": "deposit",
+   "early_withdrawal": "keep_rate",
+   "online_opening": true,
+   "conditions": {
+    "Мин. сумма в валюте": "10 $ / 10 €"
+   },
+   "source_url": "https://home.kz/deposits/depozity-v-tenge",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 13.98,
+     "effective_rate": 15.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "KZT",
+     "term_months": 13,
+     "rate": 15.1,
+     "effective_rate": 16.3,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "USD",
+     "term_months": null,
+     "rate": 0.99,
+     "effective_rate": 0.99,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "EUR",
+     "term_months": null,
+     "rate": 0.99,
+     "effective_rate": 0.99,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "HCB",
+   "slug": "home-prostoj-plyus",
+   "name": "Простой Плюс",
+   "type": "demand",
+   "currencies": [
+    "KZT"
+   ],
+   "min_amount": 1000,
+   "term_min": 12,
+   "term_max": 12,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "daily",
+   "interest_to": "deposit",
+   "online_opening": true,
+   "conditions": {
+    "Ставка": "плавающая: базовая ставка НБРК − 0,99 п.п., спред закреплён на весь срок"
+   },
+   "source_url": "https://home.kz/deposits/plavayuschiy-depozit",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.76,
+     "effective_rate": 15.9,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "EUBANK",
+   "slug": "eubank-turbo-nakopitelnyj",
+   "name": "TURBO Депозит Накопительный",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 3,
+   "term_max": 3,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "source_url": "https://eubank.kz/ru/news/s-07-avgusta-2026-goda-vnosyatsya-izmeneniya-v-stavki-po-vkladam-fizicheskih-lic-v-tengge-04-08-2026",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.84,
+     "effective_rate": 19.23,
+     "valid_from": "2026-08-07"
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "OTBASY",
+   "slug": "otbasy-baspana",
+   "name": "Баспана",
+   "type": "term",
+   "kind": "housing",
+   "state_support": "премия государства 20% в год на накопления до 200 МРП",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 36,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "online_opening": true,
+   "conditions": {
+    "ГЭСВ с премией": "до 14,40%",
+    "Взнос в месяц": "договорная сумма × коэффициент (1,5% при 3 годах … 0,25% при 15)"
+   },
+   "source_url": "https://hcsbk.kz/ru/save/deposit-baspana/",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": null,
+     "rate": 2.0,
+     "effective_rate": null,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  }
+ ]
+}
