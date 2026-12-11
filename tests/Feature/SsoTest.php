@@ -241,6 +241,27 @@ class SsoTest extends TestCase
         $this->assertNull($user->fresh()->disabled_at);
     }
 
+    /** A350: роль сменили в SSO — сайт узнаёт событием access.changed, без перезахода. */
+    public function test_access_changed_updates_role_without_relogin(): void
+    {
+        $this->signIn(['sub' => 'u-21', 'email' => 'r@example.com', 'email_verified' => true, 'roles' => ['user'], 'access_level' => 20]);
+        $user = User::where('email', 'r@example.com')->sole();
+        $event = fn (array $data) => $this->post('/sso/backchannel', ['event_token' => $this->jwt(
+            ['iss' => self::ISSUER, 'aud' => 'banq', 'iat' => time(), 'exp' => time() + 120, 'sub' => 'u-21',
+                'events' => ['access.changed' => $data]])]);
+
+        $event(['roles' => ['admin'], 'access_level' => 70, 'access_tier' => 'service_admin'])->assertOk();
+        $this->assertSame('admin', $user->fresh()->role);
+
+        $event(['roles' => ['user'], 'access_level' => 20, 'access_tier' => 'user'])->assertOk();
+        $this->assertSame('user', $user->fresh()->role);
+
+        // Роль, выданную на сайте руками, событие не отнимает
+        $user->forceFill(['role' => 'editor', 'claim_sources' => null])->save();
+        $event(['roles' => [], 'access_level' => 20, 'access_tier' => 'user'])->assertOk();
+        $this->assertSame('editor', $user->fresh()->role);
+    }
+
     public function test_local_login_switch_and_logout_through_sso(): void
     {
         $this->get('/login')->assertOk()->assertSee('Войти через TSOY ID')->assertSee('Пароль');
