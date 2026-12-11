@@ -85,27 +85,47 @@ final class SsoUsers
             $changed = true;
         }
 
-        $target = self::roleFromClaims($claims);
-        if ($target !== null && $target !== $user->role) {
-            $sources = $user->claim_sources ?? [];
-            $up = (self::RANK[$target] ?? 0) > (self::RANK[$user->role] ?? 0);
-            // Повышать — всегда; понижать — только роль, которую раньше выдал сам SSO.
-            // Роль, выданную на сайте руками, вход через SSO не отнимает: так владелец не запрёт себя
-            // в собственной админке, пока в SSO не заведена карта ролей (integration.md §4.1, «ловушка»).
-            if ($up || ($sources['role'] ?? null) === OidcClaims::TSOY_ID) {
-                $user->role = $target;
-                $sources['role'] = OidcClaims::TSOY_ID;
-                $user->claim_sources = $sources;
-                $changed = true;
-            }
-        }
+        $changed = self::roleFrom($user, $claims) || $changed;
         if ($changed) {
             $user->save();
         }
     }
 
     /**
-     * Роль сайта по токену. Карта ролей заведена — в roles наши слаги (admin, editor, user); не заведена —
+     * A350 · Событие access.changed (TSID 5.12): роль на сайте — по тем же roles и access_level, что при входе.
+     * Понижение снимает права сразу: middleware берёт роль из базы на каждом запросе.
+     */
+    public static function applyRole(User $user, array $claims): void
+    {
+        if (self::roleFrom($user, $claims)) {
+            $user->save();
+        }
+    }
+
+    /** Роль по claims в модель (без сохранения); true — роль сменилась. */
+    private static function roleFrom(User $user, array $claims): bool
+    {
+        $target = self::roleFromClaims($claims);
+        if ($target === null || $target === $user->role) {
+            return false;
+        }
+        $sources = $user->claim_sources ?? [];
+        $up = (self::RANK[$target] ?? 0) > (self::RANK[$user->role] ?? 0);
+        // Повышать — всегда; понижать — только роль, которую раньше выдал сам SSO.
+        // Роль, выданную на сайте руками, SSO не отнимает: так владелец не запрёт себя
+        // в собственной админке, пока в SSO не заведены роли портала (integration.md §4.1, «ловушка»).
+        if (! $up && ($sources['role'] ?? null) !== OidcClaims::TSOY_ID) {
+            return false;
+        }
+        $user->role = $target;
+        $sources['role'] = OidcClaims::TSOY_ID;
+        $user->claim_sources = $sources;
+
+        return true;
+    }
+
+    /**
+     * Роль сайта по токену. Роли портала заведены — в roles наши слаги (admin, editor, user); не заведены —
      * судим по access_level: 70+ администратор сервиса, 60+ редактор. null — scope roles не выдан, права не трогаем.
      */
     public static function roleFromClaims(array $claims): ?string
