@@ -33,7 +33,7 @@
             <div class="relative flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
                 @if ($author)
                     <a href="{{ route('author') }}" class="flex items-center gap-2 font-semibold text-white hover:underline">
-                        <span class="w-8 h-8 rounded-full overflow-hidden bg-white/20 grid place-items-center">@if ($author->avatarUrl())<img src="{{ $author->avatarUrl() }}" alt="" class="w-full h-full object-cover">@else<img src="{{ asset('images/brand/ta.svg') }}" alt="" class="w-5 h-5">@endif</span>
+                        <span class="w-8 h-8 rounded-full overflow-hidden bg-white/20 grid place-items-center">@if ($author->avatarUrl())<img src="{{ $author->avatarUrl() }}" alt="" class="w-full h-full object-cover">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="w-5 h-5">@endif</span>
                         {{ $author->name }}
                     </a>
                 @endif
