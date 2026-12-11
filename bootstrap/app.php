@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(EnsureInstalled::class);
         $middleware->prepend(PerfWatch::class); // A291 · первым: время и SQL всего показа → storage/logs/perf-*.log
         $middleware->prepend(CanonicalHost::class); // A317 · старый домен → 301 на APP_URL ещё до установки и замеров
+        $middleware->append(\App\Http\Middleware\CountryPrefix::class); // A374 · /kz/deposits → /deposits со страной kz
         $middleware->append(TrailingSlash::class); // A44 · /адрес/ → один 301 (вместо .htaccess, который за nginx уводил на http)
         $middleware->redirectGuestsTo('/login');
         $middleware->validateCsrfTokens(except: ['ads/e', 'sso/backchannel']); // A51 · учёт показов: метки подписаны HMAC, сессия не нужна; A285 · события SSO подписаны RS256

@@ -17,7 +17,7 @@ class ResolveCountry
         $country = $this->current->resolve($request);
         $response = $next($request);
 
-        if ($country && $request->query('country') && $request->cookie(CurrentCountry::COOKIE) !== $country->slug) {
+        if ($country && ($request->query('country') || $request->attributes->get(\App\Support\CountryUrl::ATTR)) && $request->cookie(CurrentCountry::COOKIE) !== $country->slug) {
             $response->headers->setCookie(cookie(CurrentCountry::COOKIE, $country->slug, 60 * 24 * 365));
         }
 
