@@ -46,12 +46,12 @@
                     @endforeach
                 </ul>
             @endif
-            <div class="flex flex-wrap gap-2">
-                <a href="#deposits" class="btn btn-primary">Вклады банка @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
-                <a href="#review-form" class="btn btn-ghost">@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4']) Оставить отзыв</a>
+            <div class="act-row flex flex-wrap gap-2">{{-- A392 · на телефоне — иконки --}}
+                <a href="#deposits" class="btn btn-primary act-main">Вклады банка @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
+                <a href="#review-form" class="btn btn-ghost" title="Оставить отзыв" aria-label="Оставить отзыв">@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4']) <span class="lbl">Оставить отзыв</span></a>
                 @include('partials.fav', ['type' => 'bank', 'id' => $bank->id, 'on' => auth()->user()?->hasFavorite($bank), 'wide' => true]){{-- A28 --}}
                 @include('partials.compare-toggle', ['type' => 'banks', 'item' => $bank, 'wide' => true]){{-- A53 --}}
-                @if ($bank->website)<a href="{{ $bank->website }}" target="_blank" rel="noopener nofollow" class="btn btn-outline">Сайт банка @include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>@endif
+                @if ($bank->website)<a href="{{ $bank->website }}" target="_blank" rel="noopener nofollow" class="btn btn-outline" title="Сайт банка" aria-label="Сайт банка"><span class="lbl">Сайт банка</span> @include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>@endif
             </div>
         </div>
 

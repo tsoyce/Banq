@@ -1,0 +1,76 @@
+/* A392 · Телефон (до 639px): больше площади экрана под содержимое.
+   Слой не указан намеренно: правила должны перебивать утилиты Tailwind (p-6, text-4xl), которые лежат в @layer utilities.
+   Проверка — tests/Feature/MobileLayoutTest.php. */
+
+@media (max-width: 639px) {
+    /* Поля страницы и шапка: было 16px по краям и шапка 72px — стало 10px и 56px */
+    .shell { padding-inline: 0.625rem; gap: 1rem; }
+    .site-footer { padding-inline: 0.625rem; }
+    .header-row { height: 56px; padding-inline: 0.625rem; gap: 0.25rem; }
+    .logo-pill { height: 36px; padding: 0 0.75rem 0 0.65rem; border-radius: 11px; font-size: 0.95rem; gap: 0.45rem; }
+    .logo-mark { height: 15px; }
+    .nav-toggle { width: 38px; height: 38px; }
+    .nav-toggle i { left: 10px; }
+    .nav-toggle i:nth-child(1) { top: 12px; }
+    .nav-toggle i:nth-child(2) { top: 18px; }
+    .nav-toggle i:nth-child(3) { top: 24px; }
+    .site-header .beta { margin-left: calc(-36px - 0.25rem - 6px); transform: translateY(-17px); }
+
+    /* Карточки: внутренние поля 24–48px → 16px (у p-5 — 18px) */
+    .card:is(.p-6, .p-7, .p-8, .p-9, .p-10, .p-12), .glass:is(.p-6, .p-7, .p-8) { padding: 1rem; }
+    .card.p-5 { padding: 1.125rem; }
+
+    /* Заголовки страниц: 36–48px занимали по 3–4 строки первого экрана */
+    h1.font-display:is(.text-4xl, .text-5xl) { font-size: 1.875rem; line-height: 1.08; }
+    h1.font-display.text-\[34px\] { font-size: 1.875rem; }
+    h1.font-display.text-5xl.sm\:text-6xl { font-size: 2.25rem; }
+
+    /* Ряд действий: подписи прячутся, остаются иконки (подсказка — title/aria-label).
+       Первая кнопка с .act-main сохраняет подпись — это главное действие страницы. */
+    .act-row { gap: 0.375rem; }
+    .act-row .lbl { display: none; }
+    .act-row :is(.btn, .fav-btn.btn-like):not(.act-main) { width: 40px; height: 40px; padding: 0; gap: 0; flex: none; }
+    .act-row .act-main { padding-inline: 0.95rem; }
+    .act-row .act-main svg { display: none; } /* стрелка у главной кнопки — лишние 24px, из-за них ряд переносился */
+
+    /* Абзацы: text-wrap: pretty на узкой колонке недобивал строки — справа оставалась пустота */
+    :is(p, li, dd, blockquote) { text-wrap: wrap; }
+
+    /* Плитки с цифрами в 3 колонки: слова больше не рвутся по буквам («обслуживан-ие») */
+    .cells.cols-3 > * { padding: 0.7rem 0.6rem; }
+    .cells.cols-3 .cell-label { overflow-wrap: normal; word-break: keep-all; font-size: 9px; letter-spacing: 0.02em; }
+
+    /* Таблицы в статьях: колонки шире, строки ниже (было по 480px высотой на строку) */
+    .prose-banq table { font-size: 0.8125rem; line-height: 1.4; }
+    .prose-banq th, .prose-banq td { min-width: 10.5rem; padding: 0.55em 0.7em; }
+    .prose-banq :is(th, td):first-child { min-width: 6.5rem; }
+}
+
+/* Строка каталога карт на узком экране: пластик и название сверху, цифры — одной строкой во всю ширину */
+@media (max-width: 899px) {
+    .card-offer { grid-template-columns: 92px minmax(0, 1fr); grid-template-areas: 'pl head' 'pl chips' 'nums nums' 'act act'; gap: 0.5rem 0.9rem; }
+    .card-offer > a:first-child { grid-area: pl; }
+    .card-offer > .min-w-0 { display: contents; }
+    .card-offer > .min-w-0 > a { grid-area: head; }
+    .card-offer > .min-w-0 > div:not(.key-nums) { grid-area: chips; align-self: start; }
+    .card-offer > .min-w-0 > * { margin: 0 !important; }
+    .card-offer .key-nums { grid-area: nums; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding-top: 0.7rem; border-top: 1px solid var(--line); }
+    .card-offer .key-nums b { font-size: 1.05rem; white-space: normal; }
+    .card-offer > :last-child { grid-area: act; }
+}
+
+/* Строка каталога вкладов в узком списке: «Подробнее» убрана (ведёт заголовок), избранное и сравнение — под ставкой */
+@container (max-width: 440px) {
+    .offer { grid-template-areas: 'head rate' 'head actions' 'feats feats'; gap: 0.5rem 0.9rem; padding: 1rem; }
+    .offer-head { align-self: start; }
+    .offer-actions { justify-content: flex-end; gap: 0.35rem; }
+    .offer-actions .offer-more { display: none; }
+    .offer-actions :is(.fav-btn, .cmp-btn) { width: 34px; height: 34px; }
+    .offer-feats { padding-top: 0.7rem; }
+}
+
+/* Кнопка «Войти» в шапке: на телефоне — круглый значок без подписи */
+@media (max-width: 639px) {
+    .site-header .act-icon { width: 40px; height: 40px; padding: 0; gap: 0; }
+    .site-header .act-icon .lbl { display: none; }
+}

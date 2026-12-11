@@ -114,14 +114,14 @@
                     <div><p class="cell-label">{{ $label }}</p><p class="font-display font-bold text-base sm:text-[1.6rem] leading-tight tabular mt-1 break-words {{ $hi ? 'text-grad' : '' }}">{{ $value }}</p></div>
                 @endforeach
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" x-data class="btn" :class="$store.cardCompare.has({{ $card->id }}) ? 'btn-primary' : 'btn-ghost'" @click="$store.cardCompare.toggle(@js($cmp))">
+            <div class="act-row flex flex-wrap items-center gap-2">{{-- A392 --}}
+                <button type="button" x-data class="btn" aria-label="Сравнить" :title="$store.cardCompare.has({{ $card->id }}) ? 'Убрать из сравнения' : 'Добавить к сравнению'" :class="$store.cardCompare.has({{ $card->id }}) ? 'btn-primary' : 'btn-ghost'" @click="$store.cardCompare.toggle(@js($cmp))">
                     @include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4'])
-                    <span x-text="$store.cardCompare.has({{ $card->id }}) ? 'В сравнении' : 'Добавить к сравнению'">Добавить к сравнению</span>
+                    <span class="lbl" x-text="$store.cardCompare.has({{ $card->id }}) ? 'В сравнении' : 'Добавить к сравнению'">Добавить к сравнению</span>
                 </button>
                 @include('partials.fav', ['type' => 'card', 'id' => $card->id, 'on' => auth()->user()?->hasFavorite($card), 'wide' => true])
                 @if ($card->source_url || $bank->website)
-                    <a href="{{ $card->source_url ?: $bank->website }}" target="_blank" rel="noopener nofollow" class="btn btn-outline">Оформить на сайте банка @include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>
+                    <a href="{{ $card->source_url ?: $bank->website }}" target="_blank" rel="noopener nofollow" class="btn btn-outline" title="Оформить на сайте банка" aria-label="Оформить на сайте банка"><span class="lbl">Оформить на сайте банка</span> @include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>
                 @endif
             </div>
         </div>

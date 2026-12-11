@@ -97,4 +97,5 @@
     'reply' => 'M9 17l-5-5 5-5M20 18v-2a4 4 0 0 0-4-4H4',
     'car' => 'M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h14l2 5v5M3 12h18', // A80 автокредит
 ])
-<svg class="{{ $c ?? 'w-5 h-5' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $paths[$i] ?? '' }}"/></svg>
+{{-- A394 · $c из внешнего @foreach (страна, карта) протекал сюда объектом — иконка выходила нулевого размера; берём только строку --}}
+<svg class="{{ isset($c) && is_string($c) ? $c : 'w-5 h-5' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $paths[$i] ?? '' }}"/></svg>

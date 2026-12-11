@@ -21,9 +21,9 @@
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $package->name }}</h1>
                 @if ($package->description)<p class="muted mt-4 max-w-2xl">{{ $package->description }}</p>@endif
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="act-row flex flex-wrap gap-2">{{-- A392 --}}
                 @if ($package->source_url || $bank->website)
-                    <a href="{{ $package->source_url ?: $bank->website }}" target="_blank" rel="noopener nofollow" class="btn btn-outline w-fit">Подключить на сайте банка @include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>
+                    <a href="{{ $package->source_url ?: $bank->website }}" target="_blank" rel="noopener nofollow" class="btn btn-outline w-fit" title="Подключить на сайте банка" aria-label="Подключить на сайте банка"><span class="lbl">Подключить на сайте банка</span> @include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4'])</a>
                 @endif
                 @include('partials.compare-toggle', ['type' => 'packages', 'item' => $package, 'wide' => true]){{-- A53 --}}
             </div>

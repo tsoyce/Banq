@@ -23,6 +23,7 @@
 @import './search.css'; /* A272 · поиск по сайту: окно в шапке и страница /search */
 @import './perks.css'; /* A301–A308 · авторские рейтинги и плюшки */
 @import './admin.css'; /* A332 · оболочка админки; A330 — тарифы таблицей */
+@import './mobile.css'; /* A392 · телефон: поля, шапка, иконки вместо подписей — без слоя, перебивает утилиты */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';

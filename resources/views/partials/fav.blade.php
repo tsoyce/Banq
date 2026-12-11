@@ -6,11 +6,11 @@
         <button class="fav-btn {{ ($wide ?? false) ? 'btn-like' : '' }} {{ ($on ?? false) ? 'is-on' : '' }}" :class="{ 'is-on': on }" :aria-pressed="on"
                 :title="on ? 'Убрать из избранного' : 'В избранное'" aria-label="Избранное">
             @include('partials.icon', ['i' => 'heart', 'c' => ($wide ?? false) ? 'w-4 h-4' : 'w-[18px] h-[18px]'])
-            @if ($wide ?? false)<span x-text="on ? 'В избранном' : 'В избранное'">{{ ($on ?? false) ? 'В избранном' : 'В избранное' }}</span>@endif
+            @if ($wide ?? false)<span class="lbl" x-text="on ? 'В избранном' : 'В избранное'">{{ ($on ?? false) ? 'В избранном' : 'В избранное' }}</span>@endif
         </button>
     </form>
 @else
     <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="fav-btn {{ ($wide ?? false) ? 'btn-like' : '' }}" title="Войдите, чтобы сохранять в избранное" aria-label="В избранное">
-        @include('partials.icon', ['i' => 'heart', 'c' => ($wide ?? false) ? 'w-4 h-4' : 'w-[18px] h-[18px]'])@if ($wide ?? false)<span>В избранное</span>@endif
+        @include('partials.icon', ['i' => 'heart', 'c' => ($wide ?? false) ? 'w-4 h-4' : 'w-[18px] h-[18px]'])@if ($wide ?? false)<span class="lbl">В избранное</span>@endif
     </a>
 @endauth

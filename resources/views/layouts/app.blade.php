@@ -71,7 +71,7 @@
                     </div>
                 </div>
             @else
-                <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="btn btn-ghost">Войти</a>
+                <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="btn btn-ghost act-icon" title="Войти" aria-label="Войти">@include('partials.icon', ['i' => 'user', 'c' => 'w-[18px] h-[18px]'])<span class="lbl">Войти</span></a>{{-- A392 · на телефоне — только значок --}}
             @endauth
         </div>
     </div>
