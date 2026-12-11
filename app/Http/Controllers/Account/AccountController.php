@@ -17,6 +17,7 @@ use App\Services\Deposits\DepositFilters;
 use App\Services\Deposits\DepositOffer;
 use App\Services\Ratings\RatingBoard;
 use App\Support\Countries;
+use App\Services\Deposits\RateChanges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -63,6 +64,8 @@ class AccountController extends Controller
 
         return view('account.favorites', $this->shell($user) + [
             'deposits' => $this->favoriteDeposits($user),
+            // A373 · что изменилось по избранным вкладам за 30 дней
+            'rateChanges' => app(RateChanges::class)->since(now()->subDays(30), $user->favorites()->where('favoritable_type', 'deposit')->pluck('favoritable_id')->all())->take(12),
             'banks' => $banks->map(fn (Bank $b) => ['bank' => $b, 'score' => $board->for($b), 'stats' => $directory->for($b)]),
             'filters' => new DepositFilters,
             // A33 · избранные карты (строками каталога с оценкой Banq)

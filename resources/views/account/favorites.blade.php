@@ -24,6 +24,25 @@
                 <a href="{{ route('deposits.index') }}" class="btn btn-primary">В каталог вкладов</a>
             </div>
         @endforelse
+        {{-- A373 · Изменения ставок за 30 дней --}}
+        @if ($rateChanges->isNotEmpty())
+            <div class="card !p-4 lg:!p-5 space-y-2" data-reveal>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-semibold">Ставки изменились за 30 дней</h3>
+                    <a href="{{ route('account.settings') }}#notify" class="text-xs muted hover:underline">{{ auth()->user()->wants('rate_changes') ? 'Письма включены' : 'Присылать письмом' }}</a>
+                </div>
+                <ul class="divide-y divide-[var(--line)] text-sm">
+                    @foreach ($rateChanges as $c)
+                        <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                            <a href="{{ route('deposits.show', $c['product']) }}" class="min-w-0 hover:underline"><b>{{ $c['product']->name }}</b>
+                                <span class="muted">· {{ implode(', ', array_filter([$c['currency'], $c['term'] ? $c['term'].' мес.' : null])) }}</span></a>
+                            <span class="tabular whitespace-nowrap"><span class="muted">{{ $c['date']->translatedFormat('j M') }}</span>
+                                <s class="muted">{{ rate_format($c['old']) }}</s> → <b class="{{ $c['new'] > $c['old'] ? 'status-approved' : 'status-rejected' }}">{{ rate_format($c['new']) }}</b></span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         <p class="text-xs muted px-1">Ставки — лучшие действующие в {{ country()?->currency ?? 'национальной валюте' }}, по данным банков.</p>
     </section>
 
