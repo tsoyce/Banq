@@ -76,6 +76,7 @@ app/
 │                    Types/{Deposit,Card,Package,Bank,PaymentSystem}Compare   A53 универсальное сравнение; LoanCompare — A86
 ├─ views: compare/{index,show,_tabs}, partials/compare-toggle ($type, $item, $wide, $class)   A53
 ├─ Services/Exchange/Entities/ PaymentSystem, CardTier, Card, ServicePackage Entity + Concerns/ResolvesBank  A31
+├─ Services/Exchange/Entities/PerkEntity  A367 плюшки в обмене (`perks`): ключ slug/name, kind понимает русские подписи, `links` — «тип:slug» или {key, visits, unlimited, terms}, заменяет связи целиком; PerkResource::exchangeEntity → «Экспорт» и «Таблица» в списке
 ├─ Models/ Post, PostCategory, Tag, PostReaction, Comment  A37 журнал; Post::LINK_TYPES, cascade(), syncLinks(), about()
 ├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached() (A275: в кеше post_sections.v2 — массивы атрибутов, модели — раз за запрос в контейнере post_sections.memo), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
 ├─ database/data/kz/*.json ........... пакеты обмена с первоисточниками: cards-2026-11 (A105), deposits/cards-2026-12 (A340–A342), -12b (A343–A345), -12c (A346–A348); uz/deposits-2026-12 (A370–A371), источники-файлы ставят миграции

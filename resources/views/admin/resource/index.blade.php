@@ -15,6 +15,10 @@
         @if ($resource->description())<p class="muted text-sm mt-1 max-w-2xl">{{ $resource->description() }}</p>@endif
     </div>
     <div class="flex flex-wrap gap-2">
+        @if ($resource->exchangeEntity()){{-- A368 · два вида одних данных: список с карточками и таблица «как Excel» --}}
+            <span class="chip whitespace-nowrap self-center" aria-current="page" style="background: var(--ink); color: var(--ink-text)">Список</span>
+            <a href="{{ route('admin.exchange.grid', $resource->exchangeEntity()) }}" class="chip whitespace-nowrap self-center" title="Те же записи таблицей: правка, вставка из Excel">Таблица</a>
+        @endif
         @foreach ($resource->headerActions() as $ha){{-- A106 --}}
             @if ($ha['post'] ?? false)
                 <form method="POST" action="{{ $ha['url'] }}">@csrf<button class="btn {{ ($ha['primary'] ?? false) ? 'btn-primary' : 'btn-ghost' }} !py-2.5 text-sm">@include('partials.icon', ['i' => $ha['icon'] ?? 'refill', 'c' => 'w-4 h-4']) {{ $ha['label'] }}</button></form>

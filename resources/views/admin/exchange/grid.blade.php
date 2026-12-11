@@ -8,7 +8,10 @@
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
             <h1 class="font-display font-bold text-3xl">{{ $entity->label() }} <span class="faint mono text-base font-normal">{{ $entity->key() }}</span></h1>
-            <p class="muted text-sm mt-1">Все поля записи. Только тарифы, по группам — <a href="{{ route('admin.tariffs.index') }}" class="underline">Тарифы</a>.</p>
+            <p class="muted text-sm mt-1">Все поля записи. Только тарифы, по группам — <a href="{{ route('admin.tariffs.index') }}" class="underline">Тарифы</a>.
+                @php($listKey = collect(app(\App\Admin\ResourceRegistry::class)->all())->search(fn ($r) => $r->exchangeEntity() === $entity->key()))
+                @if ($listKey){{-- A368 · обратно к списку с карточками --}}<a href="{{ route('admin.resource.index', $listKey) }}" class="underline">Списком</a>.@endif
+            </p>
         </div>
         <x-hscroll>
             @foreach ($entities as $key => $e)
