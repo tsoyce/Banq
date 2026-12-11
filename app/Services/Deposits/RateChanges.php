@@ -32,7 +32,8 @@ class RateChanges
         }
 
         $closed = DepositRate::query()->whereIn('deposit_product_id', $fresh->pluck('deposit_product_id')->unique())
-            ->whereIn('valid_to', $fresh->map(fn ($r) => $r->valid_from->toDateString())->unique()->values())
+            ->where('valid_to', '>=', $fresh->min('valid_from')->copy()->startOfDay())
+            ->where('valid_to', '<=', $fresh->max('valid_from')->copy()->endOfDay()) // дата хранится с временем — сравниваем диапазоном
             ->get()->groupBy(fn ($r) => self::key($r).'|'.$r->valid_to->toDateString());
 
         return $fresh->map(function (DepositRate $r) use ($closed) {

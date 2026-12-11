@@ -32,12 +32,12 @@
                     <a href="{{ route('account.settings') }}#notify" class="text-xs muted hover:underline">{{ auth()->user()->wants('rate_changes') ? 'Письма включены' : 'Присылать письмом' }}</a>
                 </div>
                 <ul class="divide-y divide-[var(--line)] text-sm">
-                    @foreach ($rateChanges as $c)
+                    @foreach ($rateChanges as $rc)
                         <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
-                            <a href="{{ route('deposits.show', $c['product']) }}" class="min-w-0 hover:underline"><b>{{ $c['product']->name }}</b>
-                                <span class="muted">· {{ implode(', ', array_filter([$c['currency'], $c['term'] ? $c['term'].' мес.' : null])) }}</span></a>
-                            <span class="tabular whitespace-nowrap"><span class="muted">{{ $c['date']->translatedFormat('j M') }}</span>
-                                <s class="muted">{{ rate_format($c['old']) }}</s> → <b class="{{ $c['new'] > $c['old'] ? 'status-approved' : 'status-rejected' }}">{{ rate_format($c['new']) }}</b></span>
+                            <a href="{{ route('deposits.show', $rc['product']) }}" class="min-w-0 hover:underline"><b>{{ $rc['product']->name }}</b>
+                                <span class="muted">· {{ implode(', ', array_filter([$rc['currency'], $rc['term'] ? $rc['term'].' мес.' : null])) }}</span></a>
+                            <span class="tabular whitespace-nowrap"><span class="muted">{{ $rc['date']->translatedFormat('j M') }}</span>
+                                <s class="muted">{{ rate_format($rc['old']) }}</s> → <b class="{{ $rc['new'] > $rc['old'] ? 'status-approved' : 'status-rejected' }}">{{ rate_format($rc['new']) }}</b></span>
                         </li>
                     @endforeach
                 </ul>
