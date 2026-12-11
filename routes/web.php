@@ -342,7 +342,9 @@ Route::get('/site.webmanifest', function () {
 // A251 · Карта сайта и robots.txt — адреса от APP_URL (после переезда на tsoy.in меняются сами)
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', fn () => response(implode("\n", [
-    'User-agent: *', 'Disallow: /admin', 'Disallow: /account', 'Disallow: /install', 'Disallow: /news/go/', '', 'Sitemap: '.route('sitemap'), '',
+    // A401 · адреса с параметрами (фильтры, сортировки) закрыты: краулеры перебирали десятки тысяч сочетаний /banks?can[]=…
+    'User-agent: *', 'Disallow: /admin', 'Disallow: /account', 'Disallow: /install', 'Disallow: /news/go/',
+    'Disallow: /*?', 'Allow: /*?page=', '', 'Sitemap: '.route('sitemap'), '',
 ]), 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->name('robots');
 
 // A42 · Страницы по адресу /{slug} и редиректы со старых адресов (WordPress tsoy.in, A43) — после всех маршрутов

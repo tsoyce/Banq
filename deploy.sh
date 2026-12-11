@@ -67,8 +67,10 @@ if [ -f storage/app/installed.json ]; then
         # приложения — параллельные запросы собирали манифест одновременно и падали. Чистим только кеши путей/конфига
         # (на chroot-сервере их и так нет); шаблоны Blade пересобираются сами по времени изменения файла.
         "$PHP_BIN" artisan config:clear
-        "$PHP_BIN" artisan route:clear
-        "$PHP_BIN" artisan event:clear
+        # A403 · Маршруты и события в кеше путей не хранят — chroot им не мешает. Без кеша каждый показ заново читал
+        # routes/web.php (~350 маршрутов) и искал слушателей. Не вышло — работаем без кеша, как раньше.
+        "$PHP_BIN" artisan route:cache || "$PHP_BIN" artisan route:clear
+        "$PHP_BIN" artisan event:cache || "$PHP_BIN" artisan event:clear
     fi
 else
     echo "→ сайт ещё не установлен: открой его в браузере, запустится мастер установки"
@@ -87,6 +89,14 @@ fi
 if [ "${BANQ_CRON:-1}" = "1" ] && command -v crontab >/dev/null 2>&1; then
     line="* * * * * bash $(pwd)/deploy/schedule.sh # banq-schedule"
     current="$(crontab -l 2>/dev/null || true)"
+    # A404 · Строка стояла дважды — schedule:run запускался два раза в минуту (~95 МБ и четверть ядра на каждый старт).
+    #   Лишние копии убираем, оставляем первую.
+    if [ "$(printf '%s\n' "$current" | grep -c 'banq-schedule' || true)" -gt 1 ]; then
+        if printf '%s\n' "$current" | awk '/banq-schedule/ { if (seen++) next } { print }' | crontab -; then
+            echo "→ cron: убраны повторы строки планировщика"
+            current="$(crontab -l 2>/dev/null || true)"
+        fi
+    fi
     if ! printf '%s\n' "$current" | grep -q 'banq-schedule'; then
         if { printf '%s\n' "$current" | grep -v '^$' || true; echo "$line"; } | crontab -; then
             echo "→ cron: планировщик добавлен (каждую минуту)"

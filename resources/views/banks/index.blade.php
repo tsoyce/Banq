@@ -49,12 +49,12 @@
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 muted">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px]'])</span>
             <input type="search" name="q" value="{{ $q }}" placeholder="{{ $scores->take(3)->map(fn ($x) => $x->bank->displayName())->implode(', ') ?: 'Название банка' }}…" class="input !pl-11">
         </label>
-        <input type="hidden" name="sort" value="{{ $sort }}">
+        @if ($sort !== 'objective')<input type="hidden" name="sort" value="{{ $sort }}">@endif
         @if ($kind)<input type="hidden" name="kind" value="{{ $kind->value }}">@endif
         @foreach ($can as $c)<input type="hidden" name="can[]" value="{{ $c }}">@endforeach
         <nav class="seg max-w-full max-sm:grid max-sm:grid-cols-2" aria-label="Сортировка">{{-- A36: на телефоне 2×2 вместо обрезанной ленты --}}
             @foreach (\App\Http\Controllers\BankController::SORTS as $key => $label)
-                <a href="{{ route('banks.index', array_filter(['sort' => $key, 'q' => $q, 'kind' => $kind?->value, 'can' => $can])) }}" class="{{ $sort === $key ? 'is-active' : 'muted' }}">{{ $label }}</a>
+                <a rel="nofollow" href="{{ route('banks.index', array_filter(['sort' => $key === 'objective' ? null : $key, 'q' => $q, 'kind' => $kind?->value, 'can' => $can])) }}" class="{{ $sort === $key ? 'is-active' : 'muted' }}">{{ $label }}</a>
             @endforeach
         </nav>
     </form>
@@ -62,22 +62,22 @@
     {{-- A207 · тип организации (если в стране есть не только универсальные банки) и «что можно сделать» --}}
     @php
         $bq = fn (array $o) => route('banks.index', array_filter(array_merge(['sort' => $sort === 'objective' ? null : $sort, 'q' => $q ?: null, 'kind' => $kind?->value, 'can' => $can], $o)));
-        $toggle = fn (string $f) => in_array($f, $can, true) ? array_values(array_diff($can, [$f])) : [...$can, $f];
+        $toggle = fn (string $f) => \App\Http\Controllers\BankController::canonicalCan(in_array($f, $can, true) ? array_diff($can, [$f]) : [...$can, $f]); // A402 · сразу канонический порядок, без 301
     @endphp
     <div class="space-y-2.5" data-reveal>
         @if ($kindCounts->count() > 1)
             <x-hscroll label="Тип организации" class="hscroll-end">
-                <a href="{{ $bq(['kind' => null]) }}" class="pill whitespace-nowrap {{ $kind ? '' : 'is-active' }}">Все <span class="count">{{ $kindCounts->sum() }}</span></a>
+                <a rel="nofollow" href="{{ $bq(['kind' => null]) }}" class="pill whitespace-nowrap {{ $kind ? '' : 'is-active' }}">Все <span class="count">{{ $kindCounts->sum() }}</span></a>
                 @foreach (\App\Enums\BankKind::cases() as $k)
                     @continue(! ($kindCounts[$k->value] ?? 0))
-                    <a href="{{ $bq(['kind' => $k->value]) }}" title="{{ $k->hint() }}" class="pill whitespace-nowrap {{ $kind === $k ? 'is-active' : '' }}">{{ $k->label() }} <span class="count">{{ $kindCounts[$k->value] }}</span></a>
+                    <a rel="nofollow" href="{{ $bq(['kind' => $k->value]) }}" title="{{ $k->hint() }}" class="pill whitespace-nowrap {{ $kind === $k ? 'is-active' : '' }}">{{ $k->label() }} <span class="count">{{ $kindCounts[$k->value] }}</span></a>
                 @endforeach
             </x-hscroll>
         @endif
         <x-hscroll label="Что можно сделать" class="hscroll-end">
             <span class="text-sm muted whitespace-nowrap self-center pr-1">Можно:</span>
             @foreach (\App\Enums\BankFeature::cases() as $f)
-                <a href="{{ $bq(['can' => $toggle($f->value)]) }}" class="pill !py-1.5 !text-sm whitespace-nowrap {{ in_array($f->value, $can, true) ? 'is-active' : '' }}">@include('partials.icon', ['i' => $f->icon(), 'c' => 'w-3.5 h-3.5']) {{ $f->label() }}</a>
+                <a rel="nofollow" href="{{ $bq(['can' => $toggle($f->value)]) }}" class="pill !py-1.5 !text-sm whitespace-nowrap {{ in_array($f->value, $can, true) ? 'is-active' : '' }}">@include('partials.icon', ['i' => $f->icon(), 'c' => 'w-3.5 h-3.5']) {{ $f->label() }}</a>
             @endforeach
         </x-hscroll>
     </div>

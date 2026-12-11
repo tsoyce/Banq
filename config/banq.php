@@ -21,6 +21,10 @@ return [
         'slow_ms' => (int) env('BANQ_PERF_SLOW_MS', 1000),
         'slow_queries' => (int) env('BANQ_PERF_SLOW_QUERIES', 100),
     ],
+    // A400 · Краулеры на адресах с фильтрами: показов в минуту с одного адреса, потом 429. 0 — без ограничения
+    'bots' => [
+        'per_minute' => (int) env('BANQ_BOTS_PER_MINUTE', 20),
+    ],
     // A55 · Соцсети: ключи API для счётчиков подписчиков (можно задать и в админке → «Автор и соцсети»)
     'social' => [
         'auto_refresh' => env('BANQ_SOCIAL_AUTO_REFRESH', true),
