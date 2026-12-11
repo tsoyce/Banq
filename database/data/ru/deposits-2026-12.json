@@ -1,0 +1,534 @@
+{
+ "_note": "A390 · Россия: страна, три банка и 5 вкладов с официальных сайтов. Собрано 11.12.2026 встроенным браузером. Ставки — для всех клиентов, без надбавок за премиальное обслуживание и подписки. Альфа-Банк: ставки калькулятора на 1 млн ₽. Т-Банк: СмартВклад без подписки, диапазоны сроков разложены по месяцам. Газпромбанк: сроки в днях (61…1095) переведены в месяцы; «Ключевой момент» — переменная ставка (ключевая ЦБ 14% + фиксированное значение), записаны итоговые ставки на 11.12.2026. Сбер (сайт не открылся) и ВТБ (ставки по срокам только в PDF) не заведены. Сверьте перед «Применить».",
+ "_checked": "2026-12-11",
+ "_sources": [
+  "https://alfabank.ru/make-money/deposits/alfa/",
+  "https://alfabank.ru/make-money/deposits/new-money/",
+  "https://www.tbank.ru/savings/deposit/tariffs/",
+  "https://www.gazprombank.ru/personal/increase/deposits/detail/7937943/",
+  "https://www.gazprombank.ru/personal/increase/deposits/detail/7582023/"
+ ],
+ "countries": [
+  {
+   "code": "RU",
+   "name": "Россия",
+   "name_genitive": "России",
+   "name_locative": "в России",
+   "name_en": "Russia",
+   "name_native": "Россия",
+   "flag": "🇷🇺",
+   "currency": "RUB",
+   "currency_symbol": "₽",
+   "currencies": [
+    "RUB",
+    "CNY"
+   ],
+   "timezone": "Europe/Moscow",
+   "phone_code": "+7",
+   "central_bank": {
+    "short": "Банк России",
+    "name": "Центральный банк Российской Федерации",
+    "url": "https://www.cbr.ru"
+   },
+   "regulator": {
+    "short": "Банк России",
+    "name": "Центральный банк Российской Федерации",
+    "url": "https://www.cbr.ru"
+   },
+   "deposit_guarantee": {
+    "short": "АСВ",
+    "name": "Агентство по страхованию вкладов"
+   },
+   "is_active": true
+  }
+ ],
+ "banks": [
+  {
+   "country": "RU",
+   "code": "ALFA",
+   "name": "Альфа-Банк",
+   "short_name": "Альфа",
+   "aliases": [
+    "Alfa-Bank",
+    "Альфа Банк",
+    "Альфа"
+   ],
+   "website": "https://alfabank.ru",
+   "kind": "universal",
+   "deposit_insured": true
+  },
+  {
+   "country": "RU",
+   "code": "TBANK",
+   "name": "Т-Банк",
+   "short_name": "Т-Банк",
+   "aliases": [
+    "T-Bank",
+    "Тинькофф",
+    "Tinkoff"
+   ],
+   "website": "https://www.tbank.ru",
+   "kind": "digital",
+   "deposit_insured": true
+  },
+  {
+   "country": "RU",
+   "code": "GPB",
+   "name": "Газпромбанк",
+   "short_name": "Газпромбанк",
+   "aliases": [
+    "Gazprombank",
+    "ГПБ"
+   ],
+   "website": "https://www.gazprombank.ru",
+   "kind": "universal",
+   "is_state": true,
+   "deposit_insured": true
+  }
+ ],
+ "deposit_products": [
+  {
+   "country": "RU",
+   "bank": "ALFA",
+   "slug": "alfa-vklad",
+   "name": "Альфа-Вклад",
+   "type": "savings",
+   "currencies": [
+    "RUB"
+   ],
+   "term_min": 2,
+   "term_max": 36,
+   "min_amount": 50000,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "early_withdrawal": "reduced_rate",
+   "early_rate": 0.005,
+   "online_opening": true,
+   "source_url": "https://alfabank.ru/make-money/deposits/alfa/",
+   "rates": [
+    {
+     "currency": "RUB",
+     "term_months": 2,
+     "rate": 11.9,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 3,
+     "rate": 13.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 4,
+     "rate": 13.4,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 5,
+     "rate": 13.6,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 6,
+     "rate": 13.6,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 7,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 8,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 9,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 10,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 11,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 12,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 18,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 24,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 36,
+     "rate": 13.1,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "RU",
+   "bank": "ALFA",
+   "slug": "alfa-vklad-novye-dengi",
+   "name": "Альфа-Вклад для новых денег",
+   "type": "savings",
+   "currencies": [
+    "RUB"
+   ],
+   "term_min": 2,
+   "term_max": 36,
+   "min_amount": 10000,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "online_opening": true,
+   "description": "Для денег, которых не было в банке.",
+   "source_url": "https://alfabank.ru/make-money/deposits/new-money/",
+   "rates": [
+    {
+     "currency": "RUB",
+     "term_months": 2,
+     "rate": 12.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 3,
+     "rate": 13.6,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 4,
+     "rate": 13.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 5,
+     "rate": 13.7,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 6,
+     "rate": 13.7,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 7,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 8,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 9,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 10,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 11,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 12,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 18,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 24,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 36,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "RU",
+   "bank": "TBANK",
+   "slug": "tbank-smartvklad",
+   "name": "СмартВклад",
+   "type": "demand",
+   "currencies": [
+    "RUB"
+   ],
+   "term_min": 1,
+   "term_max": 24,
+   "min_amount": 50000,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "choice",
+   "online_opening": true,
+   "description": "Частичное снятие — через 60 дней после открытия, от 15 000 ₽.",
+   "source_url": "https://www.tbank.ru/savings/deposit/tariffs/",
+   "rates": [
+    {
+     "currency": "RUB",
+     "term_months": 1,
+     "rate": 12.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 2,
+     "rate": 12.3,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 3,
+     "rate": 12.3,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 4,
+     "rate": 12.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 5,
+     "rate": 12.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 6,
+     "rate": 12.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 7,
+     "rate": 11.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 12,
+     "rate": 11.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 18,
+     "rate": 11.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 24,
+     "rate": 11.5,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "RU",
+   "bank": "GPB",
+   "slug": "gpb-klyuchevoj-moment",
+   "name": "Ключевой момент",
+   "type": "savings",
+   "currencies": [
+    "RUB"
+   ],
+   "term_min": 4,
+   "term_max": 36,
+   "min_amount": 100000,
+   "max_amount": 15000000,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "online_opening": true,
+   "description": "Ставка = ключевая ставка ЦБ + фиксированное значение (от −0,4% на 120 дней до +2% на 1095 дней). Меняется вслед за ключевой.",
+   "source_url": "https://www.gazprombank.ru/personal/increase/deposits/detail/7937943/",
+   "rates": [
+    {
+     "currency": "RUB",
+     "term_months": 4,
+     "rate": 13.6,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 6,
+     "rate": 13.7,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 7,
+     "rate": 13.8,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 12,
+     "rate": 13.8,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 18,
+     "rate": 14.3,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 24,
+     "rate": 15.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 36,
+     "rate": 16.0,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "country": "RU",
+   "bank": "GPB",
+   "slug": "gpb-novye-dengi",
+   "name": "Новые деньги",
+   "type": "savings",
+   "currencies": [
+    "RUB"
+   ],
+   "term_min": 2,
+   "term_max": 36,
+   "min_amount": 15000,
+   "max_amount": 10000000,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "end",
+   "interest_to": "account",
+   "early_withdrawal": "reduced_rate",
+   "early_rate": 0.01,
+   "online_opening": true,
+   "description": "Ставки с надбавкой 3% за новые деньги, при открытии онлайн.",
+   "source_url": "https://www.gazprombank.ru/personal/increase/deposits/detail/7582023/",
+   "rates": [
+    {
+     "currency": "RUB",
+     "term_months": 2,
+     "rate": 12.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 3,
+     "rate": 13.6,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 4,
+     "rate": 14.0,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 5,
+     "rate": 13.7,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 6,
+     "rate": 13.7,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 7,
+     "rate": 13.2,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 12,
+     "rate": 12.9,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 18,
+     "rate": 11.25,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 24,
+     "rate": 11.5,
+     "valid_from": "2026-12-11"
+    },
+    {
+     "currency": "RUB",
+     "term_months": 36,
+     "rate": 12.0,
+     "valid_from": "2026-12-11"
+    }
+   ]
+  }
+ ]
+}
