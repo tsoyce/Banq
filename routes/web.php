@@ -99,7 +99,6 @@ $reviewTypes = implode('|', array_keys(ReviewTargets::TYPES));
 Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
 Route::get('/ratings/people/{type?}', [ReviewController::class, 'board'])->where('type', $reviewTypes)->name('ratings.people');
 Route::middleware('auth')->group(function () use ($reviewTypes) {
-    Route::post('/banks/{bank:slug}/reviews', [ReviewController::class, 'storeBank'])->middleware('throttle:6,1')->name('reviews.store');
     Route::post('/reviews/{review}/vote', [ReviewController::class, 'vote'])->whereNumber('review')->middleware('throttle:30,1')->name('reviews.vote');
     Route::post('/reviews/{review}/report', [ReviewController::class, 'report'])->whereNumber('review')->middleware('throttle:10,1')->name('reviews.report');
     Route::post('/reviews/{type}/{slug}', [ReviewController::class, 'store'])->where('type', $reviewTypes)->middleware('throttle:6,1')->name('reviews.save');

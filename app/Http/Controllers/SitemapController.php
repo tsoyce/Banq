@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuthorRating;
 use App\Models\Bank;
 use App\Models\Card;
 use App\Models\DepositProduct;
 use App\Models\Loan;
 use App\Models\PaymentSystem;
+use App\Models\Perk;
 use App\Models\Post;
+use App\Models\PostSection;
 use App\Models\ServicePackage;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -33,7 +36,9 @@ class SitemapController extends Controller
         $add = function (string $loc, $at = null) use (&$out) {
             $out[$loc] = ['loc' => $loc, 'lastmod' => $at?->toAtomString()];
         };
-        foreach (['home', 'blog.index', 'news.index', 'banks.index', 'deposits.index', 'cards.index', 'loans.index', 'packages.index', 'payment-systems.index', 'ratings', 'author'] as $name) {
+        // A361 · + плюшки, авторские и народный рейтинги, отзывы, сравнение, «Что нового»
+        foreach (['home', 'blog.index', 'news.index', 'banks.index', 'deposits.index', 'cards.index', 'loans.index', 'packages.index', 'payment-systems.index', 'ratings', 'author',
+            'perks.index', 'ratings.author', 'ratings.people', 'reviews.index', 'compare.index', 'changelog'] as $name) {
             if (app('router')->has($name)) {
                 $add(route($name));
             }
@@ -53,6 +58,11 @@ class SitemapController extends Controller
         foreach ([[Card::class, 'cards.show'], [Loan::class, 'loans.show'], [ServicePackage::class, 'packages.show'], [PaymentSystem::class, 'payment-systems.show']] as [$model, $route]) {
             $safe(fn () => $model::query()->active()->get()->each(fn ($m) => $add(route($route, $m->slug), $m->updated_at)));
         }
+
+        // A361 · разделы журнала, плюшки и авторские рейтинги — у них есть страницы, но в карте сайта их не было
+        $safe(fn () => PostSection::query()->active()->get()->each(fn (PostSection $s) => $add($s->url(), $s->updated_at)));
+        $safe(fn () => Perk::query()->active()->get()->each(fn (Perk $p) => $add($p->url(), $p->updated_at)));
+        $safe(fn () => AuthorRating::query()->published()->get()->each(fn (AuthorRating $r) => $add($r->url(), $r->updated_at)));
 
         return array_values($out);
     }

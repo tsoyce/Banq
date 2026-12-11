@@ -3,6 +3,7 @@
 > Карта кода: что где лежит, что от чего зависит, какие переменные и функции есть.
 > **Правило:** любой PR, который добавляет модуль, таблицу, переменную, маршрут или настройку, обновляет этот файл.
 > Метки `A01…` связывают код с записями в [JOURNAL.md](JOURNAL.md) — их же видно в комментариях в коде.
+> **Что где на сайте и в админке, цепочки «собрать → проверить → применить», способы внести данные** — [MAP.md](MAP.md) (A366, сверяется тестом `FunctionalMapTest`).
 
 ## 1. Дерево проекта
 
@@ -51,8 +52,7 @@ app/
 │        Admin/TariffController ..... A330 тарифы таблицей: show (колонки из TariffSheets), rows (GridController::rows + отметки правок, названия вкладов), history (A331: правки полей, цепочка ставок)
 │        Admin/SearchController ..... A24 поиск ⌘K (JSON); A70 — все ресурсы роли по Navigation, в пределах стран сотрудника
 │        Admin/{Rating,Review}Controller ... A18 авторская оценка + данные банка, снимок; модерация отзывов
-├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Country (A21), ApiToken (A23)
-├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Favorite (A28), SavedComparison (A28), UserIdentity (A209)
+├─ Models/ Setting, Bank, DepositProduct, DepositRate, Import, User, Rating (A18), Review (A18), Country (A21), ApiToken (A23), Favorite (A28), SavedComparison (A28), UserIdentity (A209)
 ├─ Models/ PaymentSystem, CardTier, Card, ServicePackage (A30) · Enums/CardKind (A30: debit/credit/prepaid) · Enums/CardAudience (A54: personal/business — физлицам/бизнесу)
 ├─ Http/Controllers/ CardController (каталог, карточка, сравнение), PaymentSystemController, ServicePackageController  A33
 ├─ Services/Database/DatabaseSwitcher  A34 переключение SQLite ⇄ MySQL: миграции, перенос таблиц, копии .env, откат; A38 только таблицы своей базы, explain() ошибок SQL; A41 пересоздание остатков прошлой попытки
@@ -137,14 +137,12 @@ app/
 │              ReviewFeed (лента на странице предмета + свой отзыв), ReviewFlags (метки модератору)   A90–A93
 ├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка, A21 — по стране)  A03 A05 A13
 │          CurrentCountry (текущая страна, scoped)  A21
-├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
-└─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
-├─ Support/ Installation (признак установки), Settings (настройки+кеш), Market (срез рынка)  A03 A05 A13
 │          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
 │          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350)  A282–A284
-└─ helpers.php ...................... settings(), project_years(), rate_format(), plural()
+├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
+├─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
 database/migrations/2026_11_27_003000_create_card_tables  A30 карты, пакеты, платёжные системы (+ PaymentSystemSeeder: 10 систем, 32 уровня)
@@ -424,11 +422,10 @@ HTTP запрос
 | GET | `/search?q=&type=` | search | все; throttle 60/мин (A271); type ∈ SiteSearch::TYPES — один раздел до 60 записей; noindex |
 | GET | `/search/suggest?q=` | search.suggest | все; throttle 120/мин; JSON окна поиска: группы по 4 записи, `swapped` — запрос в другой раскладке (A271) |
 | GET | `/changelog` | changelog | все (A110): «Что нового», выпуски из `changelog/*.md` |
-| POST | `/banks/{slug}/reviews` | reviews.store | вошедшие; throttle 6/мин (A18) |
 | POST | `/reviews/{review}/vote` | reviews.vote | вошедшие; throttle 30/мин (A18) |
 | GET | `/reviews?type=&score=&sort=helpful` | reviews.index | все; лента отзывов страны (A90) |
 | GET | `/ratings/people/{type?}` (bank\|deposit\|card\|loan\|package\|payment_system) | ratings.people | все; народный рейтинг вида (A92) |
-| POST | `/reviews/{type}/{slug}` | reviews.save | вошедшие; throttle 6/мин; отзыв о любом предмете (A90; `/banks/{slug}/reviews` — старый адрес, тот же обработчик) |
+| POST | `/reviews/{type}/{slug}` | reviews.save | вошедшие; throttle 6/мин; отзыв о любом предмете (A90; старый `/banks/{slug}/reviews` убран в A366) |
 | POST | `/reviews/{review}/report` (reason, note) | reviews.report | вошедшие; throttle 10/мин; одна жалоба от человека (A90) |
 | GET/POST | `/register` | register | гости; throttle 5/мин (A18) |
 | GET | `/account`, `/account/{reviews,favorites,comparisons,settings}` | account.* | вошедшие (A28); `reviews?status=` |
@@ -616,7 +613,7 @@ HTTP запрос
 - **Свои страницы админки:** `app(AdminScope::class)->apply($query, 'country_id')`, код страны для выгрузок — `clampCode()` (сотрудник с ограничениями всегда получает свою страну).
 - Ограничения сотрудника пока не касаются API-токенов и CLI (`banq:import`), а в табличном редакторе и импорте — только страна по умолчанию: строки с явным чужим банком движок обмена не отсекает.
 
-## 13. Универсальное сравнение — A53
+## 13a. Универсальное сравнение — A53
 
 - **Новый вид продукта** (кредиты, страховки…): класс `App\Services\Compare\Types\XxxCompare extends CompareType` (key, label, genitive, forms, icon, store, storageKey, catalogUrl, hint, items, head, rows, note) + строка в `CompareRegistry::TYPES` (убрать из `SOON`) + строка в `COMPARE_TYPES` (resources/js/app.js) + `@include('partials.compare-toggle', ['type' => 'xxx', 'item' => $m])` в каталоге. Страница, вкладка, плитка раздела, сохранение в кабинет, панель внизу — общие.
 - Строки `rows()`: `['group' => 'Подзаголовок']` или `['label', 'value' => fn, 'num' => fn → ?float, 'dir' => 'max'|'min', 'big' => bool, 'small' => bool, 'href' => fn]`. Лучшее выделяется, если числа различаются и на экране значения не совпадают; «Только различия» прячет строки с одинаковым текстом.
@@ -627,7 +624,7 @@ HTTP запрос
 - **Новый источник новостей:** админка → Контент → Источники новостей (лента RSS/Atom/JSON Feed — вид сам; страница без ленты — вид «HTML», селекторы `item`, `title`, `link` «a@href», `date`, `summary`, `image`). Общим СМИ — «Только со словами», иначе в модерацию пойдёт всё подряд. «Публиковать без проверки» — только регулятору и самим банкам.
 - **Как собирается:** cron `banq:news-fetch` каждые 10 мин → источники, у которых прошёл интервал (после ошибок — реже, до ×16) → `Fetcher` (robots.txt, пауза, ETag) → `FeedParser` → фильтр слов и возраста → `NewsTriage` (A230: не по теме — не сохраняем; бесспорное — сразу на сайт, спорное — на проверку с причиной; режим источника `publish_mode`; пороги `banq.news.topic_publish`/`topic_review`) → без повторов → `EntityLinker` → `news_items`. Пересмотр собранного без решения модератора — `banq:news-retriage`. Без cron — `NewsCollector::ensureFresh()` с главной и /news. Чистка старых непроверенных — `banq:news-fetch --prune` (ежедневно).
 - **Права сайтов:** храним и показываем только заголовок, анонс ≤360 знаков, дату и ссылку на оригинал (через `/news/go`, nofollow). Полный текст — только своими словами через «В журнал» (черновик с `source_name/source_url`). Условия сайта — поле `terms_note` источника.
-- **Сбор данных продуктов:** источник (админка → Данные → Источники данных) или пакет (`php artisan banq:harvest --file=… --country=KZ`, загрузка в «Сбор данных») → `HarvestManager::queue` делает dry-run движка обмена → в очередь, только если есть изменения → человек смотрит «было → стало» → «Применить» (импорт `source=parser`, история в `imports`). Ставки закрываются, не перезаписываются (движок обмена).
+- **Сбор данных продуктов:** источник (админка → Данные → Источники данных) или пакет (`php artisan banq:harvest --file=… --country=KZ`, загрузка в «Сбор данных») → `HarvestManager::queue` делает dry-run движка обмена → в очередь, только если есть изменения → человек смотрит «было → стало» → «Применить» (импорт `source=parser`, история в `imports`). Ставки закрываются, не перезаписываются (движок обмена). Пакет из репозитория, который ни разу не собирали, планировщик ставит в очередь сам (A360); очереди и источники с ошибкой — на обзоре админки (A363).
 - **Пакеты в репозитории** — `database/data/{страна}/*.json` в формате обмена + служебные `_sources` (адреса первоисточников), `_checked` (дата сверки), `_note`. Источник вида «file» с путём внутри `database/data`.
 - **Новый вид сборщика** (например, PDF-тарифы): ветка в `HarvestManager::collect()` по `kind` + вариант в `HarvestSource::KINDS`; выход — пакет обмена.
 

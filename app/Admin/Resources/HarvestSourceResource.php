@@ -134,6 +134,9 @@ class HarvestSourceResource extends Resource
 
                 return 'Собрано: на проверку '.$n['pending'].', без изменений '.$n['unchanged'].($n['error'] ? ', с ошибкой '.$n['error'] : '').'. Проверить и применить — в «Сборе данных».';
             }],
+            // A362 · включить/выключить разом — как у источников новостей
+            'on' => ['label' => 'Включить', 'run' => fn (Collection $m) => 'Включено: '.$m->each->update(['is_active' => true])->count()],
+            'off' => ['label' => 'Выключить', 'run' => fn (Collection $m) => 'Выключено: '.$m->each->update(['is_active' => false])->count()],
             ...parent::bulkActions(),
         ];
     }

@@ -4,7 +4,7 @@
     $routes = [
         'bank' => fn ($m) => route('banks.show', $m), 'deposit' => fn ($m) => route('deposits.show', $m), 'card' => fn ($m) => route('cards.show', $m),
         'package' => fn ($m) => route('packages.show', $m), 'payment_system' => fn ($m) => route('payment-systems.show', $m),
-        'card_tier' => fn ($m) => route('payment-systems.show', $m->paymentSystem).'#'.$m->slug,
+        'card_tier' => fn ($m) => route('payment-systems.show', $m->paymentSystem).'#tier-'.$m->code, // A365 · якорь плитки уровня — tier-{code}, по slug не прыгало
         'loan' => fn ($m) => route('loans.show', $m), 'perk' => fn ($m) => route('perks.show', $m), // A305: + кредит (не было) и плюшка
         'author_rating' => fn ($m) => route('ratings.author.show', $m), // A302
     ];

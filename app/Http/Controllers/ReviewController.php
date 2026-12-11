@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Bank;
 use App\Models\Review;
 use App\Services\Reviews\ReviewFlags;
 use App\Services\Reviews\ReviewStats;
@@ -64,11 +63,6 @@ class ReviewController extends Controller
     }
 
     /** A18 · Старый адрес формы банка — тот же обработчик. */
-    public function storeBank(Request $request, Bank $bank): RedirectResponse
-    {
-        return $this->save($request, 'bank', $bank);
-    }
-
     public function store(Request $request, string $type, string $slug): RedirectResponse
     {
         $target = ReviewTargets::find($type, $slug);

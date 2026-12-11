@@ -120,15 +120,15 @@ class BankRatingTest extends TestCase
         $this->assertSame('user', $user->role);
         $this->get('/admin')->assertForbidden();
 
-        $this->post("/banks/{$bank->slug}/reviews", ['score' => 4, 'title' => 'Норм', 'body' => 'коротко'])->assertSessionHasErrors('body');
+        $this->post("/reviews/bank/{$bank->slug}", ['score' => 4, 'title' => 'Норм', 'body' => 'коротко'])->assertSessionHasErrors('body');
         $body = str_repeat('Открыла вклад онлайн, проценты приходят вовремя. ', 3);
-        $this->post("/banks/{$bank->slug}/reviews", ['score' => 4, 'title' => 'Хороший банк', 'body' => $body])->assertRedirect();
+        $this->post("/reviews/bank/{$bank->slug}", ['score' => 4, 'title' => 'Хороший банк', 'body' => $body])->assertRedirect();
         $review = Review::sole();
         $this->assertSame('pending', $review->status);
         $this->get('/banks/'.$bank->slug)->assertSee('на модерации')->assertDontSee('id="review-'.$review->id.'"', false);
 
         // повторная отправка — правка того же отзыва
-        $this->post("/banks/{$bank->slug}/reviews", ['score' => 5, 'title' => 'Отличный банк', 'body' => $body]);
+        $this->post("/reviews/bank/{$bank->slug}", ['score' => 5, 'title' => 'Отличный банк', 'body' => $body]);
         $this->assertSame(1, Review::count());
         $this->assertSame(5, $review->fresh()->score);
 

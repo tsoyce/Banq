@@ -40,6 +40,11 @@ class HarvestSource extends Model
 
     public function isDue(): bool
     {
+        // A360 · пакет из репозитория, который ещё ни разу не собирали, приходит с выкладкой — планировщик сам ставит его
+        // в «Сбор данных» на проверку. Применяет по-прежнему человек; раньше пакет ждал ручного «Собрать», о котором не знали.
+        if ($this->is_active && $this->kind === 'file' && ! $this->last_run_at) {
+            return true;
+        }
         $days = ['daily' => 1, 'weekly' => 7][$this->frequency] ?? null;
 
         return $this->is_active && $days && (! $this->last_run_at || $this->last_run_at->addDays($days)->subMinutes(30)->isPast());

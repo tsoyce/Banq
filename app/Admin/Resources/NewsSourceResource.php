@@ -161,6 +161,16 @@ class NewsSourceResource extends Resource
     public function bulkActions(): array
     {
         return [
+            // A362 · «Собрать» у отмеченных — как у источников данных (A349): раньше только по одному в карточке или все сразу
+            'run' => ['label' => 'Собрать', 'run' => function (Collection $m) {
+                @set_time_limit(600);
+                $news = app(\App\Services\News\NewsCollector::class);
+                $runs = $m->map(fn (NewsSource $s) => $news->run($s, true));
+                $new = $runs->sum('new');
+                $failed = $runs->filter(fn ($r) => $r['error'])->count();
+
+                return "Собрано из {$m->count()}: новых {$new}".($failed ? ", с ошибкой {$failed}" : '').($new ? ' — ждут проверки в «Новостях рынка»' : '');
+            }],
             'on' => ['label' => 'Включить', 'run' => fn (Collection $m) => 'Включено: '.$m->each->update(['is_active' => true])->count()],
             'off' => ['label' => 'Выключить', 'run' => fn (Collection $m) => 'Выключено: '.$m->each->update(['is_active' => false])->count()],
             ...parent::bulkActions(),
