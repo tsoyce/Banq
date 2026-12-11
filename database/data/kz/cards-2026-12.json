@@ -1,0 +1,56 @@
+{
+ "_note": "A341 · Карты: ForteBlue сверена с сайтом банка (в ноябре была по агрегатору), новая — Alatau City Bank Pay. Собрано 10.12.2026.",
+ "_checked": "2026-12-10",
+ "_sources": [
+  "https://bank.forte.kz/en/blue",
+  "https://alataucitybank.kz/ru/card/pay"
+ ],
+ "cards": [
+  {
+   "country": "KZ",
+   "bank": "FORTE",
+   "slug": "forte-blue",
+   "name": "ForteBlue",
+   "kind": "debit",
+   "audience": "personal",
+   "currencies": [
+    "KZT"
+   ],
+   "issue_fee": 0,
+   "annual_fee": 2000,
+   "fee_note": "первый год бесплатно, со второго — 2 000 ₸ в год",
+   "cashback_max": 20,
+   "cashback_note": "до 20% в выбранной категории",
+   "free_cash_limit": 500000,
+   "cash_fee": "до 500 000 ₸ в месяц — 0 ₸ в банкоматах по всему миру",
+   "transfer_fee": "до 500 000 ₸ в месяц на счета в банках Казахстана — 0 ₸",
+   "online_opening": true,
+   "delivery": true,
+   "source_url": "https://bank.forte.kz/en/blue"
+  },
+  {
+   "country": "KZ",
+   "bank": "JUSAN",
+   "slug": "alatau-pay",
+   "name": "Pay",
+   "kind": "debit",
+   "audience": "personal",
+   "format": "virtual",
+   "currencies": [
+    "KZT"
+   ],
+   "issue_fee": 0,
+   "annual_fee": 0,
+   "fee_note": "обслуживание бесплатно",
+   "cashback_max": 2.5,
+   "cashback_note": "бонусы до 2,5% на все покупки",
+   "online_opening": true,
+   "features": [
+    "apple_pay",
+    "google_pay",
+    "samsung_pay"
+   ],
+   "source_url": "https://alataucitybank.kz/ru/card/pay"
+  }
+ ]
+}
