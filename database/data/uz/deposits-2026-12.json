@@ -1,0 +1,456 @@
+{
+ "_note": "A370 · Узбекистан: страна, три банка и 15 вкладов с официальных сайтов. Собрано 11.12.2026. Банки публикуют одну годовую ставку на срок, ГЭСВ не дают. Hamkorbank — раздел обновлён 21.10.2026. Вклады со ставкой «до …» без срока (Agrobank Premium, Stimul) и «Жозиба плюс» (14–15% без разбивки) не заведены. Сверьте перед «Применить».",
+ "_checked": "2026-12-11",
+ "_sources": [
+  "https://hamkorbank.uz/physical/deposits/",
+  "https://agrobank.uz/ru/person/deposits",
+  "https://aloqabank.uz/ru/private/deposit/intellekt/",
+  "https://aloqabank.uz/ru/private/deposit/alokachi/",
+  "https://aloqabank.uz/ru/private/deposit/comfort-plyus/"
+ ],
+ "countries": [
+  {
+   "code": "UZ",
+   "name": "Узбекистан",
+   "name_genitive": "Узбекистана",
+   "name_locative": "в Узбекистане",
+   "name_en": "Uzbekistan",
+   "name_native": "Oʻzbekiston",
+   "flag": "🇺🇿",
+   "currency": "UZS",
+   "currency_symbol": "сум",
+   "currencies": [
+    "UZS",
+    "USD"
+   ],
+   "timezone": "Asia/Tashkent",
+   "phone_code": "+998",
+   "central_bank": {
+    "short": "ЦБ РУз",
+    "name": "Центральный банк Республики Узбекистан",
+    "url": "https://cbu.uz"
+   },
+   "regulator": {
+    "short": "ЦБ РУз",
+    "name": "Центральный банк Республики Узбекистан",
+    "url": "https://cbu.uz"
+   },
+   "deposit_guarantee": {
+    "short": "ФГВГБ",
+    "name": "Фонд гарантирования вкладов граждан в банках"
+   },
+   "is_active": true
+  }
+ ],
+ "banks": [
+  {
+   "country": "UZ",
+   "code": "ALOQA",
+   "name": "Алокабанк",
+   "short_name": "Aloqabank",
+   "aliases": [
+    "Aloqabank",
+    "Алока банк"
+   ],
+   "website": "https://aloqabank.uz",
+   "kind": "universal",
+   "is_state": true,
+   "deposit_insured": true
+  },
+  {
+   "country": "UZ",
+   "code": "HAMKOR",
+   "name": "Хамкорбанк",
+   "short_name": "Hamkorbank",
+   "aliases": [
+    "Hamkorbank",
+    "Хамкор"
+   ],
+   "website": "https://hamkorbank.uz",
+   "kind": "universal",
+   "deposit_insured": true
+  },
+  {
+   "country": "UZ",
+   "code": "AGRO",
+   "name": "Агробанк",
+   "short_name": "Agrobank",
+   "aliases": [
+    "Agrobank"
+   ],
+   "website": "https://agrobank.uz",
+   "kind": "universal",
+   "is_state": true,
+   "deposit_insured": true
+  }
+ ],
+ "deposit_products": [
+  {
+   "country": "UZ",
+   "bank": "ALOQA",
+   "slug": "aloqa-intellekt",
+   "name": "Intellekt",
+   "type": "demand",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 24,
+   "term_max": 24,
+   "source_url": "https://aloqabank.uz/ru/private/deposit/intellekt/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 24,
+     "rate": 16,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 100000,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "account",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "за полные месяцы по 12–15% в зависимости от срока"
+  },
+  {
+   "country": "UZ",
+   "bank": "ALOQA",
+   "slug": "aloqa-alokachi",
+   "name": "Алокачи",
+   "type": "demand",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 13,
+   "term_max": 13,
+   "source_url": "https://aloqabank.uz/ru/private/deposit/alokachi/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 13,
+     "rate": 15,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 1000000,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "account",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "до месяца — без процентов, дальше 12–15% за полные месяцы"
+  },
+  {
+   "country": "UZ",
+   "bank": "ALOQA",
+   "slug": "aloqa-comfort-plus",
+   "name": "Comfort плюс",
+   "type": "demand",
+   "currencies": [
+    "USD"
+   ],
+   "term_min": 24,
+   "term_max": 24,
+   "source_url": "https://aloqabank.uz/ru/private/deposit/comfort-plyus/",
+   "rates": [
+    {
+     "currency": "USD",
+     "term_months": 24,
+     "rate": 6.5,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 100,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "monthly",
+   "interest_to": "account",
+   "early_withdrawal": "reduced_rate",
+   "early_note": "до месяца — без процентов, дальше 3–6% за полные месяцы",
+   "online_opening": true
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-erkin-dollar",
+   "name": "Erkin Dollar",
+   "type": "term",
+   "currencies": [
+    "USD"
+   ],
+   "term_min": 15,
+   "term_max": 15,
+   "source_url": "https://hamkorbank.uz/physical/deposits/erkin-dollar/",
+   "rates": [
+    {
+     "currency": "USD",
+     "term_months": 15,
+     "rate": 5.5,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "online_opening": true
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-barqaror",
+   "name": "Barqaror",
+   "type": "term",
+   "currencies": [
+    "USD"
+   ],
+   "term_min": 18,
+   "term_max": 18,
+   "source_url": "https://hamkorbank.uz/physical/deposits/barqaror/",
+   "rates": [
+    {
+     "currency": "USD",
+     "term_months": 18,
+     "rate": 6.5,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100,
+   "can_replenish": true,
+   "interest_period": "monthly",
+   "online_opening": true
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-farovon",
+   "name": "Farovon",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 12,
+   "term_max": 12,
+   "source_url": "https://hamkorbank.uz/physical/deposits/farovon/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 12,
+     "rate": 16,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100000,
+   "can_replenish": true,
+   "interest_period": "monthly",
+   "online_opening": true
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-rivoj",
+   "name": "Rivoj",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 9,
+   "term_max": 9,
+   "source_url": "https://hamkorbank.uz/physical/deposits/rivoj/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 9,
+     "rate": 15.5,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100000,
+   "can_replenish": true,
+   "interest_period": "monthly",
+   "online_opening": true
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-tayanch",
+   "name": "Tayanch",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 6,
+   "term_max": 6,
+   "source_url": "https://hamkorbank.uz/physical/deposits/tayanch/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 6,
+     "rate": 15,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100000,
+   "can_replenish": true,
+   "interest_period": "monthly"
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-orzu",
+   "name": "Orzu",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 18,
+   "term_max": 18,
+   "source_url": "https://hamkorbank.uz/physical/deposits/orzu/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 18,
+     "rate": 15,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100000,
+   "can_replenish": true,
+   "interest_period": "monthly"
+  },
+  {
+   "country": "UZ",
+   "bank": "HAMKOR",
+   "slug": "hamkor-niyat",
+   "name": "Niyat",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 3,
+   "term_max": 3,
+   "source_url": "https://hamkorbank.uz/physical/deposits/niyat/",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 3,
+     "rate": 14,
+     "valid_from": "2026-10-21"
+    }
+   ],
+   "min_amount": 100000,
+   "can_replenish": true,
+   "interest_period": "monthly"
+  },
+  {
+   "country": "UZ",
+   "bank": "AGRO",
+   "slug": "agro-niyat",
+   "name": "Niyat",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 18,
+   "term_max": 18,
+   "source_url": "https://agrobank.uz/ru/person/deposits/niyat",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 18,
+     "rate": 17,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 100000
+  },
+  {
+   "country": "UZ",
+   "bank": "AGRO",
+   "slug": "agro-kafolat",
+   "name": "Kafolat",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 13,
+   "term_max": 13,
+   "source_url": "https://agrobank.uz/ru/person/deposits/kafolat",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 13,
+     "rate": 18,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 100000
+  },
+  {
+   "country": "UZ",
+   "bank": "AGRO",
+   "slug": "agro-baraka",
+   "name": "Baraka",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 24,
+   "term_max": 24,
+   "source_url": "https://agrobank.uz/ru/person/deposits/baraka",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 24,
+     "rate": 16,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 100000
+  },
+  {
+   "country": "UZ",
+   "bank": "AGRO",
+   "slug": "agro-orzuimdagi-uy",
+   "name": "Orzuimdagi uy",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 12,
+   "term_max": 12,
+   "source_url": "https://agrobank.uz/ru/person/deposits/orzuimdagi-uy",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 12,
+     "rate": 15,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 100000
+  },
+  {
+   "country": "UZ",
+   "bank": "AGRO",
+   "slug": "agro-progress",
+   "name": "Progress",
+   "type": "term",
+   "currencies": [
+    "UZS"
+   ],
+   "term_min": 13,
+   "term_max": 13,
+   "source_url": "https://agrobank.uz/ru/person/deposits/progress",
+   "rates": [
+    {
+     "currency": "UZS",
+     "term_months": 13,
+     "rate": 18,
+     "valid_from": "2026-12-11"
+    }
+   ],
+   "min_amount": 500000
+  }
+ ]
+}

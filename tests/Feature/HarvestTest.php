@@ -161,6 +161,22 @@ class HarvestTest extends TestCase
         $this->assertSame(2, Card::count());
     }
 
+    public function test_uzbekistan_package_creates_country_on_apply(): void
+    {
+        // A371 · вторая страна: страна, банки и вклады приходят одним пакетом и пишутся только после «Применить»
+        $m = app(HarvestManager::class);
+        $r = $m->run(HarvestSource::where('url', 'uz/deposits-2026-12.json')->firstOrFail());
+        $this->assertSame('pending', $r['status'], (string) $r['error']);
+        $this->assertFalse(\App\Models\Country::where('code', 'UZ')->exists());
+        $m->apply($r['harvest'], null);
+        $uz = \App\Models\Country::where('code', 'UZ')->firstOrFail();
+        $this->assertSame(['UZS', true], [$uz->currency, $uz->is_active]);
+        $this->assertSame(3, \App\Models\Bank::where('country_id', $uz->id)->count());
+        $this->assertSame(15, \App\Models\DepositProduct::whereHas('bank', fn ($q) => $q->where('country_id', $uz->id))->count());
+        $this->get('/deposits?country=uz')->assertOk()->assertSee('банков Узбекистана')->assertSee('hamkor-farovon');
+        $this->get('/deposits/hamkor-farovon')->assertOk()->assertSee('16');
+    }
+
     public function test_upload_package_and_access(): void
     {
         $json = json_encode(['_sources' => ['https://www.bcc.kz/'], '_note' => 'проверено вручную'] + $this->cardBundle(), JSON_UNESCAPED_UNICODE);
