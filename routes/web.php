@@ -296,6 +296,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::prefix('harvest')->name('harvest.')->controller(Admin\HarvestController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/upload', 'upload')->middleware('throttle:20,1')->name('upload');
+        Route::post('/apply-all', 'applyAll')->middleware('throttle:6,1')->name('apply-all'); // A349
         Route::post('/sources/{source}/run', 'run')->middleware('throttle:10,1')->name('run');
         Route::get('/{harvest}', 'show')->whereNumber('harvest')->name('show');
         Route::post('/{harvest}/apply', 'apply')->whereNumber('harvest')->name('apply');

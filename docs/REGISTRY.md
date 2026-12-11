@@ -444,7 +444,7 @@ HTTP запрос
 | GET | `/bot` | bot | все (A100): страница о сборщике BanqBot (ссылка в User-Agent) |
 | CRUD | `/admin/news`, `/admin/news-sources`, `/admin/harvest-sources` | admin.resource.* | admin, editor (A101, A104) |
 | POST | `/admin/news-sources/run-all` (A106, все источники сразу, итог по каждому) · `/admin/news-sources/{source}/run`, `/preview` · `/admin/news/{item}/moderate`, `/draft` | admin.news.* | admin, editor; страна сотрудника (A101) |
-| GET/POST | `/admin/harvest`, `/admin/harvest/{id}`, `/{id}/apply`, `/{id}/reject`, `/sources/{source}/run`, `/upload` | admin.harvest.* | admin, editor; страна сотрудника (A104) |
+| GET/POST | `/admin/harvest`, `/admin/harvest/{id}`, `/{id}/apply`, `/{id}/reject`, `/sources/{source}/run`, `/upload`, `/apply-all` (A349) | admin.harvest.* | admin, editor; страна сотрудника (A104); у источников массовое «Собрать» (A349) |
 | GET | `/admin` | admin.dashboard | admin, editor |
 | GET/PUT | `/admin/settings` | admin.settings.* | admin, editor |
 | GET/POST | `/admin/import`, `/admin/import/preview` | admin.import.* | admin, editor |

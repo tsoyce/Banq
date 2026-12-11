@@ -7,7 +7,16 @@
         <h1 class="font-display font-bold text-3xl">Сбор данных</h1>
         <p class="muted mt-1 max-w-3xl">В каталог попадает только проверенное и применённое. Ставки не перезаписываются — новая закрывает старую.</p>
     </div>
+    <div class="flex flex-wrap gap-2">
+    @if ($status === 'pending' && ($counts['pending'] ?? 0) > 0)
+        {{-- A349 · всё на проверке — одной кнопкой --}}
+        <form method="POST" action="{{ route('admin.harvest.apply-all') }}" onsubmit="return confirm('Применить все сборы на проверке ({{ $counts['pending'] }})?')">
+            @csrf
+            <button class="btn btn-primary">@include('partials.icon', ['i' => 'check', 'c' => 'w-4 h-4']) Применить все · {{ $counts['pending'] }}</button>
+        </form>
+    @endif
     <a href="{{ route('admin.resource.index', 'harvest-sources') }}" class="btn btn-ghost">@include('partials.icon', ['i' => 'download', 'c' => 'w-4 h-4']) Источники · {{ $sources->count() }}</a>
+    </div>
 </div>
 @error('harvest')<p class="error mt-4">{{ $message }}</p>@enderror
 
