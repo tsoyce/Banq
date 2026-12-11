@@ -29,8 +29,8 @@
             <span class="icon-tile mx-auto !bg-[var(--card)]">@include('partials.icon', ['i' => 'user'])</span>
             <p class="text-sm">Войдите, чтобы оставить отзыв и голосовать «полезно».</p>
             <div class="flex gap-2 justify-center">
-                <a href="{{ route('register') }}" class="btn btn-primary">Регистрация</a>
-                <a href="{{ route('login', ['to' => parse_url(ReviewTargets::url($target), PHP_URL_PATH).'#review-form']) }}" class="btn btn-ghost">Войти</a>
+                <a href="{{ register_url(parse_url(ReviewTargets::url($target), PHP_URL_PATH).'#review-form') }}" class="btn btn-primary">Регистрация</a>
+                <a href="{{ login_url(parse_url(ReviewTargets::url($target), PHP_URL_PATH).'#review-form') }}" class="btn btn-ghost">Войти</a>
             </div>
         </div>
     @else
