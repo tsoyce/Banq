@@ -138,14 +138,14 @@
 </div>
 @endunless
 
-{{-- A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
+{{-- A369: в подвале знак в линиях (ta-lines.svg). A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
 @php($N = \App\Support\Navigation::class)
 <footer class="site-footer">
     <div class="card footer-card">
         <div class="footer-grid">
             <div class="footer-brand">
                 <a href="{{ url('/') }}" class="w-fit" aria-label="{{ settings('site.name') }}">
-                    @if (settings('site.logo'))<img src="{{ settings('site.logo') }}" alt="{{ settings('site.name') }}" class="h-11 w-auto">@else<img src="{{ asset('images/brand/ta.svg') }}" alt="{{ settings('site.name') }}" class="logo-mark-lg" width="74" height="44">@endif
+                    @if (settings('site.logo'))<img src="{{ settings('site.logo') }}" alt="{{ settings('site.name') }}" class="h-11 w-auto">@else<img src="{{ asset('images/brand/ta-lines.svg') }}" alt="{{ settings('site.name') }}" class="logo-mark-lg" width="74" height="44">@endif
                 </a>
                 <p class="footer-slogan">{{ settings('site.footer_slogan') ?: settings('site.tagline') }}</p>{{-- A186 --}}
                 {{-- A55 · соцсети TSOY.IN --}}
