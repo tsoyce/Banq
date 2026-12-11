@@ -143,7 +143,7 @@ app/
 │          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
-│          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO)  A282–A284
+│          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350)  A282–A284
 └─ helpers.php ...................... settings(), project_years(), rate_format(), plural()
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
