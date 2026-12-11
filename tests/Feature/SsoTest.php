@@ -11,6 +11,7 @@ use App\Support\Sso\SsoUsers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -260,6 +261,64 @@ class SsoTest extends TestCase
         $user->forceFill(['role' => 'editor', 'claim_sources' => null])->save();
         $event(['roles' => [], 'access_level' => 20, 'access_tier' => 'user'])->assertOk();
         $this->assertSame('editor', $user->fresh()->role);
+    }
+
+    /** A380–A381 · Профиль один, в TSOY ID: аватар — копией при входе, имя и фото — событием user.updated. */
+    public function test_profile_and_avatar_come_from_tsoy_id_once(): void
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAY0lEQVR4nO3PQQ3AIADAQEAcElGHmIngcVnSU9DOs+/4s6UDXjWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgfTAbAjhFugaDAAAAAElFTkSuQmCC');
+        $hits = 0;
+        Http::fake([self::ISSUER.'/avatar/*' => function () use ($png, &$hits) {
+            $hits++;
+
+            return Http::response($png, 200, ['Content-Type' => 'image/png']);
+        }, 'https://evil.example/*' => Http::response($png, 200, ['Content-Type' => 'image/png'])]);
+
+        $pic = self::ISSUER.'/avatar/u-31/512.webp?v=aaa111';
+        $this->signIn(['sub' => 'u-31', 'email' => 'p@example.com', 'email_verified' => true, 'name' => 'Пётр', 'picture' => $pic]);
+        $user = User::where('email', 'p@example.com')->sole();
+        $this->assertNotNull($user->avatar);
+        $this->assertFileExists(public_path($user->avatar));
+        $this->assertSame('tsoy-id', $user->fromProvider('avatar'));
+        $first = $user->avatar;
+
+        // Повторный вход с тем же адресом — картинку не качаем
+        $this->post('/logout');
+        $this->signIn(['sub' => 'u-31', 'email' => 'p@example.com', 'email_verified' => true, 'name' => 'Пётр', 'picture' => $pic]);
+        $this->assertSame(1, $hits);
+        $this->assertSame($first, $user->fresh()->avatar);
+
+        $event = fn (array $data) => $this->post('/sso/backchannel', ['event_token' => $this->jwt(
+            ['iss' => self::ISSUER, 'aud' => 'banq', 'iat' => time(), 'exp' => time() + 120, 'sub' => 'u-31',
+                'events' => ['user.updated' => $data]])]);
+
+        // Сменил имя и фото в TSOY ID — копия обновилась без перезахода, старый файл убран
+        $new = self::ISSUER.'/avatar/u-31/512.webp?v=bbb222';
+        $event(['fields' => ['profile', 'picture'], 'claims' => ['sub' => 'u-31', 'family_name' => 'Ким', 'picture' => $new]])->assertOk();
+        $user->refresh();
+        $this->assertSame('Ким', $user->family_name);
+        $this->assertNotSame($first, $user->avatar);
+        $this->assertFileDoesNotExist(public_path($first));
+        $this->assertSame(2, $hits);
+
+        // Чужой хост в picture не качаем
+        $event(['fields' => ['picture'], 'claims' => ['sub' => 'u-31', 'picture' => 'https://evil.example/x.png']])->assertOk();
+        $this->assertStringContainsString('-sso-'.substr(md5($new), 0, 10), (string) $user->fresh()->avatar);
+
+        // Фото убрали в TSOY ID — снимаем и здесь
+        $event(['fields' => ['picture'], 'claims' => ['sub' => 'u-31', 'family_name' => 'Ким']])->assertOk();
+        $this->assertNull($user->fresh()->avatar);
+
+        // Своё фото, загруженное на сайте, TSOY ID не перетирает
+        $user->forceFill(['avatar' => 'uploads/avatars/own.png', 'claim_sources' => ['name' => 'tsoy-id']])->save();
+        $event(['fields' => ['picture'], 'claims' => ['sub' => 'u-31', 'picture' => $new]])->assertOk();
+        $this->assertSame('uploads/avatars/own.png', $user->fresh()->avatar);
+
+        // Старый TSID (без claims) — ничего не ломаем, данные приедут со входом
+        $event(['fields' => ['profile']])->assertOk();
+        $this->assertSame('Ким', $user->fresh()->family_name);
+
+        File::delete(glob(public_path('uploads/avatars/'.$user->id.'-sso-*')) ?: []);
     }
 
     public function test_local_login_switch_and_logout_through_sso(): void

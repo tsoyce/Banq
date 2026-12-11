@@ -22,6 +22,10 @@
                         <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="const f = $event.target.files[0]; preview = f ? URL.createObjectURL(f) : null">
                     </label>
                     <p class="text-xs muted">JPG, PNG или WebP до 2 МБ, от 64×64</p>
+                    {{-- A380: фото из TSOY ID — копия, обновляется само --}}
+                    @if ($user->fromProvider('avatar'))
+                        <p class="text-xs muted">Фото из <a class="underline" href="{{ \App\Support\Profile\OidcClaims::PROVIDERS['tsoy-id']['url'] }}/profile/edit">TSOY ID</a>, меняется там. Своё фото здесь заменит его только на этом сайте.</p>
+                    @endif
                 </div>
                 @if ($user->avatar)
                     <button form="avatar-delete" class="btn btn-outline !py-2 text-sm">@include('partials.icon', ['i' => 'trash', 'c' => 'w-4 h-4']) Удалить фото</button>

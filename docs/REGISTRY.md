@@ -145,7 +145,7 @@ app/
 │          Username (генерация/правила адреса профиля), Countries (страны для анкеты, ISO-2)  A28; Countries::all()/phoneCode() — + справочник стран A180 (A212)
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
-│          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350)  A282–A284
+│          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350; user.updated → SsoUsers::applyProfile, A381), Sso/SsoAvatar (аватар из TSOY ID копией, качает только при новом адресе picture, A380)  A282–A284
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
 ├─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
@@ -658,6 +658,7 @@ HTTP запрос
 - Подключение: в SSO завести портал (адреса — на экране «Сайт → Вход через TSOY ID»), выдать «Ссылку установки», вставить её на этом экране. Подробно — `docs/SSO.md`.
 - Сопоставление (SsoUsers::resolve): привязка из кабинета → sub → подтверждённая почта (одна запись, без TSOY ID) → владелец установки по почте → новая запись. По логину не сопоставляем.
 - Роли (SsoUsers::sync): admin/editor из `roles` (карта ролей) или `access_level` ≥70/≥60. Повышает всегда, понижает только роль, выданную SSO (`claim_sources.role = tsoy-id`). Без scope roles права не трогаются.
+- Профиль (A380–A381): копия из TSOY ID — при входе и по user.updated (claims в событии); аватар — SsoAvatar, файл `uploads/avatars/{id}-sso-{хеш}`, `claim_sources.avatar = tsoy-id`.
 - События (SsoEvents): logout — по sid; user.blocked, user.deleted, access.revoked — отключение (данные целы); user.restored, access.granted, успешный вход — включение; merged — перенос sub.
 - Профиль: OidcClaims::apply (A211) при каждом входе; кабинет → карточка «TSOY ID» (привязать / открыть).
 

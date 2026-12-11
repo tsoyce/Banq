@@ -59,6 +59,10 @@ class SettingsController extends Controller
             File::ensureDirectoryExists(public_path(self::AVATAR_DIR));
             $file->move(public_path(self::AVATAR_DIR), $name);
             $data['avatar'] = self::AVATAR_DIR.'/'.$name;
+            // A380: своё фото — дальше аватар из TSOY ID его не перетирает
+            $sources = $user->claim_sources ?? [];
+            unset($sources['avatar']);
+            $user->claim_sources = $sources;
         } else {
             unset($data['avatar']);
         }

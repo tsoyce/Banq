@@ -68,10 +68,11 @@ final class OidcClaims
 
     /**
      * Разложить claims провайдера по профилю и запомнить связку provider+sub.
+     * $login = false — данные пришли событием (A381), а не входом.
      *
      * @return list<string> поля профиля, которые изменились
      */
-    public static function apply(User $user, array $claims, string $provider = self::TSOY_ID): array
+    public static function apply(User $user, array $claims, string $provider = self::TSOY_ID, bool $login = true): array
     {
         $sources = $user->claim_sources ?? [];
         $changed = [];
@@ -104,15 +105,17 @@ final class OidcClaims
             $user->email_verified_at ??= now();
         }
 
-        DB::transaction(function () use ($user, $provider, $claims, $sources) {
+        DB::transaction(function () use ($user, $provider, $claims, $sources, $login) {
             $user->claim_sources = $sources;
             $user->claims_synced_at = now();
             $user->save();
 
             if (isset($claims['sub']) && (string) $claims['sub'] !== '') {
+                // A381: событие user.updated — не вход, время входа не трогаем
                 UserIdentity::updateOrCreate(
                     ['provider' => $provider, 'subject' => (string) $claims['sub']],
-                    ['user_id' => $user->id, 'email' => $claims['email'] ?? null, 'claims' => $claims, 'last_login_at' => now()],
+                    ['user_id' => $user->id, 'email' => $claims['email'] ?? null, 'claims' => $claims]
+                        + ($login ? ['last_login_at' => now()] : []),
                 );
             }
         });

@@ -37,8 +37,9 @@ final class SsoEvents
                 'access.granted' => self::enable($user, 'access.revoked'),
                 // A350: роль сменили в SSO — права на сайте меняются сразу, без перезахода
                 'access.changed' => $user ? SsoUsers::applyRole($user, $data) : null,
-                // Состав профиля событие не везёт — свежие данные приедут со следующим входом
-                'user.updated', 'test', 'http://schemas.openid.net/event/backchannel-logout' => null,
+                // A381: профиль сменили в TSOY ID — копия на сайте обновляется сразу (claims в событии с TSID 5.15)
+                'user.updated' => $user ? SsoUsers::applyProfile($user, $data) : null,
+                'test', 'http://schemas.openid.net/event/backchannel-logout' => null,
                 default => Log::info('sso: необработанное событие', ['event' => $name]),
             };
             $done[] = (string) $name;
