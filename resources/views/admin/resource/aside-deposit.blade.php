@@ -51,7 +51,7 @@
                 <thead><tr><th>Валюта</th><th>Срок</th><th>Ставка</th><th>Действовала</th></tr></thead>
                 <tbody>
                 @foreach ($history as $r)
-                    <tr><td class="font-mono">{{ $r->currency }}</td><td>{{ $r->term_months ? $r->term_months.' мес' : 'любой' }}</td><td class="tabular">{{ rate_format($r->rate) }}</td><td class="tabular faint">{{ $r->valid_from->format('d.m.Y') }} → {{ $r->valid_to->format('d.m.Y') }}</td></tr>
+                    <tr><td class="font-mono">{{ $r->currency }}</td><td>{{ $r->term_months ? $r->term_months.' мес' : 'любой' }}</td><td class="tabular">{{ rate_format($r->rate) }}</td><td class="tabular faint">{{ $r->valid_from->format('d.m.y') }}–{{ $r->valid_to->format('d.m.y') }}</td></tr>
                 @endforeach
                 </tbody>
             </table>

@@ -116,6 +116,95 @@
     @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
     @keyframes toast-bar { to { transform: scaleX(0); } }
 
+    /* ---------- A333 · Список записей ---------- */
+    .stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); border-radius: 20px; background: var(--card); box-shadow: var(--shadow); overflow: clip; }
+    .stat-strip > div { display: grid; gap: .2rem; padding: .85rem 1.1rem; box-shadow: -1px 0 0 var(--line); }
+    .stat-strip span { font-size: .7rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat-strip b { font: 700 1.35rem/1.1 var(--font-display); }
+    .list-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .45rem; }
+    .list-search { position: relative; display: flex; align-items: center; flex: 1 1 14rem; min-width: 0; color: var(--faint); }
+    .list-search svg { position: absolute; left: .85rem; pointer-events: none; }
+    .list-search input { width: 100%; height: 2.5rem; padding: 0 .9rem 0 2.4rem; border-radius: 999px; background: var(--card-2); color: var(--text); font-size: .9rem; outline: none; transition: box-shadow .18s; }
+    .list-search input:focus { box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand-1) 45%, transparent); }
+    .pill-select { appearance: none; height: 2.5rem; max-width: 15rem; padding: 0 2rem 0 .95rem; border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer;
+        background: var(--card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2371717a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right .8rem center;
+        text-overflow: ellipsis; transition: color .18s, box-shadow .18s; }
+    .pill-select:hover { color: var(--text); }
+    .pill-select:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand-1) 45%, transparent); }
+    .pill-select.is-on { color: var(--text); background-color: color-mix(in oklab, var(--brand-1) 14%, var(--card-2)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand-1) 40%, transparent); }
+    .list-reset { display: inline-flex; align-items: center; gap: .35rem; height: 2.5rem; padding: 0 .9rem; border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+    .list-reset:hover { color: var(--text); background: var(--card-2); }
+    .list-card { position: relative; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); overflow: clip; }
+    .list-table thead th { background: var(--card); padding-top: .8rem; padding-bottom: .7rem; white-space: nowrap; }
+    .list-table td { padding-top: .65rem; padding-bottom: .65rem; }
+    .list-table tbody tr[data-href] { cursor: pointer; }
+    .list-table tbody tr.is-sel { background: color-mix(in oklab, var(--brand-1) 8%, var(--card)); }
+    .list-check { width: 1rem; height: 1rem; accent-color: var(--brand-1); cursor: pointer; }
+    .list-sort { display: inline-flex; align-items: center; gap: .3rem; }
+    .list-sort span { opacity: .35; font-size: .8rem; }
+    .list-sort:hover, .list-sort.is-on { color: var(--text); }
+    .list-sort.is-on span { opacity: 1; color: var(--brand-1); }
+    .list-acts { text-align: right; white-space: nowrap; }
+    .list-act { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; color: var(--faint); transition: color .15s, background .15s; }
+    .list-act:hover { color: var(--text); background: var(--card-2); }
+    tr:hover .list-act { color: var(--muted); }
+    .bulk-bar { position: sticky; bottom: 1rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; width: max-content; max-width: calc(100% - 2rem);
+        margin: 0 auto 1rem; padding: .45rem .45rem .45rem 1.1rem; border-radius: 999px; color: var(--ink-text); background: color-mix(in oklab, var(--ink) 88%, transparent);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 20px 44px -18px rgb(0 0 0 / .55); }
+    .bulk-bar .pill-select { height: 2.25rem; color: var(--ink-text); background-color: color-mix(in oklab, var(--ink-text) 12%, transparent); }
+    .bulk-bar .btn-primary { background: var(--grad); color: #fff; }
+    .bulk-link { margin-left: .4rem; text-decoration: underline; font-weight: 500; opacity: .75; }
+    .bulk-x { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; opacity: .7; }
+    .bulk-x:hover { opacity: 1; background: color-mix(in oklab, var(--ink-text) 12%, transparent); }
+    .list-ftoggle { display: none; }
+    @media (max-width: 40rem) {
+        .stat-strip { display: flex; overflow-x: auto; scrollbar-width: none; }
+        .stat-strip > div { flex: none; padding: .7rem 1rem; }
+        .list-ftoggle { display: inline-flex; align-items: center; gap: .35rem; height: 2.5rem; padding: 0 .9rem; border-radius: 999px; font-size: .85rem; font-weight: 600; background: var(--card-2); }
+        .list-ftoggle.is-on { color: var(--ink-text); background: var(--ink); }
+        .list-bar:not(.is-open) .pill-select { display: none; }
+        .list-bar .pill-select { flex: 1 1 40%; max-width: none; }
+    }
+    .list-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-top: -.5rem; }
+    .list-foot nav { margin: 0; }
+
+    /* ---------- A334 · Карточка записи ---------- */
+    .rec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+    .rec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    .rec:not(.has-side) .rec-main { max-width: 56rem; }
+    @media (min-width: 80rem) { .rec.has-side { grid-template-columns: minmax(0, 1fr) 24rem; } }
+    .rec-main { display: grid; gap: 1rem; min-width: 0; }
+    .rec-nav { position: sticky; top: 4.75rem; z-index: 15; background: var(--card) !important; display: flex; gap: .25rem; padding: .35rem; overflow-x: auto; scrollbar-width: none; border-radius: 999px; }
+    .rec-nav a { flex: none; padding: .45rem .9rem; border-radius: 999px; font-size: .82rem; font-weight: 600; color: var(--muted); transition: color .18s, background .18s; }
+    .rec-nav a:hover { color: var(--text); }
+    .rec-nav a.is-on { color: var(--ink-text); background: var(--ink); }
+    .rec-sec { padding: 1.4rem 1.5rem 1.5rem; scroll-margin-top: 8.5rem; }
+    .rec-sec-title { margin-bottom: 1rem; font: 700 1.05rem/1.2 var(--font-display); }
+    .rec-bar { position: sticky; bottom: 1rem; z-index: 20; background: var(--card) !important; box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -20px rgb(0 0 0 / .35) !important; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; padding: .5rem .5rem .5rem 1.1rem; border-radius: 999px; }
+    .rec-state { display: flex; align-items: center; gap: .5rem; margin-right: auto; font-size: .85rem; color: var(--faint); }
+    .rec-state i { width: .5rem; height: .5rem; border-radius: 50%; background: var(--ok); }
+    .rec-state.is-dirty { color: var(--text); font-weight: 600; }
+    .rec-state.is-dirty i { background: var(--brand-3); box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand-3) 22%, transparent); animation: rec-pulse 1.6s ease-in-out infinite; }
+    @keyframes rec-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--brand-3) 0%, transparent); } }
+    .rec-kbd { margin-left: .2rem; padding: .05rem .35rem; border-radius: .35rem; font: 500 .68rem/1.3 var(--font-mono); opacity: .6; background: color-mix(in oklab, currentColor 14%, transparent); }
+    @media (max-width: 40rem) {
+        .rec-kbd, .rec-state span { display: none; }
+        .rec-bar { flex-wrap: nowrap; padding-left: .9rem; }
+        .rec-sec { padding: 1.1rem 1rem 1.2rem; }
+    }
+    .rec-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+    .rec-side .table th, .rec-side .table td { padding-left: .45rem; padding-right: .45rem; }
+    .rec-info { padding: 1.1rem 1.25rem; }
+    .rec-info dl { display: grid; gap: .45rem; font-size: .85rem; }
+    .rec-info dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+    .rec-info dt { color: var(--faint); }
+    .rec-info dd { font-weight: 600; text-align: right; }
+    .rec-changes { display: grid; gap: .5rem; font-size: .82rem; }
+    .rec-changes li { padding: .55rem .7rem; border-radius: .8rem; background: var(--card-2); }
+    .rec-changes s { text-decoration-thickness: 1px; }
+    .check-more { justify-self: start; padding: .4rem .85rem; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--muted); border: 1px dashed var(--line); }
+    .check-more:hover { color: var(--text); border-color: var(--muted); }
+
     /* ---------- A330 · Тарифы ---------- */
     .tariffs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .tariffs-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }

@@ -29,10 +29,17 @@
                 @break
             @case('checks')
                 {{-- A32 · набор флажков: name[]; опции с «группа|подпись» группируются --}}
-                @php($groups = collect($resource->options($f['options']))->groupBy(fn ($l) => str_contains($l, '|') ? \Illuminate\Support\Str::before($l, '|') : '', true))
-                <div class="grid gap-3">
+                @php
+                    $groups = collect($resource->options($f['options']))->groupBy(fn ($l) => str_contains($l, '|') ? \Illuminate\Support\Str::before($l, '|') : '', true);
+                    // A334 · длинный набор по группам (системы и уровни): видны первые две группы и те, где что-то отмечено; остальные — «Ещё»
+                    $picked = array_map('strval', (array) $val);
+                    $folded = $groups->count() > 3
+                        ? $groups->keys()->slice(2)->reject(fn ($g) => $groups[$g]->keys()->map(fn ($k) => (string) $k)->intersect($picked)->isNotEmpty())->values()->all()
+                        : [];
+                @endphp
+                <div class="grid gap-3" x-data="{ more: false }">
                     @foreach ($groups as $g => $opts)
-                        <div class="flex flex-wrap gap-2 items-center">
+                        <div class="flex flex-wrap gap-2 items-center" @if (in_array($g, $folded, true)) x-show="more" x-cloak @endif>
                             @if ($g !== '')<span class="text-xs font-semibold faint w-full sm:w-28 shrink-0">{{ $g }}</span>@endif
                             @foreach ($opts as $v => $l)
                                 <label class="check-pill">
@@ -42,6 +49,9 @@
                             @endforeach
                         </div>
                     @endforeach
+                    @if ($folded)
+                        <button type="button" class="check-more" x-show="!more" @click="more = true">Ещё: {{ implode(', ', $folded) }}</button>
+                    @endif
                 </div>
                 @break
             @case('select')
