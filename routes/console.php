@@ -147,3 +147,34 @@ Artisan::command('banq:youtube-thumbs', function () {
 })->purpose('Скачать недостающие превью видео YouTube из статей');
 
 Schedule::command('banq:youtube-thumbs')->hourly()->withoutOverlapping();
+
+// A373 · «Ставки в избранном»: письмо тем, у кого вклад в избранном и включено уведомление. Отметка — с прошлой проверки;
+// первый запуск только ставит отметку, чтобы не разослать всю историю.
+Artisan::command('banq:rate-alerts', function (App\Services\Deposits\RateChanges $rates) {
+    $mark = App\Models\Setting::query()->firstWhere('key', 'rate_alerts.checked_at');
+    $now = now();
+    $save = fn () => App\Models\Setting::query()->updateOrCreate(['key' => 'rate_alerts.checked_at'], ['value' => $now->toIso8601String(), 'group' => 'system']);
+    if (! $mark) {
+        $save();
+        $this->info('Отметка поставлена, письма — со следующего запуска');
+
+        return;
+    }
+    $changes = $rates->since(Illuminate\Support\Carbon::parse($mark->value), null, $now)->groupBy(fn ($c) => $c['product']->id);
+    $sent = 0;
+    if ($changes->isNotEmpty()) {
+        App\Models\User::query()->whereHas('favorites', fn ($q) => $q->where('favoritable_type', 'deposit')->whereIn('favoritable_id', $changes->keys()))
+            ->with(['favorites' => fn ($q) => $q->where('favoritable_type', 'deposit')])->get()
+            ->filter(fn ($u) => $u->wants('rate_changes'))
+            ->each(function ($u) use ($changes, &$sent) {
+                $mine = $u->favorites->pluck('favoritable_id')->flatMap(fn ($id) => $changes->get($id, []))->values();
+                if ($mine->isNotEmpty()) {
+                    $u->notify(new App\Notifications\RateChangesDigest($mine));
+                    $sent++;
+                }
+            });
+    }
+    $save();
+    $this->info('Изменений ставок: '.$changes->flatten(1)->count().', писем: '.$sent);
+})->purpose('Письма об изменении ставок по избранным вкладам');
+Schedule::command('banq:rate-alerts')->dailyAt('06:30')->withoutOverlapping();

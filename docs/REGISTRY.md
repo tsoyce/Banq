@@ -122,6 +122,8 @@ app/
 ├─ Http/Controllers/Admin/AuthorController  A55 /admin/author: автор, соцсети (порядок, ручные числа, видимость), ключи API (не отдаются в HTML), донаты; refresh
 ├─ views: author/show, admin/author/edit, partials/{socials (grid|row), social-icon (знаки сетей), donate (полный | compact)} · css/author.css · public/images/brand/ta-500.png (монограмма TA)  A55
 ├─ Notifications/ReviewModerated .... A28 письмо автору: опубликован / отклонён / ответ банка (если включено)
+├─ Notifications/RateChangesDigest .. A373 письмо «Ставки в избранном»: было → стало по избранным вкладам
+├─ Services/Deposits/RateChanges ..... A373 изменения ставок: новая действующая ставка, закрывшая прежнюю с тем же ключом
 ├─ Services/
 │  ├─ Installer/ EnvironmentChecker, EnvWriter, DatabaseConfigurator   A03
 │  ├─ Import/ DepositSheetParser (чтение), DepositImporter (запись)   A08 — старая «матрица Excel», A21 учитывает страну
@@ -207,6 +209,7 @@ public/uploads/avatars/ ............. A28 фото пользователей (�
 public/uploads/blog/wp/ГГГГ/ММ/ ...... A43 файлы, перенесённые с WordPress (в git не попадают)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18), профиль и кабинет (A28), карты (A33: CardCatalogTest; fixtures/cards-demo.json — вымышленные условия; A54: CardAudienceTest), кредиты (A80–A87: LoanCatalogTest; fixtures/loans-demo.json)
 routes/console.php .................. A18 команда banq:ratings-snapshot + расписание 03:10; A150 banq:pulse раз в минуту
+routes/console.php .................. A373 banq:rate-alerts в 06:30 — письма «Ставки в избранном»; отметка settings.rate_alerts.checked_at
 deploy.sh ........................... A11 деплой на BrainyCP; A19: автопоиск PHP, кеши только очищаются (ARTISAN_CACHE=1 — строить); A29: путь SQLite из chroot; A35: DEPLOY_SKIP_PULL; A108: сам ставит планировщик в crontab (BANQ_CRON=0 — нет); A151: composer только при новом composer.lock (vendor/.banq-lock, COMPOSER_FORCE=1), без optimize:clear
 deploy/schedule.sh .................. A108 cron раз в минуту → artisan schedule:run (PHP и SQLite chroot как в deploy.sh), лог storage/logs/schedule.log; A152: без dirname/head/wc — cron tsoy в тюрьме jailkit
 deploy/banq-deploy .................. A35 принудительная команда ключа выкладки (копия в /usr/local/sbin): бэкап базы, deploy.sh от tsoy, проверка, откат
