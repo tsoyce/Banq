@@ -1,7 +1,7 @@
 {{-- A37 · Реакции: эмодзи + счётчик, «всплеск» при нажатии. Состояние общее для всех копий на странице — $store.post (resources/js/blog.js).
      Гость → на вход. $vertical — сеткой 2×2 в боковой колонке. --}}
 @once
-    <script>window.banqPost = {!! json_encode(['react' => route('blog.react', $post), 'counts' => $reactions, 'mine' => $mine, 'auth' => auth()->check(), 'login' => route('login', ['to' => $post->url()])], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};</script>
+    <script>window.banqPost = {!! json_encode(['react' => route('blog.react', $post), 'counts' => $reactions, 'mine' => $mine, 'auth' => auth()->check(), 'login' => login_url($post->url())], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) !!};</script>
 @endonce
 <div class="reactions {{ ($vertical ?? false) ? 'is-grid' : '' }}" x-data role="group" aria-label="Реакции">
     @foreach (\App\Models\Post::REACTIONS as $k => [$emoji, $label])

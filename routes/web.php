@@ -149,6 +149,9 @@ Route::redirect('/donate', '/author#donate', 302)->name('donate');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1');
+    // A392 · аварийный вход сотрудников, когда своя форма выключена, а TSOY ID недоступен
+    Route::get('/login/staff', [LoginController::class, 'showStaff'])->name('login.staff');
+    Route::post('/login/staff', [LoginController::class, 'loginStaff'])->middleware('throttle:5,1');
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
 });
@@ -171,6 +174,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/sso/install', [Admin\SsoController::class, 'install'])->middleware('throttle:10,1')->name('sso.install');
     Route::put('/sso', [Admin\SsoController::class, 'update'])->middleware('throttle:10,1')->name('sso.update');
     Route::post('/sso/check', [Admin\SsoController::class, 'check'])->middleware('throttle:10,1')->name('sso.check');
+    Route::put('/sso/local', [Admin\SsoController::class, 'local'])->middleware('throttle:10,1')->name('sso.local'); // A392
     Route::put('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
     Route::get('/import', [Admin\ImportController::class, 'index'])->name('import.index');
     Route::post('/import/preview', [Admin\ImportController::class, 'preview'])->name('import.preview');

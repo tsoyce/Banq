@@ -31,8 +31,10 @@ final class SsoConfig
         if ($stored === '') {
             return '';
         }
+        // A392 · ready() теперь спрашивают у каждой ссылки «Войти» на странице — расшифровка один раз на шифротекст
+        static $plain = [];
         try {
-            return Crypt::decryptString($stored);
+            return $plain[$stored] ??= Crypt::decryptString($stored);
         } catch (DecryptException) {
             return ''; // сменили APP_KEY — секрет надо получить заново
         }
@@ -44,10 +46,33 @@ final class SsoConfig
         return self::issuer() !== '' && self::clientId() !== '' && self::secret() !== '';
     }
 
-    /** Форма пароля доступна: SSO не настроен или запасной вход оставлен в .env. */
+    /**
+     * Форма пароля доступна всем: SSO не настроен, или её разрешают и .env, и тумблер в админке (A392).
+     * .env — потолок: SSO_LOCAL_LOGIN=false закрывает форму, что бы ни стояло в админке.
+     */
     public static function localLogin(): bool
     {
-        return ! self::ready() || (bool) config('sso.local_login');
+        return ! self::ready() || (self::localAllowed() && (bool) settings('sso.local_form', true));
+    }
+
+    /** A392 · .env разрешает вход по паролю — от этого зависит и аварийный вход сотрудников /login/staff. */
+    public static function localAllowed(): bool
+    {
+        return (bool) config('sso.local_login');
+    }
+
+    /** A392 · Куда ведут «Войти»: форма выключена — сразу в SSO, без промежуточной страницы. */
+    public static function loginUrl(?string $to = null): string
+    {
+        $q = $to !== null && $to !== '' ? ['to' => $to] : [];
+
+        return self::localLogin() ? route('login', $q) : route('sso.login', $q);
+    }
+
+    /** A392 · «Регистрация»: без своей формы аккаунт заводит SSO — его экран входа предлагает и регистрацию. */
+    public static function registerUrl(?string $to = null): string
+    {
+        return self::localLogin() ? route('register') : self::loginUrl($to);
     }
 
     /** Имя установки на кнопке: человек знает «TSOY ID», а не «OpenID Connect». */

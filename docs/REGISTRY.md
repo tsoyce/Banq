@@ -368,7 +368,7 @@ HTTP запрос
 | `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_PREFIX` | мастер установки (шаг 2); A34: админка → База данных (копии прежнего .env — `storage/app/env-backups`) | sqlite |
 | `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` | .env.example | — до установки БД нет, поэтому file |
 | `SSO_ISSUER` | вручную (A280) | https://id.tsoy.my |
-| `SSO_LOCAL_LOGIN` | вручную (A280): `false` — формы пароля и регистрации нет, только TSOY ID. Пока SSO не подключён, пароль работает всегда | true |
+| `SSO_LOCAL_LOGIN` | вручную (A280): `false` — формы пароля и регистрации нет, только TSOY ID, и аварийного `/login/staff` тоже (A393). Потолок для тумблера `sso.local_form`. Пока SSO не подключён, пароль работает всегда | true |
 | `DB_ENGINE` | вручную (необязательно) | InnoDB (A20: MyISAM на BrainyCP не вмещает ключи) |
 | `BANQ_INSTALL_LOCK` | тесты | storage/app/installed.json |
 | `BANQ_TYPOGRAPH` | phpunit.xml (`false`), вручную | true — A36 middleware типографики включён |
@@ -387,6 +387,7 @@ HTTP запрос
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
 | `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
+| `sso.local_form` (bool, true) | тумблер «Своя форма входа и регистрации» там же (A392); false — кнопки ведут сразу в SSO | SsoConfig::localLogin, `login_url()`, `register_url()` |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
 | `site.founded_year` | установка, админка | `project_years()` → «2026» или «2024–2026» |
 | `site.copyright`, `site.footer_text` | админка | подвал |
@@ -416,7 +417,8 @@ HTTP запрос
 | GET | `/sso/callback` | sso.callback | все (A285) |
 | POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
 | GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |
-| GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check` | admin.sso.* | только role=admin (A288) |
+| GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check`, `PUT /admin/sso/local` (A392) | admin.sso.* | только role=admin (A288) |
+| GET/POST | `/login/staff` | login.staff | гости; только сотрудники, когда своя форма выключена (A393) |
 | GET | `/.well-known/sso-portal.json` | статика | манифест портала для SSO (A280) |
 | GET | `/deposits` | deposits.index | все. Фильтры: `type[]` `currency` `term` `amount` `bank[]` (slug) `replenish` `withdraw` `online` `q` `sort`=rate\|effective\|income\|bank; заголовок `X-Partial: results` → только список |
 | GET | `/deposits/compare?ids=1,2,3` | deposits.compare | все; до 4 вкладов, учитывает `amount`/`term` |

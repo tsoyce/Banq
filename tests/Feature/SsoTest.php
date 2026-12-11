@@ -342,6 +342,44 @@ class SsoTest extends TestCase
         $this->assertSame(0, DB::table('sso_sessions')->count());
     }
 
+    /** A392 · Тумблер в админке: «Войти» и «Регистрация» сразу ведут в SSO; аварийный вход — только сотрудникам. */
+    public function test_admin_switch_sends_login_buttons_straight_to_sso(): void
+    {
+        $post = '<a href="'.url('/login?to=%2F').'"';
+        $this->get('/')->assertSee($post, false);
+
+        $editor = User::factory()->create(['role' => 'editor', 'email' => 'ed@example.com', 'password' => 'secret-pass']);
+        $this->actingAs($editor)->put('/admin/sso/local', ['on' => 0])->assertForbidden();
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->put('/admin/sso/local', ['on' => 0])->assertRedirect();
+        $this->assertFalse(SsoConfig::localLogin());
+        $this->post('/logout');
+
+        $this->get('/')->assertSee('<a href="'.route('sso.login', ['to' => '/']).'"', false)->assertDontSee($post, false);
+        $this->get('/login')->assertRedirect(route('sso.login'));
+        $this->get('/register')->assertRedirect(route('sso.login'));
+        $this->post('/login', ['email' => 'ed@example.com', 'password' => 'secret-pass'])->assertNotFound();
+
+        // SSO лежит — сотрудник входит паролем по /login/staff, посетитель нет
+        $guest = User::factory()->create(['role' => 'user', 'email' => 'g@example.com', 'password' => 'secret-pass']);
+        $this->get('/login/staff')->assertOk()->assertSee('Пароль')->assertDontSee('Регистрация');
+        $this->post('/login/staff', ['email' => 'g@example.com', 'password' => 'secret-pass'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->post('/login/staff', ['email' => 'ed@example.com', 'password' => 'secret-pass'])->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($editor);
+        $this->post('/logout');
+
+        // .env закрыл пароль — аварийного входа тоже нет; форма включена — /login/staff ведёт на /login
+        config(['sso.local_login' => false]);
+        $this->get('/login/staff')->assertNotFound();
+        config(['sso.local_login' => true]);
+        app(Settings::class)->set(['sso.local_form' => true], 'sso');
+        $this->get('/login/staff')->assertRedirect(route('login'));
+        $this->get('/')->assertSee($post, false);
+        $this->assertNotNull($guest);
+    }
+
     public function test_install_link_needs_site_admin_and_this_portal(): void
     {
         Http::fake([self::ISSUER.'/portal/bootstrap' => Http::sequence()
