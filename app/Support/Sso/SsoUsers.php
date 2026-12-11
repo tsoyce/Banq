@@ -78,6 +78,7 @@ final class SsoUsers
     {
         OidcClaims::apply($user, $claims);
         $user->refresh();
+        SsoAvatar::sync($user, $claims); // A380 · аватар — копией, только если сменился
 
         $changed = false;
         if ($user->disabled_at && in_array($user->disabled_reason, SsoEvents::DISABLING, true)) {
@@ -88,6 +89,24 @@ final class SsoUsers
         $changed = self::roleFrom($user, $claims) || $changed;
         if ($changed) {
             $user->save();
+        }
+    }
+
+    /**
+     * A381 · Событие user.updated (TSID 5.15): человек поменял профиль в TSOY ID — копия на сайте обновляется
+     * сразу, без перезахода. Claims в событии — те же, что при входе, по scope портала; старый TSID шлёт
+     * только список полей — тогда свежие данные приедут со следующим входом.
+     */
+    public static function applyProfile(User $user, array $data): void
+    {
+        $claims = is_array($data['claims'] ?? null) ? $data['claims'] : null;
+        if ($claims === null) {
+            return;
+        }
+        OidcClaims::apply($user, $claims, OidcClaims::TSOY_ID, false);
+        $user->refresh();
+        if (array_key_exists('picture', $claims) || in_array('picture', (array) ($data['fields'] ?? []), true)) {
+            SsoAvatar::sync($user, $claims);
         }
     }
 
