@@ -61,6 +61,19 @@ class FlagsAndAdminScopeTest extends TestCase
         $this->get('/')->assertOk()->assertSee('flags/1x1/kz.svg', false);
     }
 
+    /** A405 · Переменные страницы ($currency вклада) не перебивают флаг: раньше на странице вклада все флаги были американскими. */
+    public function test_page_variables_do_not_leak_into_flags(): void
+    {
+        $this->assertStringContainsString('flags/4x3/kz.svg', \Illuminate\Support\Facades\Blade::render('<x-flag code="kz" />', ['currency' => 'USD']));
+        $html = view('partials.country-switch', ['currency' => 'USD', 'code' => 'us', 'round' => false])->render();
+        $this->assertStringContainsString('flags/1x1/kz.svg', $html);
+        $this->assertStringContainsString('flags/4x3/uz.svg', $html);
+        $this->assertStringNotContainsString('flags/4x3/us.svg', $html);
+
+        $p = \App\Models\DepositProduct::create(['bank_id' => Bank::where('code', 'NBU')->value('id'), 'slug' => 'nbu-usd', 'name' => 'Долларовый', 'type' => 'term', 'currencies' => ['USD']]);
+        $this->get('/deposits/'.$p->slug)->assertOk()->assertSee('flags/4x3/uz.svg', false)->assertSee('flags/4x3/kz.svg', false);
+    }
+
     public function test_admin_uploads_custom_flag_and_rejects_svg_with_script(): void
     {
         $admin = $this->admin();

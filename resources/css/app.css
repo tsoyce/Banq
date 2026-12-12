@@ -819,7 +819,7 @@ kbd.k { font: 500 11px/1 var(--font-mono); padding: 3px 6px; border-radius: 6px;
     @media (prefers-reduced-motion: reduce) { .fx-spark polyline { animation: none; stroke-dashoffset: 0; } }
 }
 
-/* A46 · Флаги (App\Support\Flags, partials/flag): SVG flag-icons, 4:3 или кружок. Высота по умолчанию — 1em, размер — классами. */
+/* A46 · Флаги (App\Support\Flags, <x-flag>): SVG flag-icons, 4:3 или кружок. Высота по умолчанию — 1em, размер — классами. */
 @layer components {
     .flag { display: inline-block; height: 1em; width: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 2px; flex-shrink: 0;
         vertical-align: -0.125em; box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 10%, transparent); }

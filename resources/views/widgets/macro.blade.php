@@ -20,7 +20,7 @@
         <h2 class="font-display font-bold text-xl">{{ $w['title'] ?: 'Ставка и инфляция' }}</h2>
         @if ($mc['source'])
             <a @if ($url) href="{{ $url }}" target="_blank" rel="noopener" @endif class="chip shrink-0 hover:!bg-[var(--ink)] hover:!text-[var(--ink-text)] transition">
-                @if ($mc['country'] ?? null)@include('partials.flag', ['code' => $mc['country']->flagCode(), 'round' => true, 'c' => 'w-3.5 h-3.5'])@endif{{ $mc['source'] }}@if ($url) @include('partials.icon', ['i' => 'external', 'c' => 'w-3 h-3'])@endif
+                @if ($mc['country'] ?? null)<x-flag :code="$mc['country']->flagCode()" :round="true" c="w-3.5 h-3.5" />@endif{{ $mc['source'] }}@if ($url) @include('partials.icon', ['i' => 'external', 'c' => 'w-3 h-3'])@endif
             </a>
         @endif
     </div>

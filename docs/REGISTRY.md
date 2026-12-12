@@ -205,7 +205,7 @@ tests/TestCase.php .................. A293 guardCacheWrites: объект в к�
 docs/PERFORMANCE.md ................. A295 методология производительности: правила, бюджет, замер, когда расширять сервер
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
-resources/views/partials/flag ....... A46 вывод флага: code|currency, round, c, fallback, tip (подсказка; A284)
+resources/views/components/flag  A46/A405 <x-flag>: code|currency, round, c, fallback, tip (компонент — переменные страницы не утекают)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18),
                                        обмен данными + API (A22 A23: DataExchangeTest), ресурсы админки и страны на витрине (A24: AdminResourceTest)
 public/uploads/avatars/ ............. A28 фото пользователей (в git не попадают)
@@ -619,7 +619,7 @@ HTTP запрос
 - Кеши: `banq.snippets` (навсегда), `banq.ads.slots` (навсегда), `banq.ads.pool` (2 мин) — сбрасываются при сохранении моделей.
 ## 13. Флаги и страна в админке — A46
 
-- **Флаг где угодно:** `@include('partials.flag', ['code' => 'KZ'])`, `['currency' => 'USD', 'round' => true]`, в PHP — `Flags::img()` или `$country->flagImg()`. Эмодзи-флаги (`countries.flag`) — только там, где картинка невозможна (`<option>`): на Windows эмодзи-флаг — две буквы.
+- **Флаг где угодно:** `<x-flag code="KZ" />`, `<x-flag currency="USD" :round="true" />`, в PHP — `Flags::img()` или `$country->flagImg()`. Эмодзи-флаги (`countries.flag`) — только там, где картинка невозможна (`<option>`): на Windows эмодзи-флаг — две буквы.
 - **Новый ресурс админки со страной:** `countryScope()` → путь к id страны (`'country_id'`, `'bank.country_id'`, `'product.bank.country_id'`; `'id'` — сами страны), `countryNullable()` — запись без страны общая. ResourceController сам сузит список по плашке, вернёт 404 на чужую запись и не даст сохранить в чужую страну.
 - **Свои страницы админки:** `app(AdminScope::class)->apply($query, 'country_id')`, код страны для выгрузок — `clampCode()` (сотрудник с ограничениями всегда получает свою страну).
 - Ограничения сотрудника пока не касаются API-токенов и CLI (`banq:import`), а в табличном редакторе и импорте — только страна по умолчанию: строки с явным чужим банком движок обмена не отсекает.

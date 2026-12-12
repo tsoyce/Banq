@@ -86,7 +86,7 @@
             @foreach ($fxs as $k => $i)
             @php $dl = $i['delta'] !== null ? $i['delta'] / max(1, $i['nominal']) : null; @endphp
             <div class="fx-pulse-slide" :class="cur === {{ $k }} ? 'is-on' : (prev === {{ $k }} ? 'is-off' : '')" @if ($k > 0) aria-hidden="true" @endif :aria-hidden="cur !== {{ $k }}">
-                <span class="fx-pulse-code"><span class="fx-flag">@if ($i['flag'])@include('partials.flag', ['code' => $i['flag'], 'round' => true, 'c' => 'w-full h-full'])@else{{ $i['symbol'] }}@endif</span>{{ $i['code'] }}</span>
+                <span class="fx-pulse-code"><span class="fx-flag">@if ($i['flag'])<x-flag :code="$i['flag']" :round="true" c="w-full h-full" />@else{{ $i['symbol'] }}@endif</span>{{ $i['code'] }}</span>
                 <span class="pulse-num">{{ $num($i['unit']) }}<small>{{ $fx['symbol'] }}</small></span>
                 <span class="pulse-foot">
                     @if ($dl !== null)<span class="pulse-delta {{ $dl > 0 ? 'is-up' : ($dl < 0 ? 'is-down' : '') }}" @if ($i['pct'] !== null) title="{{ ($dl >= 0 ? '+' : '−').$num(abs($i['pct'])) }}%" @endif>{{ $dl > 0 ? '▲' : ($dl < 0 ? '▼' : '•') }} {{ $dl == 0 ? 'без изменений' : $num(abs($dl)) }}</span>@endif
