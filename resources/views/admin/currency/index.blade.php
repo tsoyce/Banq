@@ -76,7 +76,7 @@
                                 <thead><tr><th>Код</th><th>Валюта</th><th class="!text-right">За</th><th class="!text-right">Курс, {{ $c->symbol() }}</th><th class="!text-right">Изм.</th></tr></thead>
                                 <tbody>
                                 @foreach ($row['rows'] as $r)
-                                    <tr><td class="font-semibold">@include('partials.flag', ['currency' => $r->currency, 'c' => 'mr-1']) {{ $r->currency }}</td><td class="muted">{{ \App\Support\CurrencyInfo::name($r->currency, $r->name) }}</td>
+                                    <tr><td class="font-semibold"><x-flag :currency="$r->currency" c="mr-1" /> {{ $r->currency }}</td><td class="muted">{{ \App\Support\CurrencyInfo::name($r->currency, $r->name) }}</td>
                                         <td class="text-right tabular muted">{{ $r->nominal }}</td><td class="text-right tabular font-semibold">{{ number_format($r->rate, 2, ',', ' ') }}</td>
                                         <td class="text-right tabular" style="color: var({{ $r->change > 0 ? '--ok' : ($r->change < 0 ? '--bad' : '--muted') }})">{{ $r->change === null ? '—' : ($r->change > 0 ? '+' : '').number_format($r->change, 2, ',', ' ') }}</td></tr>
                                 @endforeach
