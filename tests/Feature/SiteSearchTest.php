@@ -12,6 +12,8 @@ use App\Models\Post;
 use App\Services\Search\Highlight;
 use App\Services\Search\SiteSearch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /** A270–A274 · Поиск по сайту: регистр и ё на SQLite, продукт по имени банка, раскладка, черновики не видны, страница и подсказки. */
@@ -118,5 +120,30 @@ class SiteSearchTest extends TestCase
     public function test_header_has_working_search_button(): void
     {
         $this->get('/')->assertOk()->assertSee('href="'.route('search').'" class="search-trigger"', false)->assertSee('sitePalette(', false);
+    }
+
+    /** A397 · Порядок выдачи — только по существующим колонкам. SQLite молча принимает "sort" за строку, MySQL падает (поиск «halyk» отдавал 500). */
+    public function test_every_order_by_column_exists(): void
+    {
+        DepositProduct::create(['bank_id' => $this->bank->id, 'slug' => 'halyk-saving', 'name' => 'Сберегательный', 'type' => 'savings', 'is_active' => true]);
+        Card::create(['bank_id' => $this->bank->id, 'kind' => 'debit', 'name' => 'Halyk Gold', 'slug' => 'halyk-gold', 'is_active' => true]);
+        Post::create(['title' => 'Обзор Halyk', 'slug' => 'halyk-review', 'status' => 'published', 'published_at' => now()]);
+
+        DB::enableQueryLog();
+        $res = $this->search('halyk');
+        $this->assertArrayHasKey('deposits', $res['groups']);
+        $checked = 0;
+        foreach (DB::getQueryLog() as $q) {
+            if (! preg_match('/from "(\w+)".* order by (.+?)(?: limit|$)/i', $q['query'], $m)) {
+                continue;
+            }
+            foreach (preg_split('/\s*,\s*/', $m[2]) as $part) {
+                $col = trim(preg_replace('/\s+(asc|desc)$/i', '', $part), '"');
+                $col = str_contains($col, '"."') ? explode('"."', $col)[1] : $col;
+                $this->assertTrue(Schema::hasColumn($m[1], $col), "{$m[1]}.{$col} — такой колонки нет");
+                $checked++;
+            }
+        }
+        $this->assertGreaterThan(5, $checked);
     }
 }

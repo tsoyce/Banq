@@ -6,9 +6,10 @@
     $cmpS = '$store.'.$cmpType->store();
 @endphp
 @if ($wide ?? false)
-    <button type="button" x-data class="btn" :class="{{ $cmpS }}.has({{ $item->getKey() }}) ? 'btn-primary' : 'btn-ghost'" @click="{{ $cmpS }}.toggle(@js($cmpItem))">
+    <button type="button" x-data class="btn" :class="{{ $cmpS }}.has({{ $item->getKey() }}) ? 'btn-primary' : 'btn-ghost'" @click="{{ $cmpS }}.toggle(@js($cmpItem))"
+            :title="{{ $cmpS }}.has({{ $item->getKey() }}) ? 'Убрать из сравнения' : 'Добавить к сравнению'" aria-label="Сравнить">
         @include('partials.icon', ['i' => 'scale', 'c' => 'w-4 h-4'])
-        <span x-text="{{ $cmpS }}.has({{ $item->getKey() }}) ? 'В сравнении' : 'Сравнить'">Сравнить</span>
+        <span class="lbl" x-text="{{ $cmpS }}.has({{ $item->getKey() }}) ? 'В сравнении' : 'Сравнить'">Сравнить</span>
     </button>
 @else
     <button type="button" class="cmp-btn {{ $class ?? '' }}" x-data :class="{{ $cmpS }}.has({{ $item->getKey() }}) && 'is-on'" @click.prevent.stop="{{ $cmpS }}.toggle(@js($cmpItem))"

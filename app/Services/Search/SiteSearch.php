@@ -184,6 +184,8 @@ class SiteSearch
     {
         return match ($type) {
             'posts', 'pages', 'news' => $q->orderByDesc('published_at')->orderByDesc('id'),
+            // A397 · у вкладов нет колонки sort: SQLite принимал "sort" за строку, MySQL падал — поиск «halyk» отдавал 500
+            'deposits' => $q->orderBy('name')->orderBy('id'),
             default => $q->orderBy('sort')->orderBy('id'),
         };
     }
