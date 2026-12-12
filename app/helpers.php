@@ -15,6 +15,21 @@ if (! function_exists('settings')) {
     }
 }
 
+if (! function_exists('login_url')) {
+    /** A392 · Ссылка «Войти»: своя форма или сразу TSOY ID (тумблер «Сайт → Вход через TSOY ID»). */
+    function login_url(?string $to = null): string
+    {
+        return \App\Support\Sso\SsoConfig::loginUrl($to);
+    }
+}
+
+if (! function_exists('register_url')) {
+    function register_url(?string $to = null): string
+    {
+        return \App\Support\Sso\SsoConfig::registerUrl($to);
+    }
+}
+
 if (! function_exists('project_years')) {
     function project_years(): string
     {

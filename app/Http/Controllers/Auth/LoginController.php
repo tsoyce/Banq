@@ -34,6 +34,33 @@ class LoginController extends Controller
     public function login(Request $request): RedirectResponse
     {
         abort_unless(SsoConfig::localLogin(), 404);
+
+        return $this->attempt($request, staffOnly: false);
+    }
+
+    /**
+     * A392 · Аварийный вход /login/staff: форма выключена в админке, а SSO лежит — сотрудник входит паролем.
+     * Ссылок на него нет; закрывается вместе с запасным входом в .env (SSO_LOCAL_LOGIN=false).
+     */
+    public function showStaff(): View|RedirectResponse
+    {
+        abort_unless(SsoConfig::localAllowed(), 404);
+        if (SsoConfig::localLogin()) {
+            return redirect()->route('login');
+        }
+
+        return view('auth.login', ['sso' => SsoConfig::ready(), 'ssoName' => SsoConfig::name(), 'local' => true, 'staff' => true]);
+    }
+
+    public function loginStaff(Request $request): RedirectResponse
+    {
+        abort_unless(SsoConfig::localAllowed(), 404);
+
+        return $this->attempt($request, staffOnly: true);
+    }
+
+    private function attempt(Request $request, bool $staffOnly): RedirectResponse
+    {
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
         $key = Str::lower($credentials['email']).'|'.$request->ip();
 
@@ -50,6 +77,10 @@ class LoginController extends Controller
         if ($request->user()->disabled_at) {
             Auth::logout();
             throw ValidationException::withMessages(['email' => 'Доступ к аккаунту закрыт.']);
+        }
+        if ($staffOnly && ! $request->user()->isStaff()) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => 'Этот вход только для сотрудников.']);
         }
 
         RateLimiter::clear($key);

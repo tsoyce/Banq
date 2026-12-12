@@ -68,6 +68,7 @@ class Settings
             'social.counts' => [],       // {network: {count, at, source, error?}} — SocialStats::refresh
             'social.keys' => [],         // {youtube, telegram, vk} — ключи API (иначе .env)
             'social.refreshed_at' => null,
+            'sso.local_form' => true,    // A392 · своя форма входа и регистрации; false — только TSOY ID
             'donate.enabled' => true,
             'donate.title' => 'Поддержать проект',
             'donate.text' => 'TSOY.IN делается без рекламы банков и платных мест в рейтингах. Если материалы помогли выбрать вклад или карту — поддержите автора: это время на новые обзоры и проверку данных.',

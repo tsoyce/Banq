@@ -5,7 +5,7 @@
 @include('partials.backdrop')
 <div class="glass glow-edge w-full max-w-sm p-8 space-y-5">
     @include('partials.logo')
-    <h1 class="font-display font-bold text-2xl">Вход</h1>
+    <h1 class="font-display font-bold text-2xl">{{ ($staff ?? false) ? 'Вход для сотрудников' : 'Вход' }}</h1>
     {{-- A287 · Вход через TSOY ID — первым; форма пароля — запасная, пока она не выключена в .env --}}
     @if ($sso)
         <a href="{{ route('sso.login') }}" class="btn btn-primary w-full" data-sso-login>@include('partials.icon', ['i' => 'user', 'c' => 'w-4 h-4']) Войти через {{ $ssoName }}</a>
@@ -17,7 +17,7 @@
         @error('email')<p class="error">{{ $message }}</p>@enderror
     @endif
     @if ($local)
-    <form method="POST" action="{{ url('/login') }}" class="space-y-5">
+    <form method="POST" action="{{ ($staff ?? false) ? url('/login/staff') : url('/login') }}" class="space-y-5">
         @csrf
         <label class="field"><span>Email</span><input name="email" type="email" class="input" value="{{ old('email') }}" required @unless ($sso) autofocus @endunless></label>
         <label class="field"><span>Пароль</span><input name="password" type="password" class="input" required></label>
@@ -25,7 +25,9 @@
         @error('email')<p class="error">{{ $message }}</p>@enderror
         <button class="btn {{ $sso ? 'btn-ghost' : 'btn-primary' }} w-full">Войти</button>
         {{-- A18 --}}
+        @unless ($staff ?? false)
         <p class="text-sm muted text-center">Нет аккаунта? <a href="{{ route('register') }}" class="font-semibold text-[var(--text)] underline">Регистрация</a></p>
+        @endunless
     </form>
     @endif
 </div>

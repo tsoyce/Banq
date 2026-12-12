@@ -10,7 +10,7 @@
         </button>
     </form>
 @else
-    <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="fav-btn {{ ($wide ?? false) ? 'btn-like' : '' }}" title="Войдите, чтобы сохранять в избранное" aria-label="В избранное">
+    <a href="{{ login_url(request()->getRequestUri()) }}" class="fav-btn {{ ($wide ?? false) ? 'btn-like' : '' }}" title="Войдите, чтобы сохранять в избранное" aria-label="В избранное">
         @include('partials.icon', ['i' => 'heart', 'c' => ($wide ?? false) ? 'w-4 h-4' : 'w-[18px] h-[18px]'])@if ($wide ?? false)<span>В избранное</span>@endif
     </a>
 @endauth

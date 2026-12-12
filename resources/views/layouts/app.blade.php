@@ -71,7 +71,7 @@
                     </div>
                 </div>
             @else
-                <a href="{{ route('login', ['to' => request()->getRequestUri()]) }}" class="btn btn-ghost">Войти</a>
+                <a href="{{ login_url(request()->getRequestUri()) }}" class="btn btn-ghost">Войти</a>
             @endauth
         </div>
     </div>
