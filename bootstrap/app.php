@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PageController;
+use App\Http\Middleware\BotThrottle;
 use App\Http\Middleware\CanonicalHost;
 use App\Http\Middleware\EnsureInstalled;
 use App\Http\Middleware\PerfWatch;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // A03 · Первым делом — проверка установки (см. App\Http\Middleware\EnsureInstalled)
         $middleware->prepend(EnsureInstalled::class);
         $middleware->prepend(PerfWatch::class); // A291 · первым: время и SQL всего показа → storage/logs/perf-*.log
+        $middleware->prepend(BotThrottle::class); // A400 · краулер на адресе с фильтрами → потолок частоты, 429 до сессии и базы
         $middleware->prepend(CanonicalHost::class); // A317 · старый домен → 301 на APP_URL ещё до установки и замеров
         $middleware->append(\App\Http\Middleware\CountryPrefix::class); // A374 · /kz/deposits → /deposits со страной kz
         $middleware->append(TrailingSlash::class); // A44 · /адрес/ → один 301 (вместо .htaccess, который за nginx уводил на http)

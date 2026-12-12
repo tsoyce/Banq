@@ -26,6 +26,7 @@ app/
 │  ├─ Middleware/CountryPrefix.php .. A374 глобальный: /kz/deposits → /deposits со страной kz (атрибут country_prefix)
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (префикс A374 → ?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
+│  ├─ Middleware/BotThrottle.php ..... A400 глобальный, сразу после CanonicalHost: краулер на адресе с параметрами (кроме ?page=) → 429 после BANQ_BOTS_PER_MINUTE (20) показов в минуту с IP
 │  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
 ├─ Middleware/CanonicalHost.php .. A317 первый глобальный: хост из BANQ_HOST_ALIASES (bank.tsoy.in, www.tsoy.in) → 301 на APP_URL, только GET/HEAD
 ├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess

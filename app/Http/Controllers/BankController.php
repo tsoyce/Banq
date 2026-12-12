@@ -13,6 +13,7 @@ use App\Services\Ratings\BankScore;
 use App\Services\Ratings\ObjectiveRating;
 use App\Services\Ratings\RatingBoard;
 use App\Support\CurrentCountry;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,8 +27,11 @@ class BankController extends Controller
 
     public function __construct(private RatingBoard $board, private BankDirectory $directory) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if ($canonical = self::canonicalQuery($request)) {
+            return redirect()->to($canonical, 301);
+        }
         $sort = array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'objective';
         $stats = $this->directory->stats();
         $q = trim((string) $request->query('q'));
@@ -66,6 +70,50 @@ class BankController extends Controller
             'can' => array_map(fn ($f) => $f->value, $can),
             'kindCounts' => $kindCounts,
         ]);
+    }
+
+    /**
+     * A402 · Один адрес на один набор фильтров: возможности — без повторов и в порядке перечисления, сортировка по
+     * умолчанию и неизвестные значения — без параметра. Иначе 8 возможностей давали 8! перестановок одного и того же
+     * списка, и краулеры обходили их бесконечно. Адрес уже канонический — null, иначе — куда вести 301.
+     */
+    public static function canonicalQuery(Request $request): ?string
+    {
+        $raw = $request->query();
+        $can = self::canonicalCan((array) ($raw['can'] ?? []));
+        $sort = (string) ($raw['sort'] ?? '');
+        $kind = \App\Enums\BankKind::tryFrom((string) ($raw['kind'] ?? ''))?->value;
+        $want = array_filter([
+            'sort' => array_key_exists($sort, self::SORTS) && $sort !== 'objective' ? $sort : null,
+            'q' => trim((string) ($raw['q'] ?? '')) ?: null,
+            'kind' => $kind,
+            'can' => $can ?: null,
+        ]);
+        $have = array_intersect_key($raw, array_flip(['sort', 'q', 'kind', 'can']));
+        if (isset($have['can']) && ! is_array($have['can'])) {
+            $have['can'] = [$have['can']];
+        }
+        if (isset($have['can'])) {
+            $have['can'] = array_values($have['can']);
+        }
+        ksort($want);
+        ksort($have);
+        if ($want == $have) {
+            return null;
+        }
+
+        $prefix = $request->attributes->get(\App\Support\CountryUrl::ATTR); // A374 · /kz/banks остаётся /kz/banks
+        $url = $prefix ? url($prefix.'/'.ltrim($request->path(), '/')) : $request->url();
+
+        return $url.($want ? '?'.\Illuminate\Support\Arr::query($want) : '');
+    }
+
+    /** A402 · Возможности из адреса: только известные, без повторов, в порядке BankFeature::cases(). */
+    public static function canonicalCan(array $values): array
+    {
+        $set = array_map(fn ($f) => $f->value, \App\Enums\BankFeature::list($values));
+
+        return array_values(array_filter(array_map(fn ($f) => $f->value, \App\Enums\BankFeature::cases()), fn ($v) => in_array($v, $set, true)));
     }
 
     public function show(Request $request, Bank $bank, DepositCatalog $catalog, CardCatalog $cards): View
