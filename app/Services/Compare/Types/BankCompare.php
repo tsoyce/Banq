@@ -7,6 +7,7 @@ use App\Models\Bank;
 use App\Services\Banks\BankDirectory;
 use App\Services\Compare\CompareType;
 use App\Services\Ratings\RatingBoard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -98,5 +99,16 @@ class BankCompare extends CompareType
     public function note(): ?string
     {
         return 'Рейтинги пересчитываются при обновлении ставок и отзывов. «Основан» — раньше значит дольше на рынке. Лучшая ставка — в национальной валюте.';
+    }
+
+    /** A441 · «Добавить» на странице сравнения. */
+    protected function pickQuery(): ?Builder
+    {
+        return Bank::query()->active()->inCountry()->orderBy('sort')->orderBy('name');
+    }
+
+    protected function pickColumns(): array
+    {
+        return ['name', 'short_name', 'code'];
     }
 }

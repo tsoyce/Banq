@@ -6,6 +6,7 @@ use App\Models\PaymentSystem;
 use App\Services\Cards\CardCatalog;
 use App\Services\Compare\CompareType;
 use App\Support\Countries;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -21,6 +22,8 @@ class PaymentSystemCompare extends CompareType
     public function genitive(): string { return 'платёжных систем'; }
 
     public function forms(): array { return ['система', 'системы', 'систем']; }
+
+    public function accusative(): string { return 'систему'; }
 
     public function icon(): string { return 'globe'; }
 
@@ -83,5 +86,16 @@ class PaymentSystemCompare extends CompareType
     public function note(): ?string
     {
         return 'Карты и банки — из каталога выбранной страны. «Основана» — раньше значит дольше на рынке.';
+    }
+
+    /** A441 · «Добавить» на странице сравнения. */
+    protected function pickQuery(): ?Builder
+    {
+        return PaymentSystem::query()->active()->with('tiers')->ordered();
+    }
+
+    protected function pickColumns(): array
+    {
+        return ['name', 'short_name'];
     }
 }

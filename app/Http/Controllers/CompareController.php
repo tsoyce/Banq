@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Compare\CompareExtras;
 use App\Services\Compare\CompareRegistry;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,7 +15,7 @@ use Illuminate\View\View;
  */
 class CompareController extends Controller
 {
-    public function __construct(private CompareRegistry $registry) {}
+    public function __construct(private CompareRegistry $registry, private CompareExtras $extras) {}
 
     public function index(): View
     {
@@ -33,8 +35,16 @@ class CompareController extends Controller
             'type' => $t,
             'items' => $items,
             'heads' => $items->map(fn ($m) => $t->head($m)),
-            'rows' => $items->isEmpty() ? [] : $t->rows($items),
+            'rows' => $items->isEmpty() ? [] : [...$t->rows($items), ...$this->extras->rows($items)], // A440 · + авторские рейтинги и плюшки
             'types' => $this->registry->all(),
         ]);
+    }
+
+    /** A441 · Поиск для «Добавить» на странице сравнения: ?q= название или банк, ?ids= уже выбранные. */
+    public function pick(Request $request, string $type): JsonResponse
+    {
+        $t = $this->registry->get($type) ?? abort(404);
+
+        return response()->json(['items' => $t->pick((string) $request->query('q'), $t->ids($request->query('ids')))]);
     }
 }

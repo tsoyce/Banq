@@ -85,6 +85,8 @@ class CardController extends Controller
             'offers' => $offers,
             'limit' => $limit,
             'hasCredit' => $cards->contains(fn (Card $c) => $c->kind === CardKind::Credit),
+            'extras' => $cards->isEmpty() ? [] : app(\App\Services\Compare\CompareExtras::class)->rows($cards), // A440
+            'cards' => $cards,
         ]);
     }
 }
