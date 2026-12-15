@@ -29,7 +29,7 @@ class IdentityTest extends TestCase
         $this->assertStringContainsString('class="card author-w', $html);
         $this->assertMatchesRegularExpression('~author-w-posts.*Моё мнение о кэшбэке~s', $html);
         $this->assertDoesNotMatchRegularExpression('~author-w-posts(?:(?!</ol>).)*Короткая новость~s', $html);
-        $this->assertStringContainsString($founder->name, $html);
+        $this->assertStringContainsString(e($founder->name), $html); // A502: имя из Faker бывает с апострофом (O'Conner), в HTML он экранирован
     }
 
     public function test_author_widget_hidden_without_posts_and_footer_has_one_group_mark(): void
