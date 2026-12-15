@@ -167,6 +167,7 @@ class Navigation
                 ['resource' => 'redirects', 'keywords' => '301 ссылки'],
                 ['route' => 'admin.changelog', 'match' => 'admin.changelog', 'label' => 'Версии', 'icon' => 'clock', 'roles' => $both, 'keywords' => 'changelog журнал изменений что нового релиз выпуск коммит деплой'], // A110
                 ['route' => 'admin.sso.index', 'match' => 'admin.sso.*', 'label' => 'Вход через TSOY ID', 'icon' => 'key', 'roles' => $admin, 'keywords' => 'sso oidc tsoy id вход авторизация id.tsoy.my'], // A288
+                ['route' => 'admin.mail.index', 'match' => 'admin.mail.*', 'label' => 'Почта', 'icon' => 'mail', 'roles' => $admin, 'keywords' => 'email письма smtp resend brevo рассылка no-reply'], // A461
                 ['route' => 'admin.database.index', 'match' => 'admin.database.*', 'label' => 'База данных', 'icon' => 'layers', 'roles' => $admin, 'keywords' => 'mysql sqlite бэкап'],
             ]],
             ['key' => 'people', 'label' => 'Люди', 'icon' => 'users', 'items' => [
