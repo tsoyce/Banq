@@ -56,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
+        // A460 · Почта из админки «Сайт → Почта» — только когда письмо действительно собираются отправить
+        $this->app->afterResolving('mail.manager', fn () => \App\Support\Mail\MailSetup::apply());
+
         // A28 · Короткие имена типов в favorites (deposit, bank) — не зависят от имён классов
         Relation::morphMap(Favorite::TYPES + \App\Models\Post::LINK_TYPES); // A37: + package, payment_system (связи публикаций)
 
