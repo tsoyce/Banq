@@ -43,6 +43,8 @@
         <div class="ml-auto flex items-center gap-2">
             {{-- A272 · поиск: без JS — ссылка на /search, с JS — окно поиска --}}
             <a href="{{ route('search') }}" class="search-trigger" aria-label="Поиск по сайту" title="Поиск · ⌘K или /" @click.prevent="$dispatch('search-open')">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px] shrink-0'])<span class="search-trigger-text">Поиск</span><kbd x-text="/Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘K' : 'Ctrl K'">⌘K</kbd></a>
+            {{-- A406 · кнопка группы TSOY: облако с проектами, текущий — TSOY.IN --}}
+            <tsoy-group look="icon" here="tsoy-in" @auth name="{{ \Illuminate\Support\Str::before(trim(auth()->user()->name), ' ') }}" @endauth></tsoy-group>
             @include('partials.theme-toggle')
             @auth
                 @php($me = auth()->user())
@@ -138,14 +140,14 @@
 </div>
 @endunless
 
-{{-- A369: в подвале знак в линиях (ta-lines.svg). A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
+{{-- A407: TSOY.IN — ядро группы, в подвале основной знак (ta.svg). A369: был знак в линиях. A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
 @php($N = \App\Support\Navigation::class)
 <footer class="site-footer">
     <div class="card footer-card">
         <div class="footer-grid">
             <div class="footer-brand">
                 <a href="{{ url('/') }}" class="w-fit" aria-label="{{ settings('site.name') }}">
-                    @if (settings('site.logo'))<img src="{{ settings('site.logo') }}" alt="{{ settings('site.name') }}" class="h-11 w-auto">@else<img src="{{ asset('images/brand/ta-lines.svg') }}" alt="{{ settings('site.name') }}" class="logo-mark-lg" width="74" height="44">@endif
+                    @if (settings('site.logo'))<img src="{{ settings('site.logo') }}" alt="{{ settings('site.name') }}" class="h-11 w-auto">@else<img src="{{ asset('images/brand/ta.svg') }}" alt="{{ settings('site.name') }}" class="logo-mark-lg" width="74" height="44">@endif
                 </a>
                 <p class="footer-slogan">{{ settings('site.footer_slogan') ?: settings('site.tagline') }}</p>{{-- A186 --}}
                 {{-- A55 · соцсети TSOY.IN --}}
@@ -178,6 +180,7 @@
         </a>
         <div class="footer-bottom">
             <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif <a href="{{ route('changelog') }}" class="footer-ver ml-1.5" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}</p>
+            <tsoy-group look="created" lang="en" here="tsoy-in"></tsoy-group>{{-- A406 --}}
             @if (settings('site.footer_text'))<p class="max-w-xl lg:text-center">{{ settings('site.footer_text') }}</p>@endif
         </div>
     </div>
