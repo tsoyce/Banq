@@ -30,7 +30,8 @@ class GroupWidgetTest extends TestCase
     {
         $this->get('/')->assertOk()
             ->assertSee('group/tsoy-group.js', false)
-            ->assertSee('<tsoy-group look="icon" here="tsoy-in"', false)
+            ->assertSee('<tsoy-group look="logo" here="tsoy-in"', false) // A502: облако у логотипа
+            ->assertDontSee('<tsoy-group look="icon"', false)
             ->assertSee('<tsoy-group look="created" lang="en" here="tsoy-in">', false);
     }
 
