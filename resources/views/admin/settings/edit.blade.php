@@ -90,7 +90,7 @@
                 <span x-text="name"></span>
             </div>
             <div class="pt-4 border-t border-[var(--border)] text-xs faint space-y-1">
-                <p>© <span x-text="years"></span> <span x-text="copyright || name"></span></p>
+                <p>© <span x-text="years"></span> <span x-text="copyright !== name ? copyright : ''"></span></p>
                 <p x-text="footer"></p>
             </div>
         </div>

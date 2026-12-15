@@ -32,13 +32,16 @@ class IdentityTest extends TestCase
         $this->assertStringContainsString($founder->name, $html);
     }
 
-    public function test_author_widget_hidden_without_posts_and_footer_has_tiles(): void
+    public function test_author_widget_hidden_without_posts_and_footer_has_one_group_mark(): void
     {
         $this->admin();
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString('class="card author-w', $html);
-        $this->assertStringContainsString('class="footer-tiles"', $html);
-        $this->assertSame(4, substr_count($html, 'style="--i:'));
+        // A501: в подвале один знак группы — плашка «Created by TSOY», без плиток T·S·O·Y и второго TA
+        $this->assertStringNotContainsString('footer-tiles', $html);
+        $this->assertSame(1, substr_count($html, 'look="created"'));
+        $footer = substr($html, strpos($html, '<footer'));
+        $this->assertStringNotContainsString('images/brand/ta.svg', $footer);
     }
 
     public function test_migration_puts_author_after_hero_in_customised_zone(): void
