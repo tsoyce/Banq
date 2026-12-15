@@ -251,7 +251,7 @@ HTTP запрос
               ├─ ProfileController ──► users(is_public), reviews(approved)
               ├─ FavoriteController / ComparisonController (auth) ──► favorites / saved_comparisons (A53: CompareRegistry)
               ├─ CompareController ──► CompareRegistry ──► Types: DepositProduct, Card, ServicePackage+RatingBoard, Bank+RatingBoard+BankDirectory, PaymentSystem+CardCatalog
-              ├─ Admin\ReviewController ──► ReviewModerated (если user->wants(...)) ──► mail (MAIL_*)
+              ├─ Admin\ReviewController ──► ReviewModerated (если user->wants(...)) ──► mail (MailSetup: админка «Почта», иначе MAIL_*)
               ├─ HomeController ──► RatingBoard::top() (блок рейтинга)
               ├─ layouts.app (View composer в AppServiceProvider) ──► Market::top() → бегущая строка
               ├─ LoginController ──► users
@@ -387,6 +387,7 @@ HTTP запрос
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
+| `mail.provider` (resend\|brevo\|smtp\|пусто = .env), `mail.key` (Crypt), `mail.login`, `mail.host`, `mail.port`, `mail.from_address`, `mail.from_name` | админка «Сайт → Почта» (A461) | `App\Support\Mail\MailSetup::apply()` при первом обращении к почте (A460) |
 | `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
 | `sso.local_form` (bool, true) | тумблер «Своя форма входа и регистрации» там же (A392); false — кнопки ведут сразу в SSO | SsoConfig::localLogin, `login_url()`, `register_url()` |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
@@ -418,6 +419,7 @@ HTTP запрос
 | GET | `/sso/callback` | sso.callback | все (A285) |
 | POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
 | GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |
+| GET/PUT, POST | `/admin/mail`, `PUT /admin/mail`, `POST /admin/mail/test` | admin.mail.* | только role=admin; тестовое письмо `App\Mail\TestMessage` (A461) |
 | GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check`, `PUT /admin/sso/local` (A392) | admin.sso.* | только role=admin (A288) |
 | GET/POST | `/login/staff` | login.staff | гости; только сотрудники, когда своя форма выключена (A393) |
 | GET | `/.well-known/sso-portal.json` | статика | манифест портала для SSO (A280) |
