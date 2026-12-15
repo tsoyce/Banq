@@ -192,6 +192,28 @@ class HarvestTest extends TestCase
         $this->get('/deposits/alfa-vklad')->assertOk()->assertSee('13,6');
     }
 
+    public function test_russia_cards_and_kz_batch4_apply(): void
+    {
+        // A423 · карты и подписки России, вклад ВТБ; вклады Forte/Eurasian, карты SMARTcard и Alğa
+        $this->seed(\Database\Seeders\BankSeeder::class);
+        $this->seed(\Database\Seeders\PaymentSystemSeeder::class);
+        $m = app(HarvestManager::class);
+        foreach (['ru/cards-2026-12.json', 'kz/data-2026-12d.json'] as $url) {
+            $r = $m->run(HarvestSource::where('url', $url)->firstOrFail());
+            $this->assertSame('pending', $r['status'], $url.': '.$r['error']);
+            $h = $m->apply($r['harvest'], null);
+            $this->assertSame([], array_values(array_filter($h->report['rows'], fn ($row) => $row['action'] === 'error')), $url);
+        }
+        $this->assertSame(6, Card::whereHas('bank.country', fn ($q) => $q->where('code', 'RU'))->count());
+        $this->assertSame(['MIR'], Card::where('slug', 'tbank-black')->firstOrFail()->paymentSystems->pluck('code')->all());
+        $this->assertSame(2, \App\Models\ServicePackage::whereHas('bank.country', fn ($q) => $q->where('code', 'RU'))->count());
+        $this->assertTrue(Bank::where('code', 'VTB')->exists());
+        $this->assertSame(5, DepositProduct::whereIn('slug', ['forte-so-snyatiem', 'forte-sberegatelnyj-bez-snyatiya', 'forte-sberegatelnyj-bez-popolneniya', 'eubank-eurasian-flex', 'eubank-eurasian-plus'])->count());
+        $this->get('/deposits/vtb-vygodnoe-nachalo')->assertOk()->assertSee('20');
+        $this->get('/deposits/eubank-eurasian-plus')->assertOk()->assertSee('17,38');
+        $this->get('/cards/bereke-alga')->assertOk()->assertSee('Alğa');
+    }
+
     public function test_upload_package_and_access(): void
     {
         $json = json_encode(['_sources' => ['https://www.bcc.kz/'], '_note' => 'проверено вручную'] + $this->cardBundle(), JSON_UNESCAPED_UNICODE);
