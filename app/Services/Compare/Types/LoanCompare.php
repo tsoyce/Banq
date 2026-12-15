@@ -7,6 +7,7 @@ use App\Models\Loan;
 use App\Services\Compare\CompareType;
 use App\Services\Loans\LoanCatalog;
 use App\Services\Ratings\RatingBoard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -127,5 +128,11 @@ class LoanCompare extends CompareType
     public function note(): ?string
     {
         return 'Платёж — аннуитет по ставке «от» без страховок и комиссий; сумму и срок расчёта можно поменять в адресе (?amount=…&term=…, срок — в месяцах). Полная стоимость кредита — ГЭСВ.';
+    }
+
+    /** A441 · «Добавить» на странице сравнения. */
+    protected function pickQuery(): ?Builder
+    {
+        return Loan::query()->active()->inCountry()->with('bank.country')->orderBy('sort')->orderBy('name');
     }
 }

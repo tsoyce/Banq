@@ -70,6 +70,7 @@ Route::get('/loans/{loan:slug}', [LoanController::class, 'show'])->name('loans.s
 // A53 · Универсальное сравнение: раздел со всеми видами продуктов и таблица одного вида (вклады и карты — на своих страницах)
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 Route::get('/compare/{type}', [CompareController::class, 'show'])->where('type', implode('|', array_map(fn ($k) => preg_quote($k, '/'), array_keys(CompareRegistry::TYPES))))->name('compare.show');
+Route::get('/compare/{type}/pick', [CompareController::class, 'pick'])->where('type', implode('|', array_map(fn ($k) => preg_quote($k, '/'), array_keys(CompareRegistry::TYPES))))->middleware('throttle:120,1')->name('compare.pick'); // A441
 Route::get('/payment-systems', [PaymentSystemController::class, 'index'])->name('payment-systems.index');
 Route::get('/payment-systems/{system:slug}', [PaymentSystemController::class, 'show'])->name('payment-systems.show');
 Route::get('/packages', [ServicePackageController::class, 'index'])->name('packages.index');

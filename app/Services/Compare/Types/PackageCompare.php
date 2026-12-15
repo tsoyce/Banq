@@ -6,6 +6,7 @@ use App\Enums\RatingKind;
 use App\Models\ServicePackage;
 use App\Services\Compare\CompareType;
 use App\Services\Ratings\RatingBoard;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -82,5 +83,11 @@ class PackageCompare extends CompareType
     public function note(): ?string
     {
         return 'Цены — из опубликованных тарифов банков. Если банк указывает только годовую цену, в месяц — её двенадцатая часть.';
+    }
+
+    /** A441 · «Добавить» на странице сравнения. */
+    protected function pickQuery(): ?Builder
+    {
+        return ServicePackage::query()->active()->inCountry()->with('bank')->orderBy('sort')->orderBy('name');
     }
 }

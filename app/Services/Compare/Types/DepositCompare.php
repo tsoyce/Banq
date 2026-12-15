@@ -4,6 +4,7 @@ namespace App\Services\Compare\Types;
 
 use App\Models\DepositProduct;
 use App\Services\Compare\CompareType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -58,5 +59,11 @@ class DepositCompare extends CompareType
     public function url(array $ids = [], array $query = []): string
     {
         return route('deposits.compare', array_filter(array_merge(['ids' => implode(',', $ids)], $query), fn ($v) => $v !== null && $v !== ''));
+    }
+
+    /** A441 · «Добавить» на странице сравнения. */
+    protected function pickQuery(): ?Builder
+    {
+        return DepositProduct::query()->active()->whereHas('bank', fn ($b) => $b->active()->inCountry())->with('bank.country')->orderBy('name');
     }
 }

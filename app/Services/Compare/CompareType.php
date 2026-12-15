@@ -2,6 +2,7 @@
 
 namespace App\Services\Compare;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -24,6 +25,12 @@ abstract class CompareType
 
     /** Формы для счёта: ['вклад', 'вклада', 'вкладов']. */
     abstract public function forms(): array;
+
+    /** «Добавить карту»: кого-что. A441 */
+    public function accusative(): string
+    {
+        return $this->forms()[0];
+    }
 
     abstract public function icon(): string;
 
@@ -60,6 +67,59 @@ abstract class CompareType
     public function rows(Collection $items): array
     {
         return [];
+    }
+
+    /**
+     * A441 · «Добавить» прямо на странице сравнения: что открыто на витрине текущей страны.
+     * null — вид без выбора на месте (ведёт в каталог).
+     */
+    protected function pickQuery(): ?Builder
+    {
+        return null;
+    }
+
+    /** Свои колонки для поиска по названию; у продуктов ещё ищется банк. */
+    protected function pickColumns(): array
+    {
+        return ['name'];
+    }
+
+    public function pickable(): bool
+    {
+        return $this->pickQuery() !== null;
+    }
+
+    /**
+     * Найти записи для «Добавить»: по названию или банку, без уже выбранных. Пустой запрос — первые по порядку каталога.
+     *
+     * @return Collection<int, array> шапки head() без лишнего
+     */
+    public function pick(string $q, Collection $exclude, int $n = 8): Collection
+    {
+        $query = $this->pickQuery();
+        if (! $query) {
+            return collect();
+        }
+        $q = trim(mb_substr($q, 0, 60));
+        if ($q !== '') {
+            // LIKE в SQLite не сводит регистр кириллицы — ищем как набрано, строчными и с заглавной
+            $vars = array_unique([$q, mb_strtolower($q), mb_convert_case($q, MB_CASE_TITLE)]);
+            $vars = array_map(fn ($v) => '%'.strtr($v, ['%' => '', '_' => '']).'%', $vars);
+            $withBank = method_exists($query->getModel(), 'bank');
+            $query->where(function (Builder $w) use ($vars, $withBank) {
+                foreach ($vars as $v) {
+                    foreach ($this->pickColumns() as $col) {
+                        $w->orWhere($col, 'like', $v);
+                    }
+                    if ($withBank) {
+                        $w->orWhereHas('bank', fn (Builder $b) => $b->where(fn (Builder $x) => $x->where('name', 'like', $v)->orWhere('short_name', 'like', $v)->orWhere('code', 'like', $v)));
+                    }
+                }
+            });
+        }
+
+        return $query->whereNotIn($query->getModel()->getQualifiedKeyName(), $exclude->all())->limit($n)->get()
+            ->map(fn (Model $m) => \Illuminate\Support\Arr::only($this->head($m), ['id', 'code', 'color', 'name', 'title', 'sub']))->values();
     }
 
     public function note(): ?string

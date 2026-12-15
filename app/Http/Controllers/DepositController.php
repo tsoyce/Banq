@@ -79,6 +79,8 @@ class DepositController extends Controller
             'limit' => self::COMPARE_LIMIT,
             'bestRate' => $columns->max(fn ($c) => (float) $c['rate']?->rate),
             'bestEffective' => $columns->max(fn ($c) => (float) $c['rate']?->effective_rate),
+            'products' => $products,
+            'extras' => $products->isEmpty() ? [] : app(\App\Services\Compare\CompareExtras::class)->rows($products), // A440
         ]);
     }
 }

@@ -67,8 +67,7 @@
                         </th>
                     @endforeach
                     @if ($offers->count() < $limit)
-                        <th class="align-top"><a href="{{ route('cards.index') }}" class="plate grid place-items-center gap-2 p-5 aspect-[1.586] text-center !normal-case !tracking-normal hover:bg-[var(--line)] transition">
-                            @include('partials.icon', ['i' => 'plus', 'c' => 'w-5 h-5']) <span class="text-sm font-semibold text-[var(--text)]">Добавить карту</span></a></th>
+                        <th class="align-top">@include('compare._add', ['type' => app(\App\Services\Compare\CompareRegistry::class)->get('cards'), 'ids' => $ids, 'plate' => 'aspect-[1.586]'])</th>{{-- A441 --}}
                     @endif
                 </tr>
                 </thead>
@@ -87,6 +86,7 @@
                         @if ($offers->count() < $limit)<td></td>@endif
                     </tr>
                 @endforeach
+                @include('compare._rows', ['items' => $cards, 'rows' => $extras, 'spare' => $offers->count() < $limit, 'diff' => false]){{-- A440 --}}
                 </tbody>
             </table>
         </section>
