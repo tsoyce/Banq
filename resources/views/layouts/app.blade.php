@@ -33,7 +33,8 @@
         <button type="button" class="nav-toggle" :class="$store.nav.drawer && 'is-open'" @click="$store.nav.toggle()" :aria-expanded="$store.nav.drawer" :aria-label="$store.nav.label()" :title="$store.nav.label()">
             <i></i><i></i><i></i>
         </button>
-        @include('partials.logo')
+        {{-- A502 · облако группы TSOY привязано к логотипу: наведение открывает, щелчок ведёт на главную, стрелка — для касания. A480: была отдельная кнопка. --}}
+        <tsoy-group look="logo" here="tsoy-in" @auth name="{{ \Illuminate\Support\Str::before(trim(auth()->user()->name), ' ') }}" @endauth>@include('partials.logo')</tsoy-group>
         @include('partials.beta-badge')
         <nav class="header-pills" aria-label="Главные разделы">
             @foreach (\App\Support\Navigation::header() as $i => $it)
@@ -43,8 +44,6 @@
         <div class="ml-auto flex items-center gap-2">
             {{-- A272 · поиск: без JS — ссылка на /search, с JS — окно поиска --}}
             <a href="{{ route('search') }}" class="search-trigger" aria-label="Поиск по сайту" title="Поиск · ⌘K или /" @click.prevent="$dispatch('search-open')">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px] shrink-0'])<span class="search-trigger-text">Поиск</span><kbd x-text="/Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘K' : 'Ctrl K'">⌘K</kbd></a>
-            {{-- A480 · кнопка группы TSOY: облако с проектами, текущий — TSOY.IN --}}
-            <tsoy-group look="icon" here="tsoy-in" @auth name="{{ \Illuminate\Support\Str::before(trim(auth()->user()->name), ' ') }}" @endauth></tsoy-group>
             @include('partials.theme-toggle')
             @auth
                 @php($me = auth()->user())

@@ -1,8 +1,10 @@
 /* @ds-bundle: {"format":4,"namespace":"TSOY","components":[{"name":"GroupButton"},{"name":"Badge"},{"name":"Mark"}]} */
-/* TSOY group widget 1.1.0 · tsoy-group.js
+/* TSOY group widget 1.2.0 · tsoy-group.js
  * Один файл без зависимостей. Даёт три элемента:
  *   <tsoy-group here="tsoy-in"></tsoy-group>            кнопка группы: по наведению или нажатию открывает облако с проектами
  *   <tsoy-group look="created"></tsoy-group>            та же кнопка в виде плашки «Created by TSOY»
+ *   <tsoy-group look="logo"><a href="/">лого</a></tsoy-group>  облако привязано к логотипу сайта: наведение на лого
+ *                                                       открывает облако, щелчок ведёт по ссылке лого, стрелка рядом — для касания
  *   <tsoy-badge kind="powered-id"></tsoy-badge>         плашка-ссылка «Powered by TSOY ID»
  *   <tsoy-mark service="tsoy-id" size="48"></tsoy-mark> знак сервиса
  * Почему веб-компоненты в shadow DOM: один и тот же файл встаёт на Laravel, PHP без фреймворка и PWA,
@@ -11,7 +13,7 @@
   'use strict';
   if (window.TSOY && window.TSOY.version) return;
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   /* Форма TA (viewBox 417×260) — утверждена 11.12.2026, не меняется. Сервисы различаются цветом и фактурой. */
   var TA = 'M0 0h194v56H0zM69 66h56V260h-56zM231.1 0h55l-69 260h-56zM289.1 0h56l72 260h-56z';
   var PIX = (function () {
@@ -130,6 +132,12 @@
     '.chip .pre{color:var(--muted)}.chip b{font-weight:700;letter-spacing:.01em}' +
     '.chip svg{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.chip:hover svg,.chip[aria-expanded=true] svg{transform:rotate(-6deg) scale(1.08)}' +
     '.icon{width:36px;height:36px;padding:0;justify-content:center}' +
+    /* 1.2.0: look="logo" — логотип сайта остаётся своим (slot) и наследует стили страницы */
+    ':host([look=logo]){all:unset;display:inline-flex;align-items:center;gap:2px;position:relative}' +
+    '.anchor{display:inline-flex;align-items:center;gap:2px}' +
+    '.more{display:grid;place-items:center;width:22px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:color .2s,background .2s}' +
+    '.more:hover,.more[aria-expanded=true]{color:var(--ink);background:var(--hover)}.more:focus-visible{outline:2px solid var(--ring);outline-offset:1px}' +
+    '.more svg{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}.more[aria-expanded=true] svg{transform:rotate(180deg)}' +
     '@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}';
 
   var CLOUD = '.cloud{position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;color:var(--ink);width:min(392px,calc(100vw - 16px));z-index:2147483000}' +
@@ -191,9 +199,12 @@
       var wide = PROJECTS.length % 2 && i === PROJECTS.length - 1 ? ' class="wide"' : '';
       return '<li' + wide + '>' + (cur ? '<span class="p cur" aria-current="page"' + st + '>' + body + '</span>' : '<a class="p" href="' + p.url + '"' + st + '>' + body + '</a>') + '</li>';
     }).join('');
-    this._root.innerHTML = '<style>' + BASE + CLOUD + '</style>' +
-      '<button class="chip' + (look === 'icon' ? ' icon' : '') + '" type="button" part="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="' + cid + '"' +
-      (look === 'icon' ? ' aria-label="' + t.open + '"' : '') + '>' + inner + '</button>' +
+    var trigger = look === 'logo'
+      ? '<span class="anchor" part="anchor"><slot></slot><button class="more chip-btn" type="button" part="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="' + cid + '" aria-label="' + t.open + '">' +
+        '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>'
+      : '<button class="chip chip-btn' + (look === 'icon' ? ' icon' : '') + '" type="button" part="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="' + cid + '"' +
+        (look === 'icon' ? ' aria-label="' + t.open + '"' : '') + '>' + inner + '</button>';
+    this._root.innerHTML = '<style>' + BASE + CLOUD + '</style>' + trigger +
       '<div class="cloud" id="' + cid + '" part="cloud" role="dialog" aria-label="' + t.group + '"' + ('popover' in HTMLElement.prototype ? ' popover="manual"' : '') + '>' +
       '<div class="card"><i class="orb o1"></i><i class="orb o2"></i>' +
       '<div class="head">' + mark('tsoy', 26, { label: false }) + '<div><h2>' + esc(greeting(t) + (name ? ', ' + name : '')) + '</h2><p>' + t.group + '</p></div>' +
@@ -201,15 +212,18 @@
       '<ul class="grid">' + tiles + '</ul>' +
       '<div class="foot"><a href="' + ID_URL + '">' + mark('tsoy-id', 10, { label: false }) + t.id + '</a><a href="' + AUTHOR_URL + '">' + t.author + ' ›</a></div>' +
       '</div></div>';
-    this._btn = this._root.querySelector('.chip');
+    this._btn = this._root.querySelector('.chip-btn');
+    this._anchor = this._root.querySelector('.anchor') || this._btn;
     this._cloud = this._root.querySelector('.cloud');
+    /* у лого наведение дольше: мышь часто проходит через него к меню */
+    var delay = look === 'logo' ? 220 : 90;
     var timer;
     function later(fn, ms) { clearTimeout(timer); timer = setTimeout(fn, ms); }
     function mouse(e) { return e.pointerType === 'mouse'; }
     this._btn.addEventListener('click', function () { self._open ? self.close() : self.open(); });
     this._btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); self.open(true); } });
-    [this._btn, this._cloud].forEach(function (el) {
-      el.addEventListener('pointerenter', function (e) { if (mouse(e)) later(function () { self.open(); }, self._open ? 0 : 90); });
+    [this._anchor, this._cloud].forEach(function (el) {
+      el.addEventListener('pointerenter', function (e) { if (mouse(e)) later(function () { self.open(); }, self._open ? 0 : delay); });
       el.addEventListener('pointerleave', function (e) { if (mouse(e) && !self._pinned) later(function () { self.close(); }, 240); });
     });
     this._btn.addEventListener('pointerdown', function (e) { if (!mouse(e)) self._pinned = true; });
@@ -248,7 +262,7 @@
   };
   /* Облако встаёт под кнопкой, а если снизу тесно — над ней. Края экрана держат по 8 px. */
   Group.prototype.place = function () {
-    var b = this._btn.getBoundingClientRect(), c = this._cloud, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var b = (this._anchor || this._btn).getBoundingClientRect(), c = this._cloud, vw = document.documentElement.clientWidth, vh = window.innerHeight;
     var w = c.offsetWidth, h = c.offsetHeight, gap = 8;
     var below = vh - b.bottom >= h + gap + 8 || b.top < h + gap + 8;
     var top = below ? b.bottom + gap : b.top - gap - h;
