@@ -44,4 +44,4 @@
 </script>
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 {{-- A406 · виджет группы TSOY: кнопка-облако проектов и плашки; один файл на все сайты группы --}}
-<script src="{{ asset('group/tsoy-group.js') }}?v=1.0.1" defer></script>
+<script src="{{ asset('group/tsoy-group.js') }}?v=1.1.0" defer></script>

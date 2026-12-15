@@ -1,5 +1,5 @@
 /* @ds-bundle: {"format":4,"namespace":"TSOY","components":[{"name":"GroupButton"},{"name":"Badge"},{"name":"Mark"}]} */
-/* TSOY group widget 1.0.1 · tsoy-group.js
+/* TSOY group widget 1.1.0 · tsoy-group.js
  * Один файл без зависимостей. Даёт три элемента:
  *   <tsoy-group here="tsoy-in"></tsoy-group>            кнопка группы: по наведению или нажатию открывает облако с проектами
  *   <tsoy-group look="created"></tsoy-group>            та же кнопка в виде плашки «Created by TSOY»
@@ -11,7 +11,7 @@
   'use strict';
   if (window.TSOY && window.TSOY.version) return;
 
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   /* Форма TA (viewBox 417×260) — утверждена 11.12.2026, не меняется. Сервисы различаются цветом и фактурой. */
   var TA = 'M0 0h194v56H0zM69 66h56V260h-56zM231.1 0h55l-69 260h-56zM289.1 0h56l72 260h-56z';
   var PIX = (function () {
@@ -299,6 +299,26 @@
     if (!customElements.get('tsoy-mark')) customElements.define('tsoy-mark', Mark);
   }
 
+  /* v1.1.0: слоты для сайтов, чей код не должен знать имён группы (SSO-движок публичный и нейтральный):
+   * сайт ставит пустые <span data-group-slot="icon|button|created|powered"></span>, а проект берёт из
+   * data-here у тега <script>. Виджет сам кладёт в слот нужный элемент. */
+  var HERE = (document.currentScript && document.currentScript.getAttribute('data-here')) || '';
+  function mountSlots() {
+    var list = document.querySelectorAll('[data-group-slot]:not([data-group-mounted])');
+    for (var i = 0; i < list.length; i++) {
+      var slot = list[i], look = slot.getAttribute('data-group-slot'), el;
+      if (look === 'powered') { el = document.createElement('tsoy-badge'); el.setAttribute('kind', 'powered-id'); }
+      else { el = document.createElement('tsoy-group'); el.setAttribute('look', look || 'button'); }
+      var here = slot.getAttribute('data-here') || HERE, ln = slot.getAttribute('lang'), nm = slot.getAttribute('data-name');
+      if (here && look !== 'powered') el.setAttribute('here', here);
+      if (ln) el.setAttribute('lang', ln);
+      if (nm) el.setAttribute('name', nm);
+      slot.setAttribute('data-group-mounted', '');
+      slot.appendChild(el);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSlots); else mountSlots();
+
   /* Для страниц без разметки: TSOY.GroupButton({here:'tsoy-in'}) вернёт готовый элемент. */
   function make(tag) {
     return function (props) {
@@ -309,6 +329,6 @@
   }
   window.TSOY = {
     version: VERSION, services: SERVICES, projects: PROJECTS, mark: mark,
-    GroupButton: make('tsoy-group'), Badge: make('tsoy-badge'), Mark: make('tsoy-mark')
+    mount: mountSlots, GroupButton: make('tsoy-group'), Badge: make('tsoy-badge'), Mark: make('tsoy-mark')
   };
 })();
