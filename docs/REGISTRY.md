@@ -185,7 +185,7 @@ resources/
    ├─ blog/ index, show, rss, _card, _cover, _meta, _category, _grid, _reactions, _share, _linked, _comment(s), _about,
    │        embeds/{bank,deposit,card,package,payment_system}  A37 (_about — блок «В журнале» на страницах банка, вклада, карты, пакета, системы)
 public/build/ ....................... собранный фронтенд (коммитится: на сервере нет Node)
-public/group/tsoy-group.js .......... A406 виджет группы TSOY (кнопка-облако проектов, плашки Created by / Powered by TSOY ID, знаки); источник для всех сайтов группы, подключён в partials/head
+public/group/tsoy-group.js .......... A480 виджет группы TSOY (кнопка-облако проектов, плашки Created by / Powered by TSOY ID, знаки); источник для всех сайтов группы, подключён в partials/head
 public/.htaccess .................... A276 сжатие ответов brotli/gzip силами Apache (nginx панели — gzip off) и Cache-Control на год для /build/assets/
 public/uploads/branding/ ............ логотип и фавикон из админки (в git не попадают)
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
@@ -252,7 +252,7 @@ HTTP запрос
               ├─ ProfileController ──► users(is_public), reviews(approved)
               ├─ FavoriteController / ComparisonController (auth) ──► favorites / saved_comparisons (A53: CompareRegistry)
               ├─ CompareController ──► CompareRegistry ──► Types: DepositProduct, Card, ServicePackage+RatingBoard, Bank+RatingBoard+BankDirectory, PaymentSystem+CardCatalog
-              ├─ Admin\ReviewController ──► ReviewModerated (если user->wants(...)) ──► mail (MAIL_*)
+              ├─ Admin\ReviewController ──► ReviewModerated (если user->wants(...)) ──► mail (MailSetup: админка «Почта», иначе MAIL_*)
               ├─ HomeController ──► RatingBoard::top() (блок рейтинга)
               ├─ layouts.app (View composer в AppServiceProvider) ──► Market::top() → бегущая строка
               ├─ LoginController ──► users
@@ -388,6 +388,7 @@ HTTP запрос
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
+| `mail.provider` (resend\|brevo\|smtp\|пусто = .env), `mail.key` (Crypt), `mail.login`, `mail.host`, `mail.port`, `mail.from_address`, `mail.from_name` | админка «Сайт → Почта» (A461) | `App\Support\Mail\MailSetup::apply()` при первом обращении к почте (A460) |
 | `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
 | `sso.local_form` (bool, true) | тумблер «Своя форма входа и регистрации» там же (A392); false — кнопки ведут сразу в SSO | SsoConfig::localLogin, `login_url()`, `register_url()` |
 | `site.logo`, `site.favicon` | админка (загрузка) | partials/logo, partials/head |
@@ -419,6 +420,7 @@ HTTP запрос
 | GET | `/sso/callback` | sso.callback | все (A285) |
 | POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
 | GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |
+| GET/PUT, POST | `/admin/mail`, `PUT /admin/mail`, `POST /admin/mail/test` | admin.mail.* | только role=admin; тестовое письмо `App\Mail\TestMessage` (A461) |
 | GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check`, `PUT /admin/sso/local` (A392) | admin.sso.* | только role=admin (A288) |
 | GET/POST | `/login/staff` | login.staff | гости; только сотрудники, когда своя форма выключена (A393) |
 | GET | `/.well-known/sso-portal.json` | статика | манифест портала для SSO (A280) |
@@ -531,7 +533,7 @@ HTTP запрос
 - **A56–A59 каркас** (`resources/css/shell.css`): `<html data-nav="full|icons|hidden">` (localStorage `banq.nav`, ставится до отрисовки в `partials/head`), `$store.nav` (`mode`, `drawer`, `set(m)`, `toggle()` — на ПК следующий вид по кругу, на телефоне выезжающее меню; `label()`), плагин `@alpinejs/focus` (`x-trap` в выезжающем меню). Классы: `.shell` (сетка меню · контент, колонка 228px / 52px / нет), `.side .side-inner .side-foot .side-pages`, `.nav-list .nav-group .nav-head .nav-link(.is-active|.is-soon) .nav-label .nav-soon` (в виде «иконки» подписи скрыты, подсказка — `data-tip`), `.nav-mode` (выбор вида), `.nav-toggle` (три черты меняют форму по виду), `.drawer(-backdrop|-head|-body|-foot)`, `.site-header(.is-scrolled) .header-row .header-pills`, `.logo .logo-pill .logo-mark(-lg)`, подвал `.site-footer .footer-card .footer-grid .footer-brand .footer-slogan .footer-col .footer-bottom .footer-sign`. Partials: `partials/shell/nav-list` ($groups), `partials/shell/nav-mode`. Пункты меню — `App\Support\Navigation` (`sections()` — все разделы по ключу, `header()`, `side()`, `item($key)`, `link($label, $url)`).
 - **A396 телефон** (`resources/css/mobile.css`, без слоя — перебивает утилиты Tailwind; подключён последним в `app.css`): до 639px поля 10px, шапка 56px, `.card.p-6…p-12` → 16px, `h1.text-4xl/5xl` → 30px, абзацы `text-wrap: wrap`. Ряд действий `.act-row`: подписи `.lbl` скрыты, кнопки круглые 40px, `.act-main` — главная кнопка с подписью; «Войти» в шапке — `.act-icon` (значок `user`). Плитки `.cells.cols-3` без разрыва слов, таблицы статей шире колонками. До 899px `.card-offer` — сетка областей (пластик · название · цифры в 3 колонки · действия); в контейнере ≤440px `.offer` вклада без «Подробнее», избранное и сравнение под ставкой. Тест `MobileLayoutTest`.
 - **Бренд (A56):** `public/images/brand/ta.svg` (знак TA, вектор), `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180), `og.jpg` (1200×630 — картинка для соцсетей по умолчанию; своя у публикации — `@section('og-image', '1')` + мета в `@push('head')`), `unlimited-story.png` (подпись в подвале), `ta-500.png`. Свой логотип/фавикон из настроек сайта заменяет знак.
-- **A406–A407 группа TSOY:** `<tsoy-group look="icon" here="tsoy-in">` в шапке (имя пользователя — в приветствие), `<tsoy-group look="created">` в подвале, `<tsoy-badge kind="powered-id">` на входе; файл `public/group/tsoy-group.js`, версия в `?v=` в `partials/head`. TSOY.IN носит основной знак TSOY (`ta.svg` = `ta-tsoy.svg`), `ta-lines.svg` удалён.
+- **A480–A481 группа TSOY:** `<tsoy-group look="icon" here="tsoy-in">` в шапке (имя пользователя — в приветствие), `<tsoy-group look="created">` в подвале, `<tsoy-badge kind="powered-id">` на входе; файл `public/group/tsoy-group.js`, версия в `?v=` в `partials/head`. TSOY.IN носит основной знак TSOY (`ta.svg` = `ta-tsoy.svg`), `ta-lines.svg` удалён.
 - **A369 знак по сервисам:** T-трафарет (перекладина и ножка — одинаковые прямоугольники, шов между ними) + исходная Λ; форма одна, у сервиса свой цвет и фактура. tsoy.in — фиолет→циан: `ta.svg` сплошной (шапка, админка, страницы ошибок), `ta-lines.svg` в линиях (подвал, от 40 px). `ta-tsoy.svg` — личный знак автора (розово-фиолет→синий: страница и виджет автора, авторские рейтинги). Правила — брендбук «Айдентика TSOY».
 - **A67 айдентика вне страниц:** `public/favicon.ico` (знак TA 16–64), `images/brand/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, манифест, `theme-color` по теме; страницы ошибок `resources/views/errors/{layout,403,404,419,429,500,503}` — без базы и Vite. A66: `Post::publicViews()` — просмотры на витрине с 50; скроллбары — в `@layer base`. A68: в Alpine для классов с серверным начальным значением — только объектный `:class="{ 'is-on': … }"`.
 - **A320–A321 игра на 404:** `public/js/game404.js` (свой canvas, без Vite; грузится кнопкой `[data-play]` в `errors/404`, контейнер `[data-game]`; localStorage `banq.game404.best`; событие `banq:game404-closed`). В `errors/layout`: `@yield('after')`, `@stack('styles')`.

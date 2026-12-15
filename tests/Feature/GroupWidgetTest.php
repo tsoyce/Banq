@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A406 · Виджет группы TSOY: файл на месте, кнопка в шапке, плашка в подвале, имя в приветствии. */
+/** A480 · Виджет группы TSOY: файл на месте, кнопка в шапке, плашка в подвале, имя в приветствии. */
 class GroupWidgetTest extends TestCase
 {
     use RefreshDatabase;

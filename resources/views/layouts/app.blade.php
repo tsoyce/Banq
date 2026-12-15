@@ -43,7 +43,7 @@
         <div class="ml-auto flex items-center gap-2">
             {{-- A272 · поиск: без JS — ссылка на /search, с JS — окно поиска --}}
             <a href="{{ route('search') }}" class="search-trigger" aria-label="Поиск по сайту" title="Поиск · ⌘K или /" @click.prevent="$dispatch('search-open')">@include('partials.icon', ['i' => 'search', 'c' => 'w-[18px] h-[18px] shrink-0'])<span class="search-trigger-text">Поиск</span><kbd x-text="/Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘K' : 'Ctrl K'">⌘K</kbd></a>
-            {{-- A406 · кнопка группы TSOY: облако с проектами, текущий — TSOY.IN --}}
+            {{-- A480 · кнопка группы TSOY: облако с проектами, текущий — TSOY.IN --}}
             <tsoy-group look="icon" here="tsoy-in" @auth name="{{ \Illuminate\Support\Str::before(trim(auth()->user()->name), ' ') }}" @endauth></tsoy-group>
             @include('partials.theme-toggle')
             @auth
@@ -140,7 +140,7 @@
 </div>
 @endunless
 
-{{-- A407: TSOY.IN — ядро группы, в подвале основной знак (ta.svg). A369: был знак в линиях. A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
+{{-- A481: TSOY.IN — ядро группы, в подвале основной знак (ta.svg). A369: был знак в линиях. A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
 @php($N = \App\Support\Navigation::class)
 <footer class="site-footer">
     <div class="card footer-card">
@@ -180,7 +180,7 @@
         </a>
         <div class="footer-bottom">
             <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif <a href="{{ route('changelog') }}" class="footer-ver ml-1.5" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}</p>
-            <tsoy-group look="created" lang="en" here="tsoy-in"></tsoy-group>{{-- A406 --}}
+            <tsoy-group look="created" lang="en" here="tsoy-in"></tsoy-group>{{-- A480 --}}
             @if (settings('site.footer_text'))<p class="max-w-xl lg:text-center">{{ settings('site.footer_text') }}</p>@endif
         </div>
     </div>
