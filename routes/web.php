@@ -175,6 +175,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::put('/sso', [Admin\SsoController::class, 'update'])->middleware('throttle:10,1')->name('sso.update');
     Route::post('/sso/check', [Admin\SsoController::class, 'check'])->middleware('throttle:10,1')->name('sso.check');
     Route::put('/sso/local', [Admin\SsoController::class, 'local'])->middleware('throttle:10,1')->name('sso.local'); // A392
+    // A461 · Почта: сервис рассылки, ключ, тестовое письмо
+    Route::get('/mail', [Admin\MailController::class, 'index'])->name('mail.index');
+    Route::put('/mail', [Admin\MailController::class, 'update'])->middleware('throttle:10,1')->name('mail.update');
+    Route::post('/mail/test', [Admin\MailController::class, 'test'])->middleware('throttle:6,1')->name('mail.test');
     Route::put('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
     Route::get('/import', [Admin\ImportController::class, 'index'])->name('import.index');
     Route::post('/import/preview', [Admin\ImportController::class, 'preview'])->name('import.preview');
