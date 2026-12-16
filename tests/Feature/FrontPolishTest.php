@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** A510–A518 · Полировка витрины: сетки на телефоне, блоки без JS, смена темы, переходы, пустые состояния. */
+/** A510–A527 · Полировка витрины: сетки на телефоне, блоки без JS, смена темы, переходы, пустые состояния. */
 class FrontPolishTest extends TestCase
 {
     use RefreshDatabase;
@@ -25,6 +25,7 @@ class FrontPolishTest extends TestCase
         $this->assertStringContainsString('.grid { grid-template-columns: minmax(0, 1fr); }', $css); // A510
         $this->assertStringContainsString('@view-transition { navigation: auto; }', $css); // A513
         $this->assertStringContainsString('navigation: none', $css); // A513 · меньше движения — без переходов
+        $this->assertStringContainsString('fieldset { min-width: 0; }', $css); // A527
     }
 
     public function test_blocks_hide_before_reveal_only_with_script(): void

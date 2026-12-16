@@ -6,6 +6,8 @@
    слой base, поэтому любые grid-cols-* и компонентные сетки её перебивают. */
 @layer base {
     .grid { grid-template-columns: minmax(0, 1fr); }
+    /* A527 · у fieldset по умолчанию min-width: min-content — калькулятор кредита распирал экран 375px на 3px */
+    fieldset { min-width: 0; }
 }
 
 @layer components {

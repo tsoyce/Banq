@@ -76,7 +76,9 @@
                     @php
                         $nums = $num ? $offers->map(fn ($o) => $num($o))->filter(fn ($v) => $v !== null) : collect();
                         $best = $nums->count() > 1 && $nums->unique()->count() > 1 ? ($dir === 'min' ? $nums->min() : $nums->max()) : null;
+                        $shown = $offers->map(fn ($o) => trim(html_entity_decode(strip_tags((string) $value($o)))));
                     @endphp
+                    @continue($r > 0 && $shown->every(fn ($v) => in_array($v, ['', '—', '–', '-'], true))){{-- A524: пустая у всех строка — шум --}}
                     <tr>
                         <th scope="row">{{ $label }}</th>
                         @foreach ($offers as $o)

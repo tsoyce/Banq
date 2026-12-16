@@ -54,7 +54,7 @@
         </section>
     @else
         <section class="card p-3 sm:p-5 overflow-x-auto cmp-scroll" data-reveal x-data="{ s: false }" @scroll.passive="s = $el.scrollLeft > 4" :class="s && 'is-scrolled'">{{-- A36: тень у закреплённой колонки при прокрутке --}}
-            <table class="table cmp-table tabular min-w-[640px]">
+            <table class="table cmp-table tabular min-w-[640px]" style="table-layout: fixed">{{-- A523: колонки вкладов поровну, как у карт и общей таблицы --}}
                 <colgroup><col class="w-[128px] sm:w-[180px]">@foreach ($columns as $col)<col>@endforeach @if ($columns->count() < $limit)<col class="w-[160px]">@endif</colgroup>
                 <thead>
                 <tr>
@@ -114,6 +114,7 @@
                     @if ($columns->count() < $limit)<td></td>@endif
                 </tr>
                 @foreach ($rows as [$label, $value, $win])
+                    @continue($columns->every(fn ($c) => in_array(trim(html_entity_decode(strip_tags((string) $value($c)))), ['', '—', '–', '-'], true))){{-- A524 --}}
                     <tr>
                         <th scope="row">{{ $label }}</th>
                         @foreach ($columns as $col)
