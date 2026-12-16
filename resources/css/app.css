@@ -416,7 +416,7 @@ body {
     .delta-flat { color: var(--muted); background: var(--card-2); }
 
     /* Гейдж 270° (DESIGN §6.6) — partials/gauge */
-    .gauge { position: relative; display: grid; place-items: center; }
+    .gauge { position: relative; display: grid; place-items: center; flex: none; } /* A521: в ряду flex гейдж сжимался, цифра наезжала на дугу */
     .gauge svg { display: block; width: 100%; height: auto; }
     .gauge .g-track { stroke: var(--card-2); }
     .gauge .g-value { transition: stroke-dasharray 1.2s var(--ease-out); }

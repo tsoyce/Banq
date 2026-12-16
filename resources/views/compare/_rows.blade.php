@@ -8,6 +8,8 @@
     @endif
     @php
         $vals = $items->map(fn ($m) => (string) $row['value']($m));
+        // A524 · строка, где ни у кого нет значения («—» во всех колонках), — шум: не рисуем
+        $blank = $items->isNotEmpty() && $vals->every(fn ($v) => in_array(trim(html_entity_decode(strip_tags($v))), ['', '—', '–', '-'], true));
         $num = $row['num'] ?? null;
         $nums = $num ? $items->map(fn ($m) => $num($m)) : collect();
         $known = $nums->filter(fn ($v) => $v !== null);
@@ -15,6 +17,7 @@
         $same = $items->count() > 1 && $vals->unique()->count() === 1;
         if ($same) { $best = null; } // числа разные, а на экране одинаково (4,68 и 4,71 → «4,7») — не выделяем
     @endphp
+    @continue($blank)
     <tr @if ($same && $diff) x-show="!diff" @endif class="{{ ($row['small'] ?? false) ? 'cmp-sub' : '' }}">
         <th scope="row">@if (isset($row['link']))<a href="{{ $row['link'] }}" class="hover:underline">{{ $row['label'] }}</a>@else{{ $row['label'] }}@endif</th>
         @foreach ($items as $k => $m)

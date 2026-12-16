@@ -5,8 +5,8 @@
 <a href="{{ route('packages.show', $p) }}" class="card lift p-6 flex flex-col gap-5 h-full" data-reveal style="--d: {{ 0.03 * ($i ?? 0) }}s">
     <div class="flex items-center gap-3 pr-12">
         {{ $p->bank->markHtml('!w-10 !h-10 !text-[0.6rem]') }}
-        <div class="min-w-0 flex-1"><p class="text-sm muted truncate">{{ $p->bank->displayName() }}</p><p class="font-display font-bold text-xl truncate">{{ $p->name }}</p></div>
-        <span class="chip">{{ $p->segmentLabel() }}</span>
+        {{-- A525: сегмент — в строке банка; чип справа сжимал название в две строки --}}
+        <div class="min-w-0 flex-1"><p class="text-sm muted truncate">{{ $p->bank->displayName() }} · {{ $p->segmentLabel() }}</p><p class="font-display font-bold text-xl leading-tight">{{ $p->name }}</p></div>
     </div>
     <div>
         <p class="font-display font-bold text-4xl tabular leading-none">

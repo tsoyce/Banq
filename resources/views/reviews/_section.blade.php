@@ -37,10 +37,10 @@
         @forelse ($reviews as $r)
             @include('reviews._item', ['r' => $r, 'onBank' => $reviewType === 'bank'])
         @empty
-            <div class="text-center py-10">
-                <span class="icon-tile mx-auto">@include('partials.icon', ['i' => 'star'])</span>
-                <p class="font-semibold mt-3">Отзывов пока нет</p>
-                <a href="#review-form" class="btn btn-ghost mt-4">Написать первый отзыв</a>
+            {{-- A520: пусто — одна строка; на ПК форма стоит рядом, поэтому кнопка к форме — только на телефоне --}}
+            <div class="w-empty mt-4">
+                <span class="muted text-sm">Отзывов пока нет</span>
+                <a href="#review-form" class="btn btn-primary !py-2 !px-4 text-sm lg:hidden">@include('partials.icon', ['i' => 'pen', 'c' => 'w-4 h-4']) Написать</a>
             </div>
         @endforelse
     </div>

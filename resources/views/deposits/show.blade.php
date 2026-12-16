@@ -107,15 +107,17 @@
             </section>
 
             {{-- История ставки --}}
+            {{-- A526: две точки с одной ставкой — не график (плоская заливка), а «не менялась» --}}
+            @php $moved = count($history) > 1 && count(array_unique(array_map(fn ($h) => (string) $h['rate'], $history))) > 1; @endphp
             <section class="card p-6" data-reveal>
                 <div class="flex items-center justify-between gap-3 mb-5">
                     <h2 class="font-display font-bold text-2xl">История ставки</h2>
-                    @if (count($history) > 1)
+                    @if ($moved)
                         @php $delta = end($history)['rate'] - $history[0]['rate']; @endphp
                         <span class="chip {{ $delta >= 0 ? '!text-[var(--ok)]' : '!text-[var(--bad)]' }}">{{ $delta >= 0 ? '+' : '' }}{{ number_format($delta, 2, ',', '') }} п.п.</span>
                     @endif
                 </div>
-                @if (count($history) > 1)
+                @if ($moved)
                     @php
                         $vals = array_column($history, 'rate');
                         $lo = min($vals) - 0.5; $hi = max($vals) + 0.5; $W = 640; $H = 170;

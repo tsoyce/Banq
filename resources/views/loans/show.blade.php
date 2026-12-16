@@ -113,7 +113,7 @@
                 @include('partials.gauge', ['score' => $offer->score, 'color' => 'var(--ok)', 'size' => 112, 'sub' => 'из 5'])
                 <div class="min-w-0">
                     <p class="font-semibold">@if ($rank)<span class="text-grad font-display text-2xl">{{ $rank }}</span> место из {{ $peers }}@else Оценка Banq @endif</p>
-                    <p class="text-sm opacity-60 mt-1">среди {{ $loan->kind->genitivePlural() }} {{ $loan->audience->forWhom() }} {{ country()?->genitive() }} — по данным, без рекламы</p>
+                    <p class="text-sm opacity-60 mt-1">среди {{ $loan->kind->genitivePlural() }} {{ $loan->audience->forWhom() }} {{ country()?->genitive() }}</p>{{-- A522 --}}
                     <a href="#score" class="text-sm font-semibold mt-2 inline-flex items-center gap-1 opacity-80 hover:opacity-100">Как считаем @include('partials.icon', ['i' => 'arrow', 'c' => 'w-3.5 h-3.5'])</a>
                 </div>
             </div>
