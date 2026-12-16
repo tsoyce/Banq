@@ -1,0 +1,365 @@
+{
+ "_note": "A420 · Россия, вторая партия: карты Т-Банка, Альфа-Банка, ВТБ и Газпромбанка, подписки Pro и ВТБ Плюс, вклад ВТБ «Выгодное начало». Собрано 15.12.2026 встроенным браузером с официальных сайтов. Кэшбэк — как его пишут банки («до …»), без акций партнёров. Сбер и Совкомбанк не открылись (защита от ботов), Альфа-Смарт — страница снята (404); у ВТБ-Вклада ставки по срокам только в калькуляторе — не заведён. Страна и банки повторены из первой партии, чтобы пакет применялся сам по себе. Сверьте перед «Применить».",
+ "_checked": "2026-12-15",
+ "_sources": [
+  "https://www.tbank.ru/cards/debit-cards/tinkoff-black/",
+  "https://www.tbank.ru/cards/credit-cards/tinkoff-platinum/",
+  "https://www.tbank.ru/pro/",
+  "https://alfabank.ru/everyday/debit-cards/alfacard/",
+  "https://alfabank.ru/get-money/credit-cards/100-days/",
+  "https://www.vtb.ru/personal/karty/debetovye/multikarta/",
+  "https://www.vtb.ru/personal/vklady-i-scheta/vigodnoe-nachalo/",
+  "https://www.gazprombank.ru/personal/cards/6287601/"
+ ],
+ "countries": [
+  {
+   "code": "RU",
+   "name": "Россия",
+   "name_genitive": "России",
+   "name_locative": "в России",
+   "name_en": "Russia",
+   "name_native": "Россия",
+   "flag": "🇷🇺",
+   "currency": "RUB",
+   "currency_symbol": "₽",
+   "currencies": [
+    "RUB",
+    "CNY"
+   ],
+   "timezone": "Europe/Moscow",
+   "phone_code": "+7",
+   "central_bank": {
+    "short": "Банк России",
+    "name": "Центральный банк Российской Федерации",
+    "url": "https://www.cbr.ru"
+   },
+   "regulator": {
+    "short": "Банк России",
+    "name": "Центральный банк Российской Федерации",
+    "url": "https://www.cbr.ru"
+   },
+   "deposit_guarantee": {
+    "short": "АСВ",
+    "name": "Агентство по страхованию вкладов"
+   },
+   "is_active": true
+  }
+ ],
+ "banks": [
+  {
+   "country": "RU",
+   "code": "ALFA",
+   "name": "Альфа-Банк",
+   "short_name": "Альфа",
+   "aliases": [
+    "Alfa-Bank",
+    "Альфа Банк",
+    "Альфа"
+   ],
+   "website": "https://alfabank.ru",
+   "kind": "universal",
+   "deposit_insured": true
+  },
+  {
+   "country": "RU",
+   "code": "TBANK",
+   "name": "Т-Банк",
+   "short_name": "Т-Банк",
+   "aliases": [
+    "T-Bank",
+    "Тинькофф",
+    "Tinkoff"
+   ],
+   "website": "https://www.tbank.ru",
+   "kind": "digital",
+   "deposit_insured": true
+  },
+  {
+   "country": "RU",
+   "code": "GPB",
+   "name": "Газпромбанк",
+   "short_name": "Газпромбанк",
+   "aliases": [
+    "Gazprombank",
+    "ГПБ"
+   ],
+   "website": "https://www.gazprombank.ru",
+   "kind": "universal",
+   "is_state": true,
+   "deposit_insured": true
+  },
+  {
+   "country": "RU",
+   "code": "VTB",
+   "name": "ВТБ",
+   "short_name": "ВТБ",
+   "aliases": [
+    "VTB",
+    "Банк ВТБ"
+   ],
+   "website": "https://www.vtb.ru",
+   "kind": "universal",
+   "deposit_insured": true
+  }
+ ],
+ "cards": [
+  {
+   "country": "RU",
+   "bank": "TBANK",
+   "slug": "tbank-black",
+   "name": "Black",
+   "kind": "debit",
+   "audience": "personal",
+   "networks": [
+    "MIR"
+   ],
+   "currencies": [
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "monthly_fee": 99,
+   "fee_note": "0 ₽, если на карте, вкладах, накопительных и брокерских счетах от 50 000 ₽, с подпиской Pro, кредитом в Т-Банке или пенсией на карту",
+   "cashback_max": 15,
+   "cashback_note": "до 15% в 4 категориях на выбор каждый месяц, до 30% по спецпредложениям партнёров",
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "cashback_categories",
+    "contactless",
+    "free_transfers"
+   ],
+   "source_url": "https://www.tbank.ru/cards/debit-cards/tinkoff-black/"
+  },
+  {
+   "country": "RU",
+   "bank": "ALFA",
+   "slug": "alfa-karta",
+   "name": "Альфа-Карта",
+   "kind": "debit",
+   "audience": "personal",
+   "networks": [
+    "MIR"
+   ],
+   "currencies": [
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "monthly_fee": 0,
+   "fee_note": "бесплатно навсегда и без условий",
+   "cashback_max": 30,
+   "cashback_note": "до 30% в категориях на выбор; суперкэшбэк 40–100% в случайной категории раз в неделю",
+   "cash_fee": "0 ₽ в любых банкоматах",
+   "online_opening": true,
+   "delivery": true,
+   "age_from": 14,
+   "features": [
+    "cashback_categories",
+    "contactless",
+    "custom_design"
+   ],
+   "source_url": "https://alfabank.ru/everyday/debit-cards/alfacard/"
+  },
+  {
+   "country": "RU",
+   "bank": "VTB",
+   "slug": "vtb-karta-mir",
+   "name": "Дебетовая карта ВТБ",
+   "kind": "debit",
+   "audience": "personal",
+   "networks": [
+    "MIR"
+   ],
+   "currencies": [
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "monthly_fee": 0,
+   "fee_note": "выпуск, обслуживание, перевыпуск и доставка бесплатно",
+   "cashback_max": 15,
+   "cashback_base": 2,
+   "cashback_note": "до 15% в категориях на выбор, не больше 3 000 ₽ в месяц",
+   "cash_fee": "0 ₽",
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "cashback_categories",
+    "contactless"
+   ],
+   "source_url": "https://www.vtb.ru/personal/karty/debetovye/multikarta/"
+  },
+  {
+   "country": "RU",
+   "bank": "GPB",
+   "slug": "gpb-umnaya-karta",
+   "name": "Умная карта «Мир»",
+   "kind": "debit",
+   "audience": "personal",
+   "networks": [
+    "MIR"
+   ],
+   "currencies": [
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "monthly_fee": 0,
+   "fee_note": "бесплатно без условий",
+   "cashback_max": 6,
+   "cashback_note": "до 6% баллами в выбранных категориях при остатке от 10 000 ₽ или до 10% милями; у партнёров до 50%",
+   "free_cash_limit": 200000,
+   "cash_fee": "0 ₽ в банкоматах Газпромбанка, в других банкоматах РФ — до 200 000 ₽ в месяц",
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "cashback_categories",
+    "contactless"
+   ],
+   "source_url": "https://www.gazprombank.ru/personal/cards/6287601/"
+  },
+  {
+   "country": "RU",
+   "bank": "ALFA",
+   "slug": "alfa-kreditnaya-150",
+   "name": "Кредитная карта 150 дней",
+   "kind": "credit",
+   "audience": "personal",
+   "networks": [
+    "MIR"
+   ],
+   "currencies": [
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "monthly_fee": 0,
+   "fee_note": "бесплатно навсегда",
+   "credit_limit_max": 1000000,
+   "grace_days": 150,
+   "min_payment": 10,
+   "free_cash_limit": 50000,
+   "cash_fee": "0 ₽ до 50 000 ₽ в месяц, дальше 5,9% + 590 ₽",
+   "transfer_fee": "5,9% + 390 ₽",
+   "cashback_max": 30,
+   "cashback_note": "до 30% в категориях на выбор — с подпиской Альфа-Смарт",
+   "conditions": {
+    "Льготный период": "150 дней на покупки и погашение кредитной карты другого банка",
+    "Минимальный платёж": "0–10%, не меньше 300 ₽"
+   },
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "contactless"
+   ],
+   "source_url": "https://alfabank.ru/get-money/credit-cards/100-days/"
+  },
+  {
+   "country": "RU",
+   "bank": "TBANK",
+   "slug": "tbank-platinum",
+   "name": "Платинум",
+   "kind": "credit",
+   "audience": "personal",
+   "networks": [
+    "MIR"
+   ],
+   "currencies": [
+    "RUB"
+   ],
+   "issue_fee": 0,
+   "annual_fee": 590,
+   "fee_note": "0 ₽, если картой не пользуются; до 590 ₽ раз в год — если пользуются",
+   "credit_limit_max": 1000000,
+   "grace_days": 55,
+   "cashback_max": 15,
+   "cashback_note": "баллами: до 15% в 4 категориях, до 30% у партнёров",
+   "conditions": {
+    "Рассрочка": "0% на покупки и переводы до 24 месяцев",
+    "Переводы": "до 80 000 ₽ в месяц без комиссии"
+   },
+   "online_opening": true,
+   "delivery": true,
+   "features": [
+    "installments",
+    "cashback_categories"
+   ],
+   "source_url": "https://www.tbank.ru/cards/credit-cards/tinkoff-platinum/"
+  }
+ ],
+ "service_packages": [
+  {
+   "country": "RU",
+   "bank": "TBANK",
+   "slug": "tbank-pro",
+   "name": "Pro",
+   "segment": "mass",
+   "monthly_fee": 299,
+   "fee_note": "первый месяц бесплатно",
+   "perks": [
+    "Обслуживание карты 0 ₽",
+    "Оповещения бесплатно",
+    "8% на накопительный счёт",
+    "Лимит кэшбэка 5 000 ₽ в месяц",
+    "8 категорий кэшбэка вместо 7",
+    "Переводы через СБП до 300 000 ₽ в месяц без комиссии",
+    "Онлайн-кинотеатры и сервисы партнёров"
+   ],
+   "cards": [
+    "tbank-black",
+    "tbank-platinum"
+   ],
+   "source_url": "https://www.tbank.ru/pro/"
+  },
+  {
+   "country": "RU",
+   "bank": "VTB",
+   "slug": "vtb-plus",
+   "name": "ВТБ Плюс",
+   "segment": "mass",
+   "monthly_fee": 249,
+   "fee_note": "от 249 ₽ в месяц — зависит от уровня в «Выгоде с ВТБ»; 30 дней бесплатно",
+   "perks": [
+    "Больше категорий кэшбэка",
+    "Кэшбэк на сервисы Яндекса: такси 10%, Лавка, Маркет, Еда 5%",
+    "+2% по накопительному счёту",
+    "СМС-уведомления бесплатно",
+    "Переводы за рубеж без комиссии",
+    "Wink"
+   ],
+   "cards": [
+    "vtb-karta-mir"
+   ],
+   "source_url": "https://www.vtb.ru/personal/karty/debetovye/multikarta/"
+  }
+ ],
+ "deposit_products": [
+  {
+   "country": "RU",
+   "bank": "VTB",
+   "slug": "vtb-vygodnoe-nachalo",
+   "name": "Выгодное начало",
+   "type": "savings",
+   "currencies": [
+    "RUB"
+   ],
+   "term_min": 2,
+   "term_max": 2,
+   "min_amount": 10000,
+   "max_amount": 50000,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "interest_period": "end",
+   "interest_to": "deposit",
+   "early_withdrawal": "reduced_rate",
+   "early_rate": 0.01,
+   "online_opening": true,
+   "description": "Для новых вкладчиков: без вкладов и накопительных счетов в ВТБ за 180 дней. Срок 61 день, один вклад на человека.",
+   "source_url": "https://www.vtb.ru/personal/vklady-i-scheta/vigodnoe-nachalo/",
+   "rates": [
+    {
+     "currency": "RUB",
+     "term_months": 2,
+     "rate": 20.0,
+     "valid_from": "2026-12-15"
+    }
+   ]
+  }
+ ]
+}

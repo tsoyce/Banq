@@ -1,0 +1,239 @@
+{
+ "_note": "A421 · Казахстан, четвёртая партия: вклады ForteBank и Eurasian Bank, карты Eurasian Bank SMARTcard и Bereke Alğa. Собрано 15.12.2026 встроенным браузером. Ставки Forte — из калькуляторов страницы депозитов; у «Сберегательного без снятия» на 24 месяца сайт показывает 5,6% — похоже на ошибку сайта, срок не заведён. Eurasian Flex — плавающая ставка для вкладов с 29.10.2026. Сверьте перед «Применить».",
+ "_checked": "2026-12-15",
+ "_sources": [
+  "https://bank.forte.kz/ru/deposits",
+  "https://eubank.kz/ru/eurasian-flex/",
+  "https://eubank.kz/ru/eurasian-plus/",
+  "https://eubank.kz/smartcard/",
+  "https://berekebank.kz/ru/personal/cards/alga-debit"
+ ],
+ "deposit_products": [
+  {
+   "country": "KZ",
+   "bank": "FORTE",
+   "slug": "forte-so-snyatiem",
+   "name": "Депозит со снятием",
+   "type": "demand",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 13,
+   "term_max": 13,
+   "min_amount": 1000,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "online_opening": true,
+   "source_url": "https://bank.forte.kz/ru/deposits",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 13,
+     "rate": 14.24,
+     "valid_from": "2026-12-15",
+     "effective_rate": 15.3
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "FORTE",
+   "slug": "forte-sberegatelnyj-bez-snyatiya",
+   "name": "Сберегательный вклад без снятия",
+   "type": "term",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 3,
+   "term_max": 12,
+   "min_amount": 100000,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "online_opening": true,
+   "source_url": "https://bank.forte.kz/ru/deposits",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.75,
+     "valid_from": "2026-12-15",
+     "effective_rate": 18.1
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 15.63,
+     "valid_from": "2026-12-15",
+     "effective_rate": 16.8
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.85,
+     "valid_from": "2026-12-15",
+     "effective_rate": 15.9
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "FORTE",
+   "slug": "forte-sberegatelnyj-bez-popolneniya",
+   "name": "Сберегательный вклад без пополнения",
+   "type": "savings",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 3,
+   "term_max": 12,
+   "min_amount": 100000,
+   "can_replenish": false,
+   "can_withdraw": false,
+   "online_opening": true,
+   "source_url": "https://bank.forte.kz/ru/deposits",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 16.84,
+     "valid_from": "2026-12-15",
+     "effective_rate": 18.2
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 15.72,
+     "valid_from": "2026-12-15",
+     "effective_rate": 16.9
+    },
+    {
+     "currency": "KZT",
+     "term_months": 12,
+     "rate": 14.93,
+     "valid_from": "2026-12-15",
+     "effective_rate": 16.0
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "EUBANK",
+   "slug": "eubank-eurasian-flex",
+   "name": "Eurasian Flex",
+   "type": "demand",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 6,
+   "term_max": 6,
+   "min_amount": 1000,
+   "can_replenish": true,
+   "can_withdraw": true,
+   "interest_period": "daily",
+   "early_withdrawal": "keep_rate",
+   "online_opening": true,
+   "description": "Плавающая ставка: базовая ставка Нацбанка и спред банка. Досрочно — проценты по действующей ставке за фактический срок, без штрафа.",
+   "source_url": "https://eubank.kz/ru/eurasian-flex/",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 14.85,
+     "valid_from": "2026-12-15",
+     "effective_rate": 16.01
+    }
+   ]
+  },
+  {
+   "country": "KZ",
+   "bank": "EUBANK",
+   "slug": "eubank-eurasian-plus",
+   "name": "Eurasian Plus",
+   "type": "term",
+   "currencies": [
+    "KZT"
+   ],
+   "term_min": 3,
+   "term_max": 6,
+   "min_amount": 1000,
+   "can_replenish": true,
+   "can_withdraw": false,
+   "interest_period": "monthly",
+   "interest_to": "deposit",
+   "online_opening": true,
+   "early_withdrawal": "reduced_rate",
+   "early_note": "при досрочном расторжении — 50% от ставки вклада",
+   "source_url": "https://eubank.kz/ru/eurasian-plus/",
+   "rates": [
+    {
+     "currency": "KZT",
+     "term_months": 3,
+     "rate": 17.38,
+     "valid_from": "2026-12-15",
+     "effective_rate": 18.86
+    },
+    {
+     "currency": "KZT",
+     "term_months": 6,
+     "rate": 16.53,
+     "valid_from": "2026-12-15",
+     "effective_rate": 17.85
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "country": "KZ",
+   "bank": "EUBANK",
+   "slug": "eubank-smartcard",
+   "name": "SMARTcard",
+   "kind": "credit",
+   "audience": "personal",
+   "currencies": [
+    "KZT"
+   ],
+   "credit_rate": 32,
+   "credit_rate_effective": 46,
+   "cash_fee": "как кредит — до 2,67% в месяц",
+   "transfer_fee": "как кредит — до 2,67% в месяц",
+   "conditions": {
+    "Рассрочка": "все покупки автоматически в рассрочку без процентов",
+    "Перевод в кредит": "покупку можно перевести из рассрочки в кредит раз в год"
+   },
+   "features": [
+    "installments"
+   ],
+   "source_url": "https://eubank.kz/smartcard/"
+  },
+  {
+   "country": "KZ",
+   "bank": "BEREKE",
+   "slug": "bereke-alga",
+   "name": "Alğa",
+   "kind": "debit",
+   "audience": "personal",
+   "currencies": [
+    "KZT"
+   ],
+   "issue_fee": 0,
+   "monthly_fee": 500,
+   "fee_note": "0 ₸ при среднедневном остатке от 100 000 ₸ или зарплате на карту",
+   "cashback_max": 7,
+   "cashback_base": 7,
+   "cashback_note": "7% на всё — только на погашение кредита в банке",
+   "free_cash_limit": 500000,
+   "cash_fee": "0 ₸ до 500 000 ₸ в месяц в банкоматах РК, дальше 1%, свыше 2 млн — 3%",
+   "transfer_fee": "по номеру карты — 0,8%, мин. 150 ₸; по телефону и реквизитам — 0 ₸",
+   "online_opening": true,
+   "format": "both",
+   "features": [
+    "apple_pay",
+    "samsung_pay",
+    "google_pay",
+    "contactless"
+   ],
+   "source_url": "https://berekebank.kz/ru/personal/cards/alga-debit"
+  }
+ ]
+}
