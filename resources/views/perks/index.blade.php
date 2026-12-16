@@ -12,7 +12,8 @@
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Плюшки <span class="text-grad">карт и пакетов</span></h1>
     </header>
 
-    <nav class="seg overflow-x-auto max-w-full" aria-label="Виды плюшек" data-reveal>
+    @if ($total){{-- A516: без «Все 0» на пустом разделе --}}
+    <nav class="seg overflow-x-auto max-w-full w-fit" aria-label="Виды плюшек" data-reveal>
         <a href="{{ route('perks.index') }}" class="{{ $kind ? 'muted' : 'is-active' }}">Все <span class="tabular opacity-60">{{ $total }}</span></a>
         @foreach (Perk::KINDS as $k => [$label])
             @if ($counts[$k] ?? 0)
@@ -20,6 +21,7 @@
             @endif
         @endforeach
     </nav>
+    @endif
 
     @if ($perks->isEmpty())
         <div class="card p-10 text-center muted" data-reveal>Плюшки скоро появятся.</div>

@@ -15,7 +15,7 @@
     <div class="flex items-start justify-between gap-3">
         <div>
             <h2 class="font-display font-bold text-xl">Курсы валют</h2>
-            <p class="text-sm muted mt-1">Официальный курс {{ $p->short() }}@if ($fx['date']) на {{ $fx['date']->translatedFormat('j F') }}@endif</p>
+            @if ($fx['date'])<p class="text-sm muted mt-1">Официальный курс {{ $p->short() }} на {{ $fx['date']->translatedFormat('j F') }}</p>@endif{{-- A516: без даты строка повторяла плашку источника --}}
         </div>
         <a href="{{ $p->url() }}" target="_blank" rel="noopener" class="chip shrink-0 hover:!bg-[var(--ink)] hover:!text-[var(--ink-text)] transition" title="{{ $p->name() }}">
             <span class="dot {{ $fx['stale'] ? '!bg-[var(--warn)]' : '' }}"></span>{{ $p->short() }} @include('partials.icon', ['i' => 'external', 'c' => 'w-3 h-3'])

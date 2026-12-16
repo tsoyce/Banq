@@ -23,6 +23,7 @@
 @import './search.css'; /* A272 · поиск по сайту: окно в шапке и страница /search */
 @import './perks.css'; /* A301–A308 · авторские рейтинги и плюшки */
 @import './admin.css'; /* A332 · оболочка админки; A330 — тарифы таблицей */
+@import './polish.css'; /* A510–A519 · полировка витрины: сетки, переходы, пустые состояния */
 @import './mobile.css'; /* A396 · телефон: поля, шапка, иконки вместо подписей — без слоя, перебивает утилиты */
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -716,7 +717,8 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
 /* Появление блоков: [data-reveal] получает .is-in */
-[data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out); transition-delay: var(--d, 0s); }
+/* A511: прячем только при живом JS (класс .js ставит <head>) — без скрипта или при его ошибке блоки видны сразу */
+.js [data-reveal] { opacity: 0; transform: translateY(14px); transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out); transition-delay: var(--d, 0s); }
 [data-reveal].is-in { opacity: 1; transform: none; }
 
 @keyframes pulse { 50% { opacity: 0.45; } }
@@ -726,7 +728,7 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    [data-reveal] { opacity: 1; transform: none; }
+    .js [data-reveal] { opacity: 1; transform: none; }
 }
 
 /* ---------- A39 · Табличный редактор «как Excel» (resources/js/sheet.js) ---------- */

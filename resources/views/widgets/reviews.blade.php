@@ -17,9 +17,10 @@
             @endforeach
         </div>
     @else
-        <div class="plate p-5 text-sm text-center">
-            <p class="font-semibold">Отзывов пока нет</p>
-            <a href="{{ route('banks.index') }}" class="btn btn-ghost mt-3 !py-2">Выбрать банк</a>
+        {{-- A514 · пусто — одна строка и действие, без серой плашки на полблока --}}
+        <div class="w-empty">
+            <span class="muted text-sm">Отзывов пока нет</span>
+            <a href="{{ route('banks.index', ['sort' => 'people']) }}" class="btn btn-primary !py-2 !px-4 text-sm">@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4']) Оценить банк</a>
         </div>
     @endif
 </section>

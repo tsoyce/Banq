@@ -37,6 +37,10 @@
         var t = '{{ settings('theme.default', 'light') }}';
         try { t = localStorage.getItem('banq.theme') || t; } catch (e) {}
         document.documentElement.dataset.theme = t;
+        document.documentElement.classList.add('js'); // A511 · блоки прячутся до появления только при живом JS
+        setTimeout(function () { if (!window.__banq) document.documentElement.classList.remove('js'); }, 4000); // скрипт не загрузился — показать всё
+        // A512 · цвет панели браузера — по выбранной теме сайта, а не по теме системы
+        document.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = t === 'dark' ? '#09090b' : '#efeff1'; });
         var n = 'full'; // A57 · вид меню до отрисовки — без прыжка сетки
         try { n = localStorage.getItem('banq.nav') || n; } catch (e) {}
         document.documentElement.dataset.nav = /^(full|icons|hidden)$/.test(n) ? n : 'full';

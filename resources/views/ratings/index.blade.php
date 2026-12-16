@@ -42,8 +42,8 @@
                         <p class="mt-2 text-white/80 max-w-sm">{{ plural($reviewsCount, 'отзыв', 'отзыва', 'отзывов') }} клиентов прошли модерацию.</p>
                     @else
                         {{-- A36 · пока отзывов нет — приглашение вместо крупного «0» --}}
-                        <p class="font-display font-bold text-4xl sm:text-5xl leading-[1.05] tracking-[-.03em]">Ваш отзыв<br>может стать первым</p>
-                        <p class="mt-3 text-white/80 max-w-sm">Народный рейтинг складывается из оценок клиентов.</p>
+                        {{-- A516: было «Ваш отзыв может стать первым» и пояснение очевидного --}}
+                        <p class="font-display font-bold text-4xl sm:text-5xl leading-[1.05] tracking-[-.03em]">Оцените<br>свой банк</p>
                     @endif
                 </div>
                 <a href="{{ route('banks.index', ['sort' => 'people']) }}" class="btn bg-white text-[#0a0a0b] hover:opacity-90">Оценить банк @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>

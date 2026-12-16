@@ -1,0 +1,81 @@
+/* A510–A519 · Полировка витрины (16.12.2026): сетки на телефоне, смена темы, переходы между страницами,
+   плитки главной, пустые состояния. Правила по месту — в комментарии с номером шага. */
+
+/* A510 · Сетка без своих колонок на телефоне (`grid md:grid-cols-2`) получала неявную колонку по ширине содержимого:
+   широкая таблица ставок распирала страницу вклада на 31px вбок. Теперь колонка по умолчанию — minmax(0, 1fr);
+   слой base, поэтому любые grid-cols-* и компонентные сетки её перебивают. */
+@layer base {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@layer components {
+    /* A512 · Смена темы: новая тема раскрывается кругом от кнопки (координаты кладёт $store.theme.toggle) */
+    html.theme-vt::view-transition-old(root),
+    html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    html.theme-vt::view-transition-new(root) { animation: theme-reveal 0.6s var(--ease-out); }
+    html.theme-vt :is(.site-header, .side, .topline) { view-transition-name: none; }
+    .theme-toggle span:not([style*='none']) svg { animation: theme-icon 0.5s var(--ease-out); }
+
+    /* A513 · Переходы между страницами без белой вспышки: шапка, лента и меню стоят на месте, содержимое
+       проявляется со сдвигом. Только браузеры с View Transitions для документов; остальные грузят как раньше. */
+    .site-header { view-transition-name: site-header; }
+    .topline { view-transition-name: topline; }
+    .side { view-transition-name: site-side; }
+    ::view-transition-old(root) { animation: vt-out 0.16s ease both; }
+    ::view-transition-new(root) { animation: vt-in 0.34s var(--ease-out) both; }
+
+    /* A514 · Главная. Плитки разделов на телефоне: большая — во всю ширину, остальные 2×2 (было: «Кредиты» одни в ряду) */
+    @media (max-width: 899px) {
+        .prod-tiles:not(.is-narrow) .prod-tile.is-big { grid-column: 1 / -1; min-height: 190px; }
+    }
+    /* на касании наведения нет — стрелка видна сразу */
+    @media (hover: none) {
+        .prod-go { opacity: 1; transform: none; }
+    }
+    /* лидеры вкладов: «Сберегательный» переносится по слогам, а не обрезается */
+    .dep-leader-type { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; line-height: 1.2; }
+
+    /* Заголовок виджета в узкой колонке: кнопка «Все …» дублирует ссылку заголовка и сжимала его в две строки */
+    .w-head { container-type: inline-size; }
+    @container (max-width: 420px) {
+        .w-head > .btn { display: none; }
+    }
+
+    /* Пустой виджет — строка и действие */
+    .w-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.9rem 1rem; border-radius: var(--radius-sm); background: var(--card-2); }
+
+    /* A515 · Карточки и кнопки: отклик на касание там, где нет наведения */
+    @media (hover: none) {
+        .lift:active { transform: scale(0.985); transition-duration: 0.15s; }
+    }
+}
+
+/* A514 · Разделы журнала на телефоне: без подзаголовка раздела — заголовки публикаций важнее */
+@media (max-width: 639px) {
+    .jsec .jsec-tag { display: none; }
+    .jsec h3 { margin-top: 0.75rem; }
+}
+
+@keyframes theme-reveal {
+    from { clip-path: circle(0 at var(--vt-x, 100%) var(--vt-y, 0)); }
+    to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 100%) var(--vt-y, 0)); }
+}
+@keyframes theme-icon { from { transform: scale(0.5); opacity: 0; } } /* без вращения — DESIGN.md §7 */
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+}
+
+/* A516 · Оценки 5★…1★ в ленте отзывов на телефоне — одной строкой, без одинокой «1★» на второй */
+@media (max-width: 639px) {
+    .rv-scores { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -2px; padding: 2px; }
+    .rv-scores > * { flex: none; }
+}
+
+/* A517 · «Ссылка» у кнопок «Поделиться»: на телефоне — значок (подтверждение «Скопировано» остаётся словом) */
+@media (max-width: 639px) {
+    .share-copy .share-lbl { display: none; }
+}
