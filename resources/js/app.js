@@ -8,12 +8,29 @@ import registerAds from './ads'; // A51 · рекламные места
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Тема: localStorage → настройка сайта (data-theme на <html> из Blade)
+// A512 · смена темы раскрывается кругом от кнопки (View Transitions; где их нет или просили меньше движения — мгновенно),
+// цвет панели браузера идёт следом за темой.
+window.__banq = true; // A511 · скрипт ожил: <head> не снимет .js по таймеру
 Alpine.store('theme', {
     value: document.documentElement.dataset.theme,
-    toggle() {
-        this.value = this.value === 'dark' ? 'light' : 'dark';
-        document.documentElement.dataset.theme = this.value;
-        try { localStorage.setItem('banq.theme', this.value); } catch {}
+    toggle(ev) {
+        const apply = () => {
+            this.value = this.value === 'dark' ? 'light' : 'dark';
+            const root = document.documentElement;
+            root.dataset.theme = this.value;
+            document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.content = this.value === 'dark' ? '#09090b' : '#efeff1'; });
+            try { localStorage.setItem('banq.theme', this.value); } catch {}
+        };
+        if (reduced || !document.startViewTransition) { apply(); return; }
+        const r = ev?.currentTarget?.getBoundingClientRect?.();
+        const x = r ? r.left + r.width / 2 : innerWidth - 40;
+        const y = r ? r.top + r.height / 2 : 40;
+        const root = document.documentElement;
+        root.style.setProperty('--vt-x', `${x}px`);
+        root.style.setProperty('--vt-y', `${y}px`);
+        root.style.setProperty('--vt-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+        root.classList.add('theme-vt');
+        document.startViewTransition(apply).finished.finally(() => root.classList.remove('theme-vt'));
     },
 });
 

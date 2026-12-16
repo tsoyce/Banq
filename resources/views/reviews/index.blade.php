@@ -16,7 +16,7 @@
     <header class="px-1 pt-1 space-y-3" data-reveal>
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><a href="{{ route('ratings') }}" class="hover:text-[var(--text)]">Рейтинги</a><span class="faint">/</span><span>Отзывы</span></nav>
         <h1 class="font-display font-bold text-4xl sm:text-[2.75rem] leading-[1.05]">Отзывы <span class="text-grad">клиентов</span></h1>
-        <p class="muted max-w-2xl">{{ $total }} {{ plural($total, 'отзыв', 'отзыва', 'отзывов') }} о банках и их продуктах{{ country() ? ' '.country()->locative() : '' }}. Все проверены модератором.</p>
+        @if ($total)<p class="muted max-w-2xl">{{ $total }} {{ plural($total, 'отзыв', 'отзыва', 'отзывов') }} о банках и их продуктах{{ country() ? ' '.country()->locative() : '' }}. Все проверены модератором.</p>@endif{{-- A516: при нуле — без «0 отзывов» --}}
     </header>
 
     <div class="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
@@ -33,10 +33,12 @@
                     <a href="{{ $link(['sort' => 'helpful']) }}" class="{{ $sort === 'helpful' ? 'is-active' : 'muted' }}">Полезные</a>
                 </nav>
             </div>
-            <nav class="rv-filter mt-3" aria-label="Оценка">
+            @if ($total){{-- A516: фильтр по оценке — когда есть что фильтровать --}}
+            <nav class="rv-filter rv-scores mt-3" aria-label="Оценка">
                 <a href="{{ $link(['score' => null]) }}" class="chip {{ $score ? '' : 'is-active' }}">Любая оценка</a>
                 @foreach ([5, 4, 3, 2, 1] as $n)<a href="{{ $link(['score' => $n]) }}" class="chip {{ $score === $n ? 'is-active' : '' }}">{{ $n }}★</a>@endforeach
             </nav>
+            @endif
             <div class="mt-3">
                 @forelse ($reviews as $r)
                     @include('reviews._item', ['r' => $r, 'showTarget' => true, 'compact' => false])

@@ -13,7 +13,7 @@
             <div class="dep-leaders">
                 @foreach ($leaders as $i => $l)
                     <a @if ($l['rate']) href="{{ route('deposits.show', $l['rate']->product) }}" @endif class="dep-leader {{ $i === 0 ? 'is-first' : '' }}">
-                        <span class="text-xs sm:text-sm font-semibold truncate">{{ $l['type']->label() }}</span>
+                        <span class="dep-leader-type text-xs sm:text-sm font-semibold">{{ $l['type']->label() }}</span>{{-- A514: перенос по слогам вместо «Сберегател…» --}}
                         <span class="dep-leader-num">@if ($l['rate'])<span x-data x-count="{{ number_format((float) $l['rate']->rate, 2, '.', '') }}">{{ number_format((float) $l['rate']->rate, 2, ',', '') }}</span><small>%</small>@else<span class="faint">—</span>@endif</span>
                         <span class="text-xs muted">@if ($l['rate']){{ $l['rate']->product->bank->displayName() }} · из {{ $l['count'] }}@else{{ $l['type']->hint() }}@endif</span>
                     </a>

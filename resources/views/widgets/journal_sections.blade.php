@@ -26,7 +26,7 @@
                         <span class="jsec-n tabular" aria-label="{{ $row['count'] }} {{ plural($row['count'], 'публикация', 'публикации', 'публикаций') }}">{{ $row['count'] }}</span>
                     </div>
                     <h3 class="font-display font-bold text-xl mt-4"><a href="{{ $sec->url() }}" class="stretched">{{ $sec->name }}</a></h3>
-                    @if ($sec->tagline)<p class="text-sm muted mt-1 line-clamp-2">{{ $sec->tagline }}</p>@endif
+                    @if ($sec->tagline)<p class="jsec-tag text-sm muted mt-1 line-clamp-2">{{ $sec->tagline }}</p>@endif
                     @if ($row['posts']->isNotEmpty())
                         <ul class="jsec-heads">
                             @foreach ($row['posts'] as $p)
