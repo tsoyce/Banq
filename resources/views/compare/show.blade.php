@@ -8,7 +8,6 @@
     $limit = $type->limit();
     $store = '$store.'.$type->store();
     $storeItems = $heads->map(fn ($h) => \Illuminate\Support\Arr::only($h, ['id', 'code', 'color', 'name']))->values();
-    $one = $type->forms()[0];
 @endphp
 <div class="space-y-5" x-data="{ diff: false }" x-init="{{ $store }}.set(@js($storeItems))">
     <section class="card p-7" data-reveal>
@@ -65,37 +64,12 @@
                         </th>
                     @endforeach
                     @if ($items->count() < $limit)
-                        <th class="align-top"><a href="{{ $type->catalogUrl() }}" class="plate grid place-items-center gap-2 p-5 text-center !normal-case !tracking-normal hover:bg-[var(--line)] transition">
-                            @include('partials.icon', ['i' => 'plus', 'c' => 'w-5 h-5']) <span class="text-sm font-semibold text-[var(--text)]">Добавить: {{ $one }}</span></a></th>
+                        <th class="align-top">@include('compare._add', ['type' => $type, 'ids' => $ids])</th>
                     @endif
                 </tr>
                 </thead>
                 <tbody>
-                @foreach ($rows as $row)
-                    @if (isset($row['group']))
-                        <tr class="cmp-group"><th scope="row" colspan="{{ $items->count() + 1 + ($items->count() < $limit ? 1 : 0) }}">{{ $row['group'] }}</th></tr>
-                        @continue
-                    @endif
-                    @php
-                        $vals = $items->map(fn ($m) => (string) $row['value']($m));
-                        $num = $row['num'] ?? null;
-                        $nums = $num ? $items->map(fn ($m) => $num($m)) : collect();
-                        $known = $nums->filter(fn ($v) => $v !== null);
-                        $best = $known->count() > 1 && $known->unique()->count() > 1 ? (($row['dir'] ?? 'max') === 'min' ? $known->min() : $known->max()) : null;
-                        $same = $items->count() > 1 && $vals->unique()->count() === 1;
-                        if ($same) { $best = null; } // числа разные, а на экране одинаково (4,68 и 4,71 → «4,7») — не выделяем
-                    @endphp
-                    <tr @if ($same) x-show="!diff" @endif class="{{ ($row['small'] ?? false) ? 'cmp-sub' : '' }}">
-                        <th scope="row">{{ $row['label'] }}</th>
-                        @foreach ($items as $k => $m)
-                            @php $v = $nums[$k] ?? null; $href = isset($row['href']) ? $row['href']($m) : null; @endphp
-                            <td class="{{ $best !== null && $v !== null && (float) $v === (float) $best ? 'win' : '' }} {{ ($row['big'] ?? false) ? 'text-xl font-bold' : '' }}">
-                                @if ($href)<a href="{{ $href }}" target="_blank" rel="noopener nofollow" class="hover:underline"><span>{{ $vals[$k] }}</span></a>@else<span>{{ $vals[$k] }}</span>@endif
-                            </td>
-                        @endforeach
-                        @if ($items->count() < $limit)<td></td>@endif
-                    </tr>
-                @endforeach
+                @include('compare._rows', ['items' => $items, 'rows' => $rows, 'spare' => $items->count() < $limit, 'diff' => true])
                 </tbody>
             </table>
         </section>

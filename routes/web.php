@@ -70,6 +70,7 @@ Route::get('/loans/{loan:slug}', [LoanController::class, 'show'])->name('loans.s
 // A53 · Универсальное сравнение: раздел со всеми видами продуктов и таблица одного вида (вклады и карты — на своих страницах)
 Route::get('/compare', [CompareController::class, 'index'])->name('compare.index');
 Route::get('/compare/{type}', [CompareController::class, 'show'])->where('type', implode('|', array_map(fn ($k) => preg_quote($k, '/'), array_keys(CompareRegistry::TYPES))))->name('compare.show');
+Route::get('/compare/{type}/pick', [CompareController::class, 'pick'])->where('type', implode('|', array_map(fn ($k) => preg_quote($k, '/'), array_keys(CompareRegistry::TYPES))))->middleware('throttle:120,1')->name('compare.pick'); // A441
 Route::get('/payment-systems', [PaymentSystemController::class, 'index'])->name('payment-systems.index');
 Route::get('/payment-systems/{system:slug}', [PaymentSystemController::class, 'show'])->name('payment-systems.show');
 Route::get('/packages', [ServicePackageController::class, 'index'])->name('packages.index');
@@ -176,6 +177,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/sso/check', [Admin\SsoController::class, 'check'])->middleware('throttle:10,1')->name('sso.check');
     Route::put('/sso/local', [Admin\SsoController::class, 'local'])->middleware('throttle:10,1')->name('sso.local'); // A392
     // A461 · Почта: сервис рассылки, ключ, тестовое письмо
+    Route::get('/group', [Admin\GroupController::class, 'index'])->name('group.index'); // A503
+    Route::put('/group', [Admin\GroupController::class, 'update'])->middleware('throttle:20,1')->name('group.update');
     Route::get('/mail', [Admin\MailController::class, 'index'])->name('mail.index');
     Route::put('/mail', [Admin\MailController::class, 'update'])->middleware('throttle:10,1')->name('mail.update');
     Route::post('/mail/test', [Admin\MailController::class, 'test'])->middleware('throttle:6,1')->name('mail.test');
@@ -346,6 +349,13 @@ Route::get('/site.webmanifest', function () {
         ],
     ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 })->name('manifest');
+
+// A503 · Общая настройка облака группы TSOY для всех сайтов группы: открыта всем (CORS *), виджет шлёт запрос без кук, кэш минута
+Route::get('/group/config.json', fn () => response()->json(\App\Support\Group\GroupConfig::public(), 200, [
+    'Access-Control-Allow-Origin' => '*',
+    'Cache-Control' => 'public, max-age=60',
+    'X-Content-Type-Options' => 'nosniff',
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES))->name('group.config');
 
 // A251 · Карта сайта и robots.txt — адреса от APP_URL (после переезда на tsoy.in меняются сами)
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');

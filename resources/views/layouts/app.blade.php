@@ -33,11 +33,12 @@
         <button type="button" class="nav-toggle" :class="$store.nav.drawer && 'is-open'" @click="$store.nav.toggle()" :aria-expanded="$store.nav.drawer" :aria-label="$store.nav.label()" :title="$store.nav.label()">
             <i></i><i></i><i></i>
         </button>
-        @include('partials.logo')
+        {{-- A502 · облако группы TSOY привязано к логотипу: наведение открывает, щелчок ведёт на главную, стрелка — для касания. A480: была отдельная кнопка. --}}
+        <tsoy-group look="logo" here="tsoy-in" @auth name="{{ \Illuminate\Support\Str::before(trim(auth()->user()->name), ' ') }}" @endauth>@include('partials.logo')</tsoy-group>
         @include('partials.beta-badge')
         <nav class="header-pills" aria-label="Главные разделы">
             @foreach (\App\Support\Navigation::header() as $i => $it)
-                <a href="{{ $it['href'] }}" class="pill {{ $it['active'] ? 'is-active' : '' }} {{ $i >= 4 ? 'hidden xl:inline-flex' : '' }}" @if ($it['color']) style="--c: {{ $it['color'] }}" @endif>@include('partials.icon', ['i' => $it['icon']]) {{ $it['label'] }}@if ($it['key'] === 'compare') <span class="chip !py-0 !px-1.5 !text-[0.7rem]" x-data x-show="$store.compareAll.count" x-text="$store.compareAll.count" x-cloak></span>@endif</a>
+                <a href="{{ $it['href'] }}" class="pill {{ $it['active'] ? 'is-active' : '' }} " @if ($it['color']) style="--c: {{ $it['color'] }}" @endif>@include('partials.icon', ['i' => $it['icon']]) {{ $it['label'] }}@if ($it['key'] === 'compare') <span class="chip !py-0 !px-1.5 !text-[0.7rem]" x-data x-show="$store.compareAll.count" x-text="$store.compareAll.count" x-cloak></span>@endif</a>
             @endforeach
         </nav>
         <div class="ml-auto flex items-center gap-2">
@@ -47,14 +48,12 @@
             @auth
                 @php($me = auth()->user())
                 @if ($me->isStaff())
-                    <a href="{{ route('admin.dashboard') }}" class="btn btn-primary hidden xl:inline-flex">Админка</a>
+                    <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost !p-2.5 hidden xl:inline-flex" aria-label="Админка" title="Админка">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A500: значок вместо подписи --}}
                 @endif
                 {{-- A28 · меню пользователя: кабинет, профиль, избранное, настройки, выход --}}
                 <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
-                    <button type="button" class="flex items-center gap-2 rounded-full p-1 xl:pr-3 hover:bg-[var(--card)] transition text-sm font-semibold" @click="open = !open" :aria-expanded="open" aria-haspopup="menu">
+                    <button type="button" class="flex items-center rounded-full p-1 hover:bg-[var(--card)] transition" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="{{ $me->name }}" title="{{ $me->name }}">{{-- A500: в шапке только аватар, имя — в меню --}}
                         @include('partials.avatar', ['u' => $me, 'c' => '!w-9 !h-9 text-sm'])
-                        <span class="hidden xl:block max-w-[9rem] truncate">{{ $me->name }}</span>
-                        @include('partials.icon', ['i' => 'down', 'c' => 'w-4 h-4 muted hidden xl:block'])
                     </button>
                     <div class="pop" x-show="open" x-cloak x-transition.origin.top.right role="menu">
                         <div class="px-3 pt-2 pb-3 border-b border-[var(--line)] mb-1">
@@ -66,7 +65,7 @@
                         <a href="{{ route('account.reviews') }}" role="menuitem">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px] muted']) Мои отзывы</a>
                         <a href="{{ route('account.favorites') }}" role="menuitem">@include('partials.icon', ['i' => 'heart', 'c' => 'w-[18px] h-[18px] muted']) Избранное</a>
                         <a href="{{ route('account.settings') }}" role="menuitem">@include('partials.icon', ['i' => 'settings', 'c' => 'w-[18px] h-[18px] muted']) Настройки</a>
-                        @if ($me->isStaff())<a href="{{ route('admin.dashboard') }}" role="menuitem" class="xl:!hidden">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px] muted']) Админка</a>@endif
+                        @if ($me->isStaff())<a href="{{ route('admin.dashboard') }}" role="menuitem">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px] muted']) Админка</a>@endif
                         <form method="POST" action="{{ route('logout') }}" class="border-t border-[var(--line)] mt-1 pt-1">@csrf<button role="menuitem">@include('partials.icon', ['i' => 'logout', 'c' => 'w-[18px] h-[18px] muted']) Выйти</button></form>
                     </div>
                 </div>
@@ -138,15 +137,12 @@
 </div>
 @endunless
 
-{{-- A369: в подвале знак в линиях (ta-lines.svg). A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
+{{-- A501: в подвале один знак группы — плашка «Created by TSOY»; знак TA есть в шапке, плитки T·S·O·Y убраны. A481: TSOY.IN — ядро группы. A369: был знак в линиях. A58 · Подвал: знак TA и слоган, колонки разделов, страницы проекта, соцсети, годы жизни проекта --}}
 @php($N = \App\Support\Navigation::class)
 <footer class="site-footer">
     <div class="card footer-card">
         <div class="footer-grid">
             <div class="footer-brand">
-                <a href="{{ url('/') }}" class="w-fit" aria-label="{{ settings('site.name') }}">
-                    @if (settings('site.logo'))<img src="{{ settings('site.logo') }}" alt="{{ settings('site.name') }}" class="h-11 w-auto">@else<img src="{{ asset('images/brand/ta-lines.svg') }}" alt="{{ settings('site.name') }}" class="logo-mark-lg" width="74" height="44">@endif
-                </a>
                 <p class="footer-slogan">{{ settings('site.footer_slogan') ?: settings('site.tagline') }}</p>{{-- A186 --}}
                 {{-- A55 · соцсети TSOY.IN --}}
                 @include('partials.socials', ['class' => 'is-footer'])
@@ -171,13 +167,11 @@
                 </ul>
             </div>
         </div>
-        {{-- A261 · Словесный знак T·S·O·Y плитками (айдентика 2020) и «My Unlimited Story»; плитка по наведению заливается градиентом TA --}}
-        <a href="{{ route('author') }}" class="footer-tiles" aria-label="TSOY · My Unlimited Story">
-            <span class="footer-tiles-row">@foreach (['T', 'S', 'O', 'Y'] as $i => $ch)<span style="--i: {{ $i }}" aria-hidden="true">{{ $ch }}</span>@endforeach</span>
-            <em aria-hidden="true">My Unlimited Story</em>
-        </a>
         <div class="footer-bottom">
-            <p>© {{ project_years() }} {{ settings('site.copyright') ?: settings('site.name') }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif <a href="{{ route('changelog') }}" class="footer-ver ml-1.5" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}</p>
+            {{-- A501: копирайт, равный названию сайта, не повторяем — название уже в шапке --}}
+            @php($copy = settings('site.copyright'))
+            <p>© {{ project_years() }} {{ $copy !== settings('site.name') ? $copy : '' }}@if (settings('site.contact_email')) · <a href="mailto:{{ settings('site.contact_email') }}" class="hover:text-[var(--text)]">{{ settings('site.contact_email') }}</a>@endif <a href="{{ route('changelog') }}" class="footer-ver ml-1.5" title="Что нового на сайте">v{{ banq_version() }}@if (\App\Support\Changelog::isFresh())<i aria-hidden="true"></i>@endif</a>{{-- A110 --}}</p>
+            <tsoy-group look="created" lang="en" here="tsoy-in"></tsoy-group>{{-- A480 --}}
             @if (settings('site.footer_text'))<p class="max-w-xl lg:text-center">{{ settings('site.footer_text') }}</p>@endif
         </div>
     </div>

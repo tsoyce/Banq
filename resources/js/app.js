@@ -291,6 +291,35 @@ Alpine.store('compareAll', {
 });
 COMPARE_TYPES.forEach(([type, store, key, path, forms]) => Alpine.store(store, compareStore(key, path, type, forms)));
 
+// A441 · «Добавить» на странице сравнения: поиск по виду продукта (/compare/{type}/pick), выбор — в список и та же страница с новым ids
+// (фильтры страницы, например сумма и срок у вкладов, сохраняются). Без JS кнопка — ссылка в каталог.
+Alpine.data('comparePick', (endpoint, store, ids = []) => ({
+    open: false, q: '', items: [], loading: false, active: 0, ctrl: null,
+    show() { this.open = true; this.load(); this.$nextTick(() => this.$refs.q?.focus()); },
+    hide() { this.open = false; },
+    async load() {
+        this.ctrl?.abort();
+        this.ctrl = new AbortController();
+        this.loading = true;
+        try {
+            const url = endpoint + '?' + new URLSearchParams({ q: this.q.trim(), ids: ids.join(',') });
+            const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: this.ctrl.signal });
+            this.items = (await res.json()).items || [];
+            this.active = 0;
+        } catch (e) { if (e.name !== 'AbortError') this.items = []; }
+        this.loading = false;
+    },
+    move(d) { if (this.items.length) this.active = (this.active + d + this.items.length) % this.items.length; },
+    choose(it = this.items[this.active]) {
+        if (!it) return;
+        const s = Alpine.store(store);
+        if (s && !s.has(it.id)) s.toggle({ id: it.id, code: it.code, color: it.color, name: it.name });
+        const url = new URL(window.location.href);
+        url.searchParams.set('ids', [...ids, it.id].join(','));
+        window.location.href = url.toString();
+    },
+}));
+
 // A33 · x-tilt — объёмный наклон карты за курсором (+ блик через --mx/--my). Уважает reduced-motion и тач.
 Alpine.directive('tilt', (el) => {
     if (reduced || !window.matchMedia('(hover: hover)').matches) return;

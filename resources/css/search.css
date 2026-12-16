@@ -4,11 +4,7 @@
     .search-trigger { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 999px; background: var(--card-2); color: var(--muted); padding: 0.62rem; transition: background .2s; }
     .search-trigger:hover { background: color-mix(in oklab, var(--card-2) 80%, var(--text) 8%); color: var(--text); }
     .search-trigger .search-trigger-text, .search-trigger kbd { display: none; }
-    @media (min-width: 1280px) {
-        .search-trigger { padding: 0.55rem 0.6rem 0.55rem 0.9rem; min-width: 12.5rem; font-size: 0.9rem; }
-        .search-trigger .search-trigger-text { display: inline; }
-        .search-trigger kbd { display: inline-flex; margin-left: auto; }
-    }
+    /* A500: в шапке поиск — значок (место под разделы); ⌘K и «/» работают как прежде */
     .search-trigger kbd, .search-box kbd { font: 600 11px/1 var(--font-mono); padding: 0.3rem 0.45rem; border-radius: 6px; background: var(--card); color: var(--faint); box-shadow: inset 0 0 0 1px var(--line); }
 
     /* Окно поиска */
