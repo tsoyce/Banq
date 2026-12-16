@@ -188,7 +188,7 @@ resources/
    ├─ blog/ index, show, rss, _card, _cover, _meta, _category, _grid, _reactions, _share, _linked, _comment(s), _about,
    │        embeds/{bank,deposit,card,package,payment_system}  A37 (_about — блок «В журнале» на страницах банка, вклада, карты, пакета, системы)
 public/build/ ....................... собранный фронтенд (коммитится: на сервере нет Node)
-public/group/tsoy-group.js .......... A480 виджет группы TSOY (кнопка-облако проектов, плашки Created by / Powered by TSOY ID, знаки); источник для всех сайтов группы, подключён в partials/head
+public/group/tsoy-group.js .......... A480, A504 виджет группы TSOY (кнопка-облако проектов, плашки Created by / Powered by TSOY ID, знаки); источник для всех сайтов группы, подключён в partials/head
 public/.htaccess .................... A276 сжатие ответов brotli/gzip силами Apache (nginx панели — gzip off) и Cache-Control на год для /build/assets/
 public/uploads/branding/ ............ логотип и фавикон из админки (в git не попадают)
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
@@ -391,7 +391,7 @@ HTTP запрос
 | `site.name` | установка, админка | `<title>`, логотип, копирайт |
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
-| `group.config` {projects[{id, mark, name, url, ru, en}], author_url, id_url, texts{ru,en}{group,id,author}}, `group.updated_at` | админка «Сайт → Группа TSOY» (A503) | `App\Support\Group\GroupConfig` → `GET /group/config.json` (CORS *, без кук) → `tsoy-group.js` 1.3.0 на всех сайтах группы |
+| `group.config` {projects[{id, mark, name, url, ru, en}], author_url, id_url, texts{ru,en}{group,id,author}}, `group.updated_at` | админка «Сайт → Группа TSOY» (A503) | `App\Support\Group\GroupConfig` → `GET /group/config.json` (CORS *, без кук) → `tsoy-group.js` 1.4.0 на всех сайтах группы |
 | `mail.provider` (resend\|brevo\|smtp\|пусто = .env), `mail.key` (Crypt), `mail.login`, `mail.host`, `mail.port`, `mail.from_address`, `mail.from_name` | админка «Сайт → Почта» (A461) | `App\Support\Mail\MailSetup::apply()` при первом обращении к почте (A460) |
 | `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
 | `sso.local_form` (bool, true) | тумблер «Своя форма входа и регистрации» там же (A392); false — кнопки ведут сразу в SSO | SsoConfig::localLogin, `login_url()`, `register_url()` |
