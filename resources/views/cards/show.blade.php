@@ -111,7 +111,7 @@
             </div>
             <div class="cells cols-3 plate rounded-2xl">
                 @foreach ($card->keyFigures() as [$label, $value, $hi])
-                    <div><p class="cell-label">{{ $label }}</p><p class="font-display font-bold text-base sm:text-[1.6rem] leading-tight tabular mt-1 break-words {{ $hi ? 'text-grad' : '' }}">{{ $value }}</p></div>
+                    <div><p class="cell-label">{{ $label }}</p><p class="font-display font-bold text-base sm:text-[1.6rem] leading-tight tabular mt-1 {{ $hi ? 'text-grad' : '' }}">{!! preg_replace('~/(\S+)$~u', '<wbr><small class="fig-unit">/$1</small>', e($value)) !!}</p>{{-- A541 · «/мес» мельче и переносится целиком, а не «ме|с» --}}</div>
                 @endforeach
             </div>
             <div class="act-row flex flex-wrap items-center gap-2">{{-- A396 --}}
@@ -126,9 +126,9 @@
             </div>
         </div>
 
-        <div class="card card-ink p-7 md:p-9 flex flex-col gap-8 overflow-hidden relative" data-reveal style="--d:.06s">
+        <div class="card card-ink card-stage p-7 md:p-9 flex flex-col gap-8 overflow-hidden relative" data-reveal style="--d:.06s">{{-- A542 · сцена: карта под светом, тень на «полу» --}}
             <div class="absolute inset-0 opacity-60 pointer-events-none" style="background: radial-gradient(60% 60% at 70% 30%, color-mix(in oklab, {{ $card->color ?? $bank->brand_color ?? '#8b5cf6' }} 55%, transparent), transparent 70%)" aria-hidden="true"></div>
-            <div class="relative mx-auto w-full max-w-[400px] pt-2">@include('partials.plastic', ['card' => $card, 'tilt' => true])</div>
+            <div class="relative mx-auto w-full max-w-[400px] pt-2 stage-card">@include('partials.plastic', ['card' => $card, 'tilt' => true])</div>
             <div class="relative flex items-center gap-5">
                 @include('partials.gauge', ['score' => $offer->score, 'color' => 'var(--brand-2)', 'size' => 112, 'sub' => 'из 5'])
                 <div class="min-w-0">
