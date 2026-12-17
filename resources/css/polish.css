@@ -189,3 +189,13 @@
 }
 /* A541 · единица у цифры («/мес») мельче основной цифры и не рвётся по буквам */
 .fig-unit { font-size: 0.6em; font-weight: 600; letter-spacing: 0; opacity: 0.65; white-space: nowrap; }
+
+@layer components {
+    /* A544 · Карточка пакета: сверху сцена с картами пакета (светлый «подиум», как у витрин тарифов), ниже суть */
+    .pkg-stage { position: relative; display: block; height: 170px; margin: -1.5rem -1.5rem 0; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; overflow: hidden;
+        background: radial-gradient(70% 90% at 50% 100%, color-mix(in oklab, var(--brand-1) 14%, transparent), transparent 70%), linear-gradient(180deg, var(--card-2), transparent); }
+    .pkg-stage-card { position: absolute; left: 50%; bottom: -26%; width: 200px; z-index: var(--z); transform: translateX(calc(-50% + var(--k) * 46px)) translateY(calc(max(var(--k), -1 * var(--k)) * 8px)); transition: transform 0.5s var(--ease-out); }
+    .pkg-card:hover .pkg-stage-card { transform: translateX(calc(-50% + var(--k) * 62px)) translateY(calc(max(var(--k), -1 * var(--k)) * 4px - 8px)); }
+    .pkg-stage-card .plastic { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pkg-stage-card { transition: none; } }

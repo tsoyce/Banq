@@ -54,4 +54,12 @@ class CardMaterialsTest extends TestCase
         $this->assertStringContainsString('stage-card', $html);
         $this->assertMatchesRegularExpression('~<wbr><small class="fig-unit">/мес</small>~u', $html);
     }
+
+    public function test_package_card_shows_its_cards_on_stage(): void
+    {
+        $p = \App\Models\ServicePackage::query()->whereHas('cards')->firstOrFail();
+        $html = $this->get(route('packages.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('class="pkg-stage"', $html); // A544
+        $this->assertStringContainsString('в пакете: '.e($p->cards->first()->name), $html);
+    }
 }

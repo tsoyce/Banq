@@ -2,7 +2,16 @@
 @php $sign = currency_symbol($p->bank->country?->currency); @endphp
 {{-- A53 · обёртка: кнопка сравнения не может лежать внутри ссылки --}}
 <div class="relative">
-<a href="{{ route('packages.show', $p) }}" class="card lift p-6 flex flex-col gap-5 h-full" data-reveal style="--d: {{ 0.03 * ($i ?? 0) }}s">
+<a href="{{ route('packages.show', $p) }}" class="card lift p-6 flex flex-col gap-5 h-full pkg-card" data-reveal style="--d: {{ 0.03 * ($i ?? 0) }}s">
+    {{-- A544 · предмет сверху: карты пакета стоят на светлой сцене, при наведении расходятся --}}
+    @php $show = $p->loadMissing(['cards.bank', 'cards.paymentSystems', 'cards.tiers'])->cards->take(3)->values(); @endphp
+    @if ($show->isNotEmpty())
+        <span class="pkg-stage" aria-hidden="true" style="--n: {{ $show->count() }}">
+            @foreach ($show as $k => $c)
+                <span class="pkg-stage-card" style="--k: {{ $k - ($show->count() - 1) / 2 }}; --z: {{ 10 - abs($k - intdiv($show->count(), 2)) }}">@include('partials.plastic', ['card' => $c, 'tilt' => false, 'c' => null])</span>
+            @endforeach
+        </span>
+    @endif
     <div class="flex items-center gap-3 pr-12">
         {{ $p->bank->markHtml('!w-10 !h-10 !text-[0.6rem]') }}
         {{-- A525: сегмент — в строке банка; чип справа сжимал название в две строки --}}
@@ -20,11 +29,8 @@
         <ul class="grid gap-1.5">@foreach (array_slice($p->perks, 0, 4) as $perk)<li class="perk !text-sm">@include('partials.icon', ['i' => 'check', 'c' => 'w-4 h-4']) {{ $perk }}</li>@endforeach</ul>
     @endif
     @if ($p->cards->isNotEmpty())
-        <div class="flex items-center gap-2 mt-auto pt-2 border-t border-[var(--line)]">
-            @foreach ($p->cards->take(4) as $c)<span class="mini-card" style="background: {{ $c->swatch() }}" title="{{ $c->name }}"></span>@endforeach
-            <span class="text-xs muted">{{ $p->cards->count() }} {{ plural($p->cards->count(), 'карта', 'карты', 'карт') }} в пакете</span>
-        </div>
+        <p class="text-xs muted mt-auto pt-3 border-t border-[var(--line)] truncate">{{ $p->cards->count() }} {{ plural($p->cards->count(), 'карта', 'карты', 'карт') }} в пакете: {{ $p->cards->pluck('name')->implode(', ') }}</p>
     @endif
 </a>
-@include('partials.compare-toggle', ['type' => 'packages', 'item' => $p, 'class' => 'absolute top-6 right-6 z-10'])
+@include('partials.compare-toggle', ['type' => 'packages', 'item' => $p, 'class' => 'absolute top-4 right-4 z-10'])
 </div>
