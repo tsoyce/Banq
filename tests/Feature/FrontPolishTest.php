@@ -49,4 +49,13 @@ class FrontPolishTest extends TestCase
         $this->get('/reviews')->assertOk()->assertDontSee('Все проверены модератором')->assertDontSee('aria-label="Оценка"', false);
         $this->get('/perks')->assertOk()->assertDontSee('aria-label="Виды плюшек"', false);
     }
+
+    public function test_glass_is_one_material(): void
+    {
+        // A545 · одно размытие и одна кромка у стекла на фирменных поверхностях
+        $css = file_get_contents(resource_path('css/polish.css'));
+        $this->assertStringContainsString('--glass-fx: blur(16px) saturate(1.4);', $css);
+        $this->assertMatchesRegularExpression('/\.rating-banner \.rating-glass[^{]*\{\s*backdrop-filter: var\(--glass-fx\)/', $css);
+    }
 }
+
