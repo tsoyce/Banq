@@ -199,3 +199,20 @@
     .pkg-stage-card .plastic { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .pkg-stage-card { transition: none; } }
+
+/* A545 · Стекло — один материал: размытие 16px с насыщенностью и светлая кромка сверху (как у пластика A540).
+   Было шесть разных размытий (6–14 px) и стекло без кромки. Журнал (featured-glass) не трогаем. polish.css собирается
+   раньше остальных файлов, поэтому селекторы на ступень специфичнее. */
+:root {
+    --glass-fx: blur(16px) saturate(1.4);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+@layer components {
+    .rating-banner .rating-glass, .hero .hero-btn, .cmp-btn.ps-cmp, .mn-top-card .mn-top-tag, .rb-tabs, .prose-banq .gallery-nav {
+        backdrop-filter: var(--glass-fx); -webkit-backdrop-filter: var(--glass-fx);
+    }
+    .rating-banner .rating-glass, .hero .hero-btn, .cmp-btn.ps-cmp, .rb-tabs { box-shadow: var(--glass-edge); }
+    .rating-banner .rating-glass { border-color: transparent; }
+    /* фирменные и тёмные бенто-карточки получают ту же кромку, что пластик и стекло: свет падает сверху */
+    .card.card-brand, .card.card-ink { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16); }
+}
