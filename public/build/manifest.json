@@ -376,7 +376,7 @@
     "src": "node_modules/@fontsource/onest/files/onest-vietnamese-800-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-YsYhOFZj.css",
+    "file": "assets/app-BGCz4UGy.css",
     "name": "app",
     "names": [
       "app.css"
@@ -481,7 +481,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-ClXV7AWL.js",
+    "file": "assets/app-CqadirCr.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

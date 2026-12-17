@@ -181,11 +181,21 @@ class WidgetData
     {
         $cards = app(CardCatalog::class)->all();
 
+        // A531–A532 · живые плитки: лучшие карты по кэшбэку (стопка), знаки систем, самый дешёвый пакет, топ ставок вкладов.
+        // Всё — из уже загруженных списков или одним запросом вместо прежнего count(): бюджет SQL главной не растёт.
+        $systems = PaymentSystem::query()->active()->ordered()->get();
+        $packages = ServicePackage::query()->active()->inCountry()->with('bank.country')->get();
+        $cheapest = $packages->filter(fn ($p) => $p->yearlyFee() !== null)->sortBy(fn ($p) => $p->yearlyFee())->first();
+
         return [
             'cards' => $cards->count(),
             'cashback' => $cards->max(fn ($c) => (float) $c->cashback_max) ?: null,
-            'systems' => PaymentSystem::query()->active()->count(),
-            'packages' => ServicePackage::query()->active()->inCountry()->count(),
+            'topCards' => $cards->filter(fn ($c) => (float) $c->cashback_max > 0)->sortByDesc(fn ($c) => (float) $c->cashback_max)->take(3)->values(),
+            'systems' => $systems->count(),
+            'systemList' => $systems->take(5),
+            'packages' => $packages->count(),
+            'cheapest' => $cheapest,
+            'rates' => $this->market->top(6)->map(fn ($r) => (float) $r->rate)->values()->all(),
             'loans' => app(LoanCatalog::class)->all()->count(), // A84
             'loanRate' => app(LoanCatalog::class)->stats()['best']?->baseRate(),
             'deposits' => $this->market->rates()->pluck('deposit_product_id')->unique()->count(),
@@ -219,8 +229,11 @@ class WidgetData
         $board = app(RatingBoard::class);
         $kind = $board->top(RatingKind::People, 1)->isNotEmpty() ? RatingKind::People : RatingKind::Objective;
 
+        // A530 · по виду — топ-5 для вкладок баннера (только виды, где есть оценки); всё из одного расчёта табло
+        $boards = collect(RatingKind::cases())->mapWithKeys(fn ($k) => [$k->value => $board->top($k, 5)])->filter(fn ($l) => $l->isNotEmpty());
+
         return [
-            'kind' => $kind, 'top' => $board->top($kind, 3),
+            'kind' => $kind, 'top' => $board->top($kind, 3), 'boards' => $boards,
             'reviews' => Review::query()->approved()->inCountry()->count(), // A90 · отзывы любых предметов страны
         ];
     }
