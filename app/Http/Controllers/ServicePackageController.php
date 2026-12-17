@@ -16,7 +16,7 @@ class ServicePackageController extends Controller
     public function index(Request $request): View
     {
         $segment = array_key_exists((string) $request->query('segment'), ServicePackage::SEGMENTS) ? (string) $request->query('segment') : null;
-        $all = ServicePackage::query()->active()->inCountry()->with(['bank.country', 'cards.paymentSystems', 'cards.tiers'])
+        $all = ServicePackage::query()->active()->inCountry()->with(['bank.country', 'cards.bank', 'cards.paymentSystems', 'cards.tiers'])
             ->orderBy('sort')->orderBy('monthly_fee')->get();
 
         return view('packages.index', [
