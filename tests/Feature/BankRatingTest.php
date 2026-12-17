@@ -197,7 +197,7 @@ class BankRatingTest extends TestCase
         $this->review($this->bank('KASPI'), 5);
         $this->get('/ratings')->assertOk()->assertSee('Рейтинг банков')->assertSee('Как считаем')->assertSee('Kaspi');
         $this->get('/ratings?by=people')->assertOk()->assertViewHas('by', RatingKind::People);
-        $this->get('/')->assertOk()->assertSee('народный рейтинг · 1 отзыв');
+        $this->get('/')->assertOk()->assertSee('class="rb-tabs"', false)->assertSee('Народный <span class="opacity-60 tabular">1</span>', false); // A530 · вкладки видов, у народного — число отзывов
     }
 
     public function test_login_returns_visitor_back(): void

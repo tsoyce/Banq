@@ -272,7 +272,7 @@
     .rating-banner-grid { display: grid; gap: 1.5rem; align-items: end; }
     @media (min-width: 768px) { .rating-banner:not(.is-narrow) .rating-banner-grid { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); } }
     .rating-glass { display: grid; padding: 0.5rem; border-radius: 18px; background: rgb(255 255 255 / 0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgb(255 255 255 / 0.22); }
-    .rating-glass li { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.7rem; }
+    .rating-glass li { display: block; } /* A530 · строка — ссылка .rb-row (polish.css) */
     .rating-glass li + li { border-top: 1px solid rgb(255 255 255 / 0.14); }
 
     /* ---------- Вклады ---------- */

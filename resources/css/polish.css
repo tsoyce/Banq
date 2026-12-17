@@ -81,3 +81,71 @@
 @media (max-width: 639px) {
     .share-copy .share-lbl { display: none; }
 }
+
+/* A530–A533 · Живые панели главной (17.12.2026): у каждой поверхности — своя картинка из своих данных.
+   Размеры карточек сетки не меняются: декор встаёт в свободное место карточки. Движение — только сдвиг и прозрачность. */
+@layer components {
+    /* A530 · Баннер рейтингов: заголовок-ссылка, вкладки видов, лидер крупно, топ-5 на стекле */
+    .rb-title { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-weight: 700; font-size: 1.6rem; letter-spacing: -0.03em; line-height: 1.1; color: #fff; }
+    .rb-arrow { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgb(255 255 255 / 0.16); transition: transform 0.35s var(--ease-out), background-color 0.25s; }
+    .rb-title:hover .rb-arrow { transform: translateX(4px); background: rgb(255 255 255 / 0.26); }
+    .rb-tabs { display: flex; gap: 0.25rem; max-width: 100%; padding: 0.25rem; border-radius: 999px; background: rgb(255 255 255 / 0.14); overflow-x: auto; scrollbar-width: none; }
+    .rb-tabs::-webkit-scrollbar { display: none; }
+    .rb-tabs button { display: inline-flex; align-items: center; gap: 0.35rem; flex: none; min-height: 32px; padding: 0 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; color: rgb(255 255 255 / 0.78); transition: background-color 0.25s, color 0.25s; }
+    .rb-tabs button:hover { color: #fff; }
+    .rb-tabs:not(.is-live) button[data-first], .rb-tabs button.is-on { background: #fff; color: #1e1b4b; }
+
+    /* лидер: все строки топа лежат в одной клетке, видна текущая */
+    .rb-spot { display: grid; align-self: end; }
+    .rb-spot > * { grid-area: 1 / 1; }
+    .rb-leader { display: flex; flex-direction: column; justify-content: flex-end; gap: 1.25rem; color: #fff; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity 0.2s, transform 0.3s; }
+    /* без скрипта (или до его запуска) виден первый; дальше выбирает Alpine (.is-live) */
+    .rb-spot:not(.is-live) .rb-leader:first-child, .rb-leader.is-on { opacity: 1; transform: none; pointer-events: auto; transition: opacity 0.45s var(--ease-out) 0.12s, transform 0.55s var(--ease-out) 0.12s; }
+    .rb-score { display: flex; align-items: flex-start; gap: 0.75rem; font-family: var(--font-display); font-weight: 800; font-size: clamp(3.5rem, 7vw, 5.5rem); line-height: 0.9; letter-spacing: -0.05em; }
+    .rb-score sup { font-size: 0.32em; font-weight: 700; letter-spacing: 0; opacity: 0.6; top: 0; margin-left: -0.5rem; }
+    .rb-delta { align-self: center; padding: 0.2rem 0.55rem; border-radius: 999px; background: rgb(255 255 255 / 0.18); font-family: var(--font-sans, inherit); font-size: 0.8rem; font-weight: 700; letter-spacing: 0; }
+
+    .rb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.7rem; border-radius: 12px; transition: background-color 0.3s; }
+    .rating-glass:not(.is-live) li:first-child .rb-row, .rb-row.is-on { background: rgb(255 255 255 / 0.16); }
+    .rb-meter { display: block; height: 3px; margin-top: 0.35rem; border-radius: 999px; background: rgb(255 255 255 / 0.18); overflow: hidden; }
+    .rb-meter i { display: block; height: 100%; border-radius: inherit; background: rgb(255 255 255 / 0.85); transform-origin: left; transform: scaleX(0); transition: transform 0.9s var(--ease-out) 0.2s; }
+    .rating-banner.is-in .rb-meter i, .rating-banner:not([data-reveal]) .rb-meter i { transform: none; }
+
+    /* A531–A533 · Плитки продуктов: главная цифра справа вверху, стрелка — справа внизу */
+    .prod-num { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .prod-num small { font-size: 0.55em; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+    .prod-tile.is-big .prod-num { font-size: 2.2rem; }
+    .prod-tile .prod-go { top: auto; bottom: 1.3rem; }
+    .prod-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 0.75rem; }
+    .prod-foot { padding-right: 2.5rem; }
+
+    /* карты: стопка лучших по кэшбэку, при наведении расходится */
+    .prod-stack { position: relative; flex: 1; min-height: 112px; }
+    .prod-stack-card { position: absolute; width: 150px; right: calc(0.5rem + var(--k) * 44px); top: calc(50% - 47px - var(--k) * 10px); z-index: calc(10 - var(--k)); transition: transform 0.5s var(--ease-out); }
+    .prod-stack-card .plastic { transform: none; box-shadow: 0 18px 30px -18px rgb(15 23 42 / 0.55); }
+    .prod-tile:hover .prod-stack-card { transform: translate(calc(var(--k) * -8px), calc(var(--k) * -14px)); }
+    .prod-tile:hover .prod-stack-card[style*='--k: 0'] { transform: translateY(-6px); }
+
+    /* вклады: столбики лучших ставок, растут при появлении */
+    .prod-bars { display: flex; align-items: flex-end; gap: 6px; height: 56px; }
+    .prod-bars i { flex: 1; max-width: 22px; height: max(14%, var(--h)); border-radius: 6px 6px 3px 3px; background: color-mix(in oklab, var(--brand-1) 30%, var(--card-2)); transform-origin: bottom; transform: scaleY(0.12); transition: transform 0.7s var(--ease-out); transition-delay: calc(0.15s + var(--k) * 0.06s); }
+    .prod-bars i:first-child { background: var(--brand-1); }
+    .prod-tile.is-in .prod-bars i { transform: none; }
+
+    /* платёжные системы: знаки на плашках */
+    .prod-marks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .prod-marks > span { display: grid; place-items: center; height: 30px; min-width: 44px; padding: 0 0.6rem; border-radius: 10px; background: var(--card-2); transition: transform 0.35s var(--ease-out); transition-delay: calc(var(--k) * 0.03s); }
+    .prod-tile:hover .prod-marks > span { transform: translateY(-3px); }
+
+    @media (max-width: 639px) {
+        .rb-title { font-size: 1.35rem; }
+        .prod-num { font-size: 1.3rem; }
+        .prod-tile.is-big .prod-num { font-size: 1.8rem; }
+        .prod-stack-card { width: 128px; top: calc(50% - 40px - var(--k) * 8px); right: calc(0.25rem + var(--k) * 34px); }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rb-meter i, .prod-bars i { transform: none; transition: none; }
+    .rb-leader, .prod-stack-card, .prod-marks > span { transition: none; }
+}

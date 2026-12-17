@@ -128,6 +128,24 @@ Alpine.data('fxPulse', (n = 1, interval = 4) => ({
     },
 }));
 
+// A530 · Баннер рейтингов на главной: вкладки видов рейтинга, лидер крупно слева. Строки топа сменяют лидера сами
+// каждые interval сек; наведение или фокус внутри — пауза, строка под курсором выводится в центр. При reduced-motion — только вручную.
+Alpine.data('ratingBanner', (kind = null, counts = {}, interval = 4) => ({
+    kind,
+    i: 0,
+    paused: false,
+    t: null,
+    init() {
+        if (reduced || !interval) return;
+        this.t = setInterval(() => {
+            const n = counts[this.kind] || 0;
+            if (!this.paused && !document.hidden && n > 1) this.i = (this.i + 1) % n;
+        }, interval * 1000);
+    },
+    destroy() { clearInterval(this.t); },
+    pick(k) { this.kind = k; this.i = 0; },
+}));
+
 // A63 · Админка → Виджеты: список зоны (перетаскивание, ↑↓, добавление из каталога). Сохраняется формой (JSON в rows).
 Alpine.data('widgetEditor', (rows = [], types = {}) => ({
     rows: rows.map((r, i) => ({ ...r, country_id: r.country_id ?? '', settings: { ...(types[r.type]?.defaults || {}), ...(r.settings || {}) }, _k: 'k' + i, _open: false })),
