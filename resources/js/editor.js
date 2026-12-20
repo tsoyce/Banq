@@ -2,7 +2,9 @@
 // картинки (кнопка, перетаскивание, вставка из буфера → /admin/blog/upload), таблицы, врезки <aside data-tone>,
 // живые вставки продуктов <div data-embed data-slug> (превью — /admin/blog/embed), черновик в localStorage,
 // Ctrl+S — сохранить, счётчики слов и времени чтения. HTML уходит в скрытое поле body, на сервере чистится HtmlSanitizer.
-import { Editor, Node, mergeAttributes } from '@tiptap/core';
+// A575 · Переработка: меню «/» и кнопка «+» на пустой строке, панель у выделения, панели таблицы и картинки над блоком,
+// ссылки с поиском по сайту и якорям статьи, ширина колонок перетаскиванием, выравнивание ячеек, вставка YouTube.
+import { Editor, Extension, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
@@ -11,6 +13,8 @@ import CharacterCount from '@tiptap/extension-character-count';
 import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
+import { NodeSelection } from '@tiptap/pm/state';
+import { CellSelection, TableMap } from '@tiptap/pm/tables';
 
 const csrf = () => document.querySelector('meta[name=csrf-token]')?.content;
 
@@ -54,10 +58,11 @@ const Embed = (previewUrl) => Node.create({
         return ({ node }) => {
             const dom = document.createElement('div');
             dom.className = 'ed-embed';
-            dom.innerHTML = '<span class="ed-embed-tag">живая карточка</span><div class="embed-missing">Загружаю превью…</div>';
+            const tag = `<span class="ed-embed-tag">${node.attrs.type === 'youtube' ? 'видео' : 'живая карточка'}</span>`;
+            dom.innerHTML = tag + '<div class="embed-missing">Загружаю превью…</div>';
             fetch(`${previewUrl}?type=${encodeURIComponent(node.attrs.type)}&slug=${encodeURIComponent(node.attrs.slug)}`)
                 .then((r) => r.text())
-                .then((html) => { dom.innerHTML = '<span class="ed-embed-tag">живая карточка</span>' + html; });
+                .then((html) => { dom.innerHTML = tag + html; });
             return { dom };
         };
     },
@@ -225,14 +230,40 @@ const FigureImage = Node.create({
     },
 });
 
+
+// A575 · Заголовок помнит свой id: ссылка «#раздел» из текста не сломается, если автор поправит слова заголовка
+const HeadingId = Extension.create({
+    name: 'headingId',
+    addGlobalAttributes() {
+        return [{ types: ['heading'], attributes: { id: { default: null, parseHTML: (el) => el.getAttribute('id') || null, renderHTML: (a) => (a.id ? { id: a.id } : {}) } } }];
+    },
+});
+
+// A575 · id ролика из любой ссылки YouTube (watch, youtu.be, shorts, embed) или голый id
+const youtubeId = (s) => {
+    s = String(s || '').trim();
+    if (/^[\w-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i);
+    return m ? m[1] : null;
+};
+const isUrlish = (s) => /^(https?:|mailto:|\/|#)/i.test(s) || (/^[^\s]+\.[a-z]{2,}(\/|$)/i.test(s) && !/\s/.test(s));
+
 export default function registerEditor(Alpine) {
     // Экземпляр Editor держим вне реактивного состояния Alpine: Proxy ломает ProseMirror
     Alpine.data('postEditor', (cfg) => { let editor = null; return {
         tick: 0,               // перерисовка тулбара после транзакций
         words: 0, chars: 0, minutes: 1,
         dirty: false, saving: false, draftFound: null,
-        menu: null,            // открытое меню: block | callout | table | link | embed
-        linkUrl: '',
+        menu: null,            // выпадашка тулбара: block | insert | keys
+        pop: null,             // A575 · выбор у курсора: { kind: table | embed | youtube, x, y }
+        bubble: null,          // A575 · панель у выделения: { kind: format | link | edit, x, y, below }
+        bar: null,             // A575 · панель над блоком: { kind: table | image | figureImage | embed | gallery, x, y }
+        slash: null,           // A575 · меню «/»: { q, from, to, x, y, list }
+        slashI: 0,
+        plusY: null,           // A575 · кнопка «+» у пустой строки
+        linkUrl: '', linkHref: '', linkResults: [], linkI: 0,
+        imgAlt: '', gridR: 3, gridC: 3, ytUrl: '',
+        cellAlign: null, headerOn: false,
         uploading: false,
         title: cfg.title || '', lead: cfg.lead || '', slug: cfg.slug || '', seoTitle: cfg.seoTitle || '', seoDescription: cfg.seoDescription || '',
         cover: cfg.cover || '', coverPreview: cfg.coverUrl || '', coverDrag: false,
@@ -240,10 +271,11 @@ export default function registerEditor(Alpine) {
         focus: false,
 
         init() {
-            const el = this.$refs.body;
             const self = this;
+            // A575 · узлы листа держим сами: из кнопок внутри шаблонов Alpine $refs компонента бывают не видны
+            this._paper = this.$refs.paper; this._toolbar = this.$refs.toolbar; this._body = this.$refs.body;
             editor = new Editor({
-                element: el,
+                element: this.$refs.body,
                 content: this.$refs.input.value,
                 extensions: [
                     StarterKit.configure({
@@ -251,18 +283,22 @@ export default function registerEditor(Alpine) {
                         link: { openOnClick: false, autolink: true, defaultProtocol: 'https', HTMLAttributes: { rel: null, target: null } },
                         codeBlock: { HTMLAttributes: {} },
                     }),
+                    HeadingId,
                     Image.configure({ inline: false, allowBase64: false }),
-                    TableKit.configure({ table: { resizable: false } }),
+                    TableKit.configure({ table: { resizable: true, cellMinWidth: 60 } }), // A575 · границы колонок тянутся мышью
                     Highlight, Subscript, Superscript,
                     Callout, Embed(cfg.embedUrl),
                     Gallery((file) => self.upload(file)), FigureImage, // A52
                     Placeholder.configure({
-                        placeholder: ({ node }) => node.type.name === 'heading' ? 'Заголовок раздела' : 'Начните писать… Картинку можно перетащить или вставить из буфера',
+                        placeholder: ({ node, editor: ed }) => node.type.name === 'heading' ? 'Заголовок раздела'
+                            : ed.isEmpty ? 'Начните писать. «/» — вставить блок' : '«/» — вставить блок',
+                        showOnlyCurrent: true,
                     }),
                     CharacterCount,
                 ],
                 editorProps: {
                     attributes: { class: 'prose-banq !p-0', spellcheck: 'true', 'aria-label': 'Текст публикации' },
+                    handleKeyDown: (view, e) => self.keydown(e),
                     handleDrop: (view, event, slice, moved) => {
                         const files = moved ? [] : [...(event.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
                         const file = files[0];
@@ -275,13 +311,25 @@ export default function registerEditor(Alpine) {
                     },
                     handlePaste: (view, event) => {
                         const files = [...(event.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
-                        if (!files.length) return false;
-                        event.preventDefault();
-                        files.length > 1 ? self.insertGallery(files) : self.uploadImage(files[0]);
-                        return true;
+                        if (files.length) {
+                            event.preventDefault();
+                            files.length > 1 ? self.insertGallery(files) : self.uploadImage(files[0]);
+                            return true;
+                        }
+                        // A575 · ссылка на YouTube в пустую строку — сразу плеер
+                        const text = (event.clipboardData?.getData('text/plain') || '').trim();
+                        const $f = view.state.selection.$from;
+                        if (/^https?:\/\//i.test(text) && youtubeId(text) && $f.parent.type.name === 'paragraph' && !$f.parent.content.size && !self.inTable()) {
+                            editor.chain().focus().insertContent({ type: 'embed', attrs: { type: 'youtube', slug: youtubeId(text) } }).run();
+                            return true;
+                        }
+                        return false;
                     },
                 },
-                onTransaction: () => { this.tick++; },
+                // меню «/» — сразу, без кадра задержки: быстрый «/табл⏎» не должен проскочить мимо меню
+                onTransaction: () => { this.tick++; this.detectSlash(editor.view.hasFocus(), this._paper.getBoundingClientRect()); this.place(); },
+                onFocus: () => this.place(),
+                onBlur: () => this.place(),
                 onUpdate: () => { this.sync(); this.markDirty(); },
                 onCreate: () => this.sync(),
             });
@@ -301,9 +349,12 @@ export default function registerEditor(Alpine) {
 
             window.addEventListener('keydown', (e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); this.submit(); }
-                if (e.key === 'Escape') { this.menu = null; if (this.focus) this.focus = false; }
+                if (e.key === 'Escape') this.closeAll();
             });
             window.addEventListener('beforeunload', (e) => { if (this.dirty && !this.saving) { e.preventDefault(); e.returnValue = ''; } });
+            // A575 · панели над блоками живут, пока фокус в листе; при прокрутке таблица тянет свою панель за собой
+            ['scroll', 'resize'].forEach((t) => window.addEventListener(t, () => this.place(), { passive: true }));
+            document.addEventListener('focusin', () => this.place());
         },
 
         destroy() { editor?.destroy(); },
@@ -343,6 +394,14 @@ export default function registerEditor(Alpine) {
         },
 
         grow(el) { if (!el) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; },
+        toast(text) { window.dispatchEvent(new CustomEvent('toast', { detail: { text } })); },
+        closeAll() {
+            const had = this.menu || this.pop || this.slash || this.bubble?.kind === 'edit';
+            if (this.slash) this._slashOff = this.slash.from;
+            this.menu = null; this.pop = null; this.slash = null;
+            if (this.bubble?.kind === 'edit') { this.bubble = null; editor.commands.focus(); }
+            if (!had && this.focus) this.focus = false;
+        },
 
         // ── Тулбар ──────────────────────────────────────────
         is(name, attrs = {}) { this.tick; return editor?.isActive(name, attrs) ?? false; },
@@ -356,21 +415,226 @@ export default function registerEditor(Alpine) {
         setBlock(kind) {
             this.run((c) => kind === 'p' ? c.setParagraph() : kind === 'code' ? c.toggleCodeBlock() : c.toggleHeading({ level: +kind }));
         },
+        inTable() { return editor?.isActive('table') ?? false; },
 
-        openLink() {
-            this.linkUrl = editor.getAttributes('link').href || '';
-            this.menu = 'link';
-            this.$nextTick(() => this.$refs.linkInput?.focus());
+        // ── A575 · Где показать панели ──────────────────────
+        place() {
+            if (!editor || this._raf) return;
+            this._raf = requestAnimationFrame(() => { this._raf = 0; this.layout(); });
         },
-        applyLink() {
-            const url = this.linkUrl.trim();
-            const c = editor.chain().focus().extendMarkRange('link');
-            url ? c.setLink({ href: /^(https?:|mailto:|\/|#)/i.test(url) ? url : 'https://' + url }).run() : c.unsetLink().run();
+        layout() {
+            const { state, view } = editor;
+            const sel = state.selection;
+            const paper = this._paper.getBoundingClientRect();
+            const top = this._toolbar.getBoundingClientRect().bottom + 6; // ниже липкого тулбара панели не прячутся
+            const inPaper = this._paper.contains(document.activeElement);
+            const editing = view.hasFocus();
+            const clampX = (x, half = 0) => Math.min(Math.max(x, 8 + half), paper.width - 8 - half);
+            this.detectSlash(editing, paper);
+
+            // панель над блоком: таблица, картинка, вставка
+            this.bar = null;
+            if (inPaper) {
+                let dom = null, kind = null;
+                if (sel instanceof NodeSelection && ['image', 'figureImage', 'embed', 'gallery'].includes(sel.node.type.name)) {
+                    kind = sel.node.type.name;
+                    dom = view.nodeDOM(sel.from);
+                    if (this._barPos !== sel.from) { this._barPos = sel.from; this.imgAlt = sel.node.attrs.alt || ''; }
+                } else if (this.inTable()) {
+                    kind = 'table';
+                    const $f = sel.$from;
+                    for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'table') { dom = view.nodeDOM($f.before(d)); break; }
+                    this.cellAlign = editor.getAttributes('tableCell').align || editor.getAttributes('tableHeader').align || null;
+                    this.headerOn = editor.isActive('tableHeader') || this.firstRowIsHeader($f);
+                }
+                const r = dom?.getBoundingClientRect?.();
+                if (r && r.bottom > top + 48 && r.top < window.innerHeight) {
+                    // над таблицей — в её верхнем поле; на картинке и вставке — поверх, в левом верхнем углу
+                    const bar = kind === 'table'
+                        ? { kind, x: Math.max(r.left - paper.left, 8), y: Math.max(r.top - 48, top) - paper.top }
+                        : { kind, x: Math.max(r.left - paper.left + 8, 8), y: Math.max(r.top + 8, top) - paper.top };
+                    this.bar = { ...bar, mw: paper.width - bar.x - 8 }; // не шире листа
+                }
+            }
+
+            // панель у выделения
+            if (this.bubble?.kind === 'edit') return this.placePlus(sel, editing, paper);
+            this.bubble = null;
+            if (editing && !this.slash && !(sel instanceof NodeSelection)) {
+                const coarse = matchMedia('(pointer: coarse)').matches; // на телефоне сверху системное меню выделения — уходим вниз
+                if (!sel.empty) {
+                    const a = view.coordsAtPos(sel.from), b = view.coordsAtPos(sel.to);
+                    const x = a.top === b.top ? (a.left + b.right) / 2 : (a.left + Math.max(a.left, b.right)) / 2;
+                    this.bubble = { kind: 'format', x: clampX(x - paper.left, 150), y: (coarse ? b.bottom + 10 : a.top - 10) - paper.top, below: coarse };
+                } else if (editor.isActive('link')) {
+                    const a = view.coordsAtPos(sel.from);
+                    this.linkHref = editor.getAttributes('link').href || '';
+                    this.bubble = { kind: 'link', x: clampX(a.left - paper.left, 150), y: a.bottom + 10 - paper.top, below: true };
+                }
+            }
+            this.placePlus(sel, editing, paper);
+        },
+        placePlus(sel, editing, paper) {
+            const $f = sel.$from;
+            this.plusY = editing && sel.empty && !this.slash && $f.depth === 1 && $f.parent.type.name === 'paragraph' && !$f.parent.content.size
+                ? editor.view.coordsAtPos(sel.from).top - paper.top : null;
+        },
+        firstRowIsHeader($f) {
+            for (let d = $f.depth; d > 0; d--) {
+                const n = $f.node(d);
+                if (n.type.name === 'table') return n.firstChild?.firstChild?.type.name === 'tableHeader';
+            }
+            return false;
+        },
+
+        // ── A575 · Меню «/» и вставка блоков ────────────────
+        blockList(q = '') {
+            const table = this.inTable();
+            return cfg.blocks.filter((b) => !(table && ['table', 'gallery', 'youtube', 'product'].includes(b.id)) && (!q || b.keys.includes(q))).map((b) => b.id);
+        },
+        detectSlash(editing, paper) {
+            const sel = editor.state.selection;
+            const $f = sel.$from;
+            const text = $f.parent.type.name === 'paragraph' ? $f.parent.textContent : '';
+            if (!text.startsWith('/')) this._slashOff = null;
+            if (!editing || !sel.empty || !text.startsWith('/') || $f.parentOffset !== text.length || text.length > 25 || this._slashOff === $f.start()) { this.slash = null; return; }
+            const q = text.slice(1).toLowerCase().trim();
+            const list = this.blockList(q);
+            if (!list.length) { this.slash = null; return; } // ничего не подходит — пишут обычный текст со «/»
+            if (this.slash?.q !== q) this.slashI = 0;
+            const c = editor.view.coordsAtPos($f.start());
+            const below = c.bottom + 340 < window.innerHeight;
+            this.slash = { q, from: $f.start(), to: $f.pos, list, x: Math.min(c.left - paper.left, paper.width - 290), y: (below ? c.bottom + 8 : c.top - 8) - paper.top, below };
+        },
+        keydown(e) {
+            const mod = e.metaKey || e.ctrlKey;
+            if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); this.openLink(); return true; } // ⌘K в тексте — ссылка, а не поиск админки
+            if (!this.slash) return false;
+            const n = this.slash.list.length;
+            if (e.key === 'ArrowDown') { this.slashI = (this.slashI + 1) % n; return true; }
+            if (e.key === 'ArrowUp') { this.slashI = (this.slashI - 1 + n) % n; return true; }
+            if (e.key === 'Enter' || e.key === 'Tab') { this.insertBlock(this.slash.list[this.slashI]); return true; }
+            if (e.key === 'Escape') { this._slashOff = this.slash.from; this.slash = null; return true; }
+            return false;
+        },
+        plus() { editor.chain().focus().insertContent('/').run(); },
+        insertBlock(id) {
+            const c = editor.chain().focus();
+            if (this.slash) c.deleteRange({ from: this.slash.from, to: this.slash.to });
+            this.slash = null; this.menu = null;
+            const after = { table: () => this.openPop('table'), image: () => this.pickImage(), gallery: () => this.pickGallery(), product: () => this.openPop('embed'), youtube: () => this.openPop('youtube') };
+            if (after[id]) { c.run(); return after[id](); }
+            if (id === 'p') c.setParagraph();
+            else if (/^h[234]$/.test(id)) c.setHeading({ level: +id[1] });
+            else if (id === 'ul') c.toggleBulletList();
+            else if (id === 'ol') c.toggleOrderedList();
+            else if (id === 'quote') c.toggleBlockquote();
+            else if (id === 'code') c.toggleCodeBlock();
+            else if (id === 'hr') c.setHorizontalRule();
+            else if (['info', 'tip', 'warn', 'money'].includes(id)) c.setCallout(id);
+            c.run();
+        },
+        openPop(kind) {
+            const paper = this._paper.getBoundingClientRect();
+            const c = editor.view.coordsAtPos(editor.state.selection.from);
             this.menu = null;
+            this.gridR = 3; this.gridC = 3; this.ytUrl = '';
+            if (kind === 'embed') { this.lookupQ = ''; this.lookupItems = []; this.lookupFor = 'embed'; }
+            this.pop = { kind, x: Math.max(8, Math.min(c.left - paper.left, paper.width - 348)), y: c.bottom + 8 - paper.top };
+            this.$nextTick(() => this._paper.querySelector(`[x-ref="pop_${kind}"]`)?.focus());
         },
 
-        insertTable() { this.run((c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true })); },
+        // ── A575 · Таблица ──────────────────────────────────
+        insertTable(rows = this.gridR, cols = this.gridC) {
+            editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
+            this.pop = null;
+        },
+        cellAlignSet(a) { editor.chain().focus().setCellAttribute('align', this.cellAlign === a ? null : a).run(); },
+        selectTable() {
+            const { state, view } = editor;
+            const $f = state.selection.$from;
+            for (let d = $f.depth; d > 0; d--) {
+                const node = $f.node(d);
+                if (node.type.name !== 'table') continue;
+                const start = $f.start(d), map = TableMap.get(node);
+                view.dispatch(state.tr.setSelection(CellSelection.create(state.doc, start + map.map[0], start + map.map[map.map.length - 1])));
+                view.focus();
+                return;
+            }
+        },
 
+        // ── A575 · Ссылки: адрес, поиск по сайту, разделы статьи ──
+        openLink() {
+            const paper = this._paper.getBoundingClientRect();
+            const c = editor.view.coordsAtPos(editor.state.selection.from);
+            this.linkUrl = editor.getAttributes('link').href || '';
+            this.linkResults = this.anchors(''); this.linkI = 0;
+            this.menu = null; this.pop = null;
+            this.bubble = { kind: 'edit', x: Math.max(8, Math.min(c.left - paper.left, paper.width - 368)), y: c.bottom + 10 - paper.top, below: true };
+            this.$nextTick(() => { const i = this._paper.querySelector('[x-ref="linkInput"]'); i?.focus(); i?.select(); });
+        },
+        anchors(q) {
+            const out = [];
+            editor.state.doc.descendants((node, pos) => {
+                if (node.type.name === 'heading' && node.attrs.level < 4 && node.textContent.trim() && (!q || node.textContent.toLowerCase().includes(q))) {
+                    out.push({ key: 'h' + pos, label: 'Раздел', title: node.textContent.trim(), pos });
+                }
+            });
+            return out.slice(0, 6);
+        },
+        async linkSearch() {
+            const q = this.linkUrl.trim();
+            const qq = q.replace(/^#/, '').toLowerCase();
+            if (q && isUrlish(q) && !q.startsWith('#')) { this.linkResults = []; return; }
+            const own = this.anchors(qq);
+            this.linkResults = own; this.linkI = 0;
+            if (qq.length < 2 || q.startsWith('#')) return;
+            const url = new URL(cfg.lookupUrl, location.href);
+            url.searchParams.set('q', q.replace(/^#/, '')); // регистр как набрали: SQLite сравнивает кириллицу с учётом регистра
+            url.searchParams.set('scope', 'link');
+            try {
+                const d = await (await fetch(url, { headers: { Accept: 'application/json' } })).json();
+                if (this.linkUrl.trim() === q) this.linkResults = [...own, ...d.items.filter((i) => i.url)].slice(0, 10);
+            } catch {}
+        },
+        pickLink(item) {
+            if (item.pos != null) { // раздел этой статьи: закрепляем за заголовком id, чтобы ссылка не зависела от его текста
+                const node = editor.state.doc.nodeAt(item.pos);
+                let id = node.attrs.id;
+                if (!id) {
+                    const used = new Set();
+                    editor.state.doc.descendants((n) => { if (n.attrs?.id) used.add(n.attrs.id); });
+                    const base = this.slugify(node.textContent).slice(0, 70) || 'razdel';
+                    id = base;
+                    for (let i = 2; used.has(id); i++) id = base + '-' + i;
+                    editor.view.dispatch(editor.state.tr.setNodeMarkup(item.pos, undefined, { ...node.attrs, id }));
+                }
+                return this.applyLink('#' + id, item.title);
+            }
+            this.applyLink(item.url, item.title);
+        },
+        linkEnter() {
+            const q = this.linkUrl.trim();
+            if (!isUrlish(q) && this.linkResults.length) return this.pickLink(this.linkResults[this.linkI] || this.linkResults[0]);
+            if (q && !isUrlish(q)) return this.toast('На сайте не нашлось. Для внешней ссылки вставьте адрес: https://…'); // не делаем ссылку «https://слово»
+            this.applyLink();
+        },
+        applyLink(href = this.linkUrl.trim(), text = null) {
+            const c = editor.chain().focus();
+            if (!href) c.extendMarkRange('link').unsetLink().run();
+            else {
+                if (!/^(https?:|mailto:|\/|#)/i.test(href)) href = 'https://' + href;
+                editor.state.selection.empty && !editor.isActive('link')
+                    ? c.insertContent({ type: 'text', text: text || href, marks: [{ type: 'link', attrs: { href } }] }).insertContent(' ').run()
+                    : c.extendMarkRange('link').setLink({ href }).run();
+            }
+            this.bubble = null;
+            this.place();
+        },
+        linkMove(d) { const n = this.linkResults.length; if (n) this.linkI = (this.linkI + d + n) % n; },
+        unlink() { editor.chain().focus().extendMarkRange('link').unsetLink().run(); },
+
+        // ── Картинки ────────────────────────────────────────
         pickImage() { this.$refs.imageFile.click(); },
         // A52 · загрузка одного файла → { src, alt, caption } или null (ошибку показываем)
         async upload(file) {
@@ -382,7 +646,7 @@ export default function registerEditor(Alpine) {
                 if (!r.ok) throw new Error(d.message || 'Не удалось загрузить');
                 return { src: d.url, alt: (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' '), caption: '' };
             } catch (e) {
-                alert(`${file.name || 'Картинка'}: ${e.message || 'не удалось загрузить'}`);
+                this.toast(`${file.name || 'Картинка'}: ${e.message || 'не удалось загрузить'}`); // A575 · вместо alert
                 return null;
             }
         },
@@ -409,23 +673,41 @@ export default function registerEditor(Alpine) {
             }
             this.uploading = false;
         },
-        // картинка → картинка с подписью (подпись вводится прямо под ней)
-        addCaption() {
-            const { src, alt } = editor.getAttributes('image');
-            this.run((c) => c.insertContent({ type: 'figureImage', attrs: { src, alt, caption: '' } }));
-            this.$nextTick(() => document.querySelector('.ProseMirror-selectednode input, .ed-figure:focus-within input')?.focus());
+        // A575 · подпись включается и выключается: картинка ⇄ картинка с подписью
+        toggleCaption() {
+            const sel = editor.state.selection;
+            if (!(sel instanceof NodeSelection)) return;
+            const { src, alt } = sel.node.attrs;
+            if (sel.node.type.name === 'image') {
+                const pos = sel.from;
+                editor.chain().focus().insertContent({ type: 'figureImage', attrs: { src, alt, caption: '' } }).setNodeSelection(pos).run();
+                this.$nextTick(() => editor.view.nodeDOM(pos)?.querySelector?.('input')?.focus()); // курсор сразу в подпись
+            } else editor.chain().focus().insertContent({ type: 'image', attrs: { src, alt } }).run();
         },
-        imageAlt() {
-            const type = this.is('figureImage') ? 'figureImage' : 'image';
-            const cur = editor.getAttributes(type).alt || '';
-            const alt = prompt('Описание картинки (для поиска и незрячих читателей)', cur);
-            if (alt !== null) this.run((c) => c.updateAttributes(type, { alt }));
+        setAlt() {
+            const sel = editor.state.selection;
+            if (sel instanceof NodeSelection) editor.chain().updateAttributes(sel.node.type.name, { alt: this.imgAlt }).run();
         },
+        async replaceImage(file) {
+            const sel = editor.state.selection;
+            if (!file || !(sel instanceof NodeSelection)) return;
+            this.uploading = true;
+            const img = await this.upload(file);
+            if (img) editor.chain().focus().updateAttributes(sel.node.type.name, { src: img.src }).run();
+            this.uploading = false;
+        },
+        removeNode() { editor.chain().focus().deleteSelection().run(); },
 
         insertEmbed(item) {
             editor.chain().focus().insertContent({ type: 'embed', attrs: { type: item.type, slug: item.key.split(':')[1] } }).run();
             this.addLink(item);
-            this.menu = null;
+            this.pop = null;
+        },
+        insertYoutube() {
+            const id = youtubeId(this.ytUrl);
+            if (!id) return this.toast('Не похоже на ссылку YouTube');
+            editor.chain().focus().insertContent({ type: 'embed', attrs: { type: 'youtube', slug: id } }).run();
+            this.pop = null;
         },
 
         // ── Обложка ─────────────────────────────────────────

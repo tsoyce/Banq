@@ -365,87 +365,7 @@
     @media (max-width: 520px) { .embed-go { display: none; } .embed-figure b { font-size: 1.05rem; } }
     .embed-missing { padding: 0.8rem 1rem; border-radius: var(--radius-sm); background: var(--card-2); color: var(--muted); font-size: 0.85rem; }
 
-    /* ---------- Редактор публикаций (админка) ---------- */
-    .ed-shell { display: grid; gap: 1.25rem; align-items: start; }
-    @media (min-width: 1280px) { .ed-shell { grid-template-columns: minmax(0, 1fr) 340px; } }
-    .ed-paper { overflow: visible; }
-    .ed-title { width: 100%; background: transparent; outline: none; resize: none; overflow: hidden; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.045em; line-height: 1.05; font-size: clamp(1.9rem, 1.3rem + 2vw, 3.1rem); }
-    .ed-lead { width: 100%; background: transparent; outline: none; resize: none; overflow: hidden; color: var(--muted); font-size: 1.15rem; line-height: 1.5; }
-    .ed-title::placeholder, .ed-lead::placeholder { color: var(--faint); }
-    .ed-toolbar {
-        position: sticky; top: 12px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px; margin: 0 0.8rem;
-        border-radius: 16px; background: color-mix(in oklab, var(--card) 82%, transparent); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
-        box-shadow: 0 0 0 1px var(--line), 0 12px 30px -16px rgb(0 0 0 / 0.3);
-    }
-    .ed-toolbar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
-    .ed-btn { display: inline-grid; place-items: center; grid-auto-flow: column; gap: 0.3rem; min-width: 32px; height: 34px; padding: 0 0.45rem; border-radius: 10px; font-size: 0.82rem; font-weight: 700; color: var(--muted); transition: background 0.15s, color 0.15s, transform 0.15s; }
-    .ed-btn:hover { background: var(--card-2); color: var(--text); }
-    .ed-btn:active { transform: scale(0.93); }
-    .ed-btn.is-on { background: var(--ink); color: var(--ink-text); }
-    .ed-btn[disabled] { opacity: 0.35; pointer-events: none; }
-    .ed-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 250px; padding: 6px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 24px 50px -20px rgb(0 0 0 / 0.4); }
-    .ed-menu button { display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.5rem 0.6rem; border-radius: 10px; text-align: left; font-size: 0.88rem; }
-    .ed-menu button:hover, .ed-menu button.is-active { background: var(--card-2); }
-    .ed-menu .hint { display: block; font-size: 0.75rem; color: var(--muted); }
-    .ed-body .ProseMirror { outline: none; min-height: 420px; padding-bottom: 3rem; }
-    .ed-body .ProseMirror > * { max-width: 70ch; }
-    .ed-body .ProseMirror p.is-empty:first-child::before, .ed-body .ProseMirror .is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--faint); pointer-events: none; }
-    .ed-body .ProseMirror-selectednode { outline: 2px solid var(--brand-1); outline-offset: 3px; border-radius: var(--radius-sm); }
-    .ed-body .ProseMirror .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--brand-1) 14%, transparent); pointer-events: none; }
-    .ed-body .ProseMirror .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--brand-1); }
-    .ed-body .ProseMirror img { cursor: default; }
-    .ed-body .ProseMirror a { cursor: text; }
-    .ed-embed { position: relative; max-width: 70ch; }
-    .ed-embed > .embed { pointer-events: none; }
-    .ed-embed-tag { position: absolute; right: 10px; top: -10px; z-index: 1; font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--grad); color: #fff; }
-    /* A52 · галерея и картинка с подписью в редакторе */
-    .ed-gallery, .ed-figure { position: relative; max-width: none; padding: 0.7rem; border-radius: var(--radius-sm); background: var(--card-2); box-shadow: inset 0 0 0 1px var(--line); }
-    .ed-gallery-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; font-size: 0.8rem; }
-    .ed-gallery-tag { font-size: 0.68rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--grad); color: #fff; }
-    .ed-gallery-layouts { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-    .ed-gallery-layouts button { padding: 0.25rem 0.6rem; border-radius: 8px; font-weight: 600; color: var(--muted); }
-    .ed-gallery-layouts button:hover { color: var(--text); }
-    .ed-gallery-layouts button.is-on { background: var(--ink); color: var(--ink-text); }
-    .ed-gallery-add { margin-left: auto; cursor: pointer; font-weight: 700; padding: 0.3rem 0.7rem; border-radius: 10px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
-    .ed-gallery-add:hover { box-shadow: inset 0 0 0 1px var(--brand-1); }
-    .ed-gallery-grid { display: grid; align-items: start; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-    .ed-gallery[data-layout='grid-2'] .ed-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ed-gallery[data-layout='grid-3'] .ed-gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .ed-gallery[data-layout='slider'] .ed-gallery-grid { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(180px, 40%); overflow-x: auto; }
-    .ed-gi { position: relative; display: grid; gap: 0.3rem; }
-    .ed-gi img, .ed-figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--card); }
-    .ed-gallery[data-layout='masonry'] .ed-gi img { aspect-ratio: auto; max-height: 220px; object-fit: contain; }
-    .ed-figure img { aspect-ratio: auto; max-height: 520px; object-fit: contain; }
-    .ed-gi input, .ed-figure input, .ed-gallery-cap { width: 100%; min-width: 0; padding: 0.3rem 0.5rem; border-radius: 8px; background: var(--card); font-size: 0.8rem; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); outline: none; }
-    .ed-figure input { margin-top: 0.4rem; text-align: center; }
-    .ed-gallery-cap { margin-top: 0.6rem; }
-    .ed-gi input:focus, .ed-figure input:focus, .ed-gallery-cap:focus { box-shadow: inset 0 0 0 2px var(--brand-1); }
-    .ed-gi-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; }
-    .ed-gi:hover .ed-gi-tools, .ed-gi:focus-within .ed-gi-tools { opacity: 1; }
-    .ed-gi-tools button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; font-size: 0.78rem; color: #fff; background: rgb(0 0 0 / 0.55); backdrop-filter: blur(6px); }
-    .ed-gi-tools button:hover { background: rgb(0 0 0 / 0.8); }
-    .ed-gi-tools button[data-remove]:hover { background: var(--bad); }
-    .ed-gi-tools button[disabled] { opacity: 0.35; pointer-events: none; }
-    @media (hover: none) { .ed-gi-tools { opacity: 1; } }
-    .ed-side .field > label, .ed-side .field > span { font-size: 0.82rem; }
-    .ed-cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; background: var(--card-2); display: grid; place-items: center; text-align: center; cursor: pointer; transition: box-shadow 0.2s; }
-    .ed-cover:hover, .ed-cover.is-drag { box-shadow: inset 0 0 0 2px var(--brand-1); }
-    .ed-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .ed-chip { display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; padding: 0.3rem 0.35rem 0.3rem 0.65rem; border-radius: 999px; background: var(--card-2); font-size: 0.8rem; font-weight: 600; }
-    .ed-chip.is-derived { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-weight: 500; padding-right: 0.65rem; }
-    .ed-chip button { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
-    .ed-chip button:hover { background: var(--card); color: var(--bad); }
-    .ed-status { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--muted); }
-    .ed-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
-    .ed-status.is-dirty i { background: var(--warn); }
-    .ed-status.is-saved i { background: var(--ok); }
-    .ed-seo { padding: 0.9rem 1rem; border-radius: var(--radius-sm); background: var(--card-2); font-family: Arial, sans-serif; }
-    .ed-seo .t { color: #1a0dab; font-size: 1.05rem; line-height: 1.3; }
-    [data-theme='dark'] .ed-seo .t { color: #8ab4f8; }
-    .ed-seo .u { color: var(--ok); font-size: 0.78rem; }
-    .ed-seo .d { color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
-    .ed-count { font-variant-numeric: tabular-nums; }
-    .ed-count.is-over { color: var(--bad); }
+    /* Редактор публикаций — resources/css/editor.css (A575) */
 }
 
 @keyframes dotty { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
@@ -459,8 +379,6 @@
     .reaction.is-pop .reaction-emoji, .dot-loader i { animation: none; }
 }
 
-/* A37 · Режим фокуса редактора: только лист, шире */
-.ed-focus .ed-shell { grid-template-columns: minmax(0, 1fr); max-width: 980px; margin-inline: auto; }
 
 /* A52 · Лайтбокс: картинка статьи на весь экран (resources/js/lightbox.js). Всегда тёмный — фото так смотрятся лучше в обеих темах. */
 .lb-lock, .lb-lock body { overflow: hidden; }

@@ -17,7 +17,7 @@ class HtmlSanitizer
         'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'del' => [], 'mark' => [], 'sup' => [], 'sub' => [], 'code' => ['class'],
         'a' => ['href', 'title', 'target', 'rel'], 'ul' => [], 'ol' => ['start'], 'li' => [], 'blockquote' => [], 'pre' => [],
         'figure' => ['data-gallery'], 'figcaption' => [], 'img' => ['src', 'alt', 'width', 'height', 'title'],
-        'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'colgroup' => [], 'col' => [],
+        'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth', 'style'], 'td' => ['colspan', 'rowspan', 'colwidth', 'style'], 'colgroup' => [], 'col' => ['style'], // A575 · ширина колонок и выравнивание из редактора
         'aside' => ['data-tone'], 'div' => ['data-embed', 'data-slug'], 'span' => [],
     ];
 
@@ -163,6 +163,15 @@ class HtmlSanitizer
                     $el->removeAttribute($s);
                 }
             }
+            // A575 · ширина, которую автор задал перетаскиванием границы, — только числа в пикселях
+            if ($el->hasAttribute('colwidth') && ! preg_match('/^\d{1,4}(,\d{1,4}){0,19}$/', $el->getAttribute('colwidth'))) {
+                $el->removeAttribute('colwidth');
+            }
+            // A575 · из стилей ячейки остаётся одно выравнивание — остальное могло прийти вставкой из Word
+            $this->keepStyle($el, '/(?:^|;)\s*text-align\s*:\s*(left|center|right)\s*(?:;|$)/i', 'text-align: %s');
+        }
+        if ($tag === 'col') { // A575 · <col style="width: 120px"> из перетаскивания границы колонки
+            $this->keepStyle($el, '/(?:^|;)\s*width\s*:\s*(\d{1,4})px\s*(?:;|$)/i', 'width: %spx');
         }
         if ($tag === 'ol' && $el->hasAttribute('start') && ! ctype_digit($el->getAttribute('start'))) {
             $el->removeAttribute('start');
@@ -190,6 +199,17 @@ class HtmlSanitizer
         }
 
         return null;
+    }
+
+    /** A575 · Оставить из style одно свойство по шаблону (значение — первая группа), иначе снять style. */
+    private function keepStyle(\DOMElement $el, string $pattern, string $format): void
+    {
+        if (! $el->hasAttribute('style')) {
+            return;
+        }
+        preg_match($pattern, $el->getAttribute('style'), $m)
+            ? $el->setAttribute('style', sprintf($format, strtolower($m[1])))
+            : $el->removeAttribute('style');
     }
 
     private function unwrap(\DOMElement $el): void
