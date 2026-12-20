@@ -32,10 +32,18 @@ class ImageVariants
 
     public const EXT = ['jpg', 'jpeg', 'png'];
 
+    /** A568 · сжатый справочник для страниц: путь → [ширина, высота, [ширины копий]]; PHP-файл — его держит opcache. */
+    private ?array $index = null;
+
     public function __construct(private ?string $public = null, private ?string $manifest = null)
     {
         $this->public ??= public_path();
         $this->manifest ??= storage_path('app/images.json');
+    }
+
+    private function indexFile(): string
+    {
+        return preg_replace('/\.json$/', '.php', $this->manifest);
     }
 
     /** Путь копии на диске: public/img/640/uploads/a.jpg.webp. */
@@ -62,6 +70,77 @@ class ImageVariants
         $tmp = $this->manifest.'.'.getmypid().'.tmp';
         file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         rename($tmp, $this->manifest);
+
+        $index = [];
+        foreach ($data as $rel => $e) {
+            $widths = array_values(array_filter(array_keys($e['v'] ?? []), 'is_int'));
+            if (isset($e['w']) && $widths) {
+                $index[$rel] = [$e['w'], $e['h'], $widths];
+            }
+        }
+        $tmp = $this->indexFile().'.'.getmypid().'.tmp';
+        file_put_contents($tmp, "<?php\n// A568 · создаёт banq:images (App\\Support\\Media\\ImageVariants), руками не править\nreturn ".var_export($index, true).";\n");
+        rename($tmp, $this->indexFile());
+        if (function_exists('opcache_invalidate')) {
+            @opcache_invalidate($this->indexFile(), true);
+        }
+        $this->index = null;
+    }
+
+    /** @return array<string, array{0:int,1:int,2:int[]}> */
+    public function index(): array
+    {
+        if ($this->index === null) {
+            $file = $this->indexFile();
+            $this->index = is_file($file) && settings('images.webp', true) ? (array) (include $file) : [];
+        }
+
+        return $this->index;
+    }
+
+    /**
+     * A568 · Атрибуты srcset/sizes/width/height для своей картинки: копии /img/{ширина}/… и оригинал по прежнему
+     * адресу (там — WebP полной ширины). Чужая картинка, SVG или ещё без копий — пусто, тег остаётся как был.
+     *
+     * @return array<string, string|int>
+     */
+    public function attributes(?string $src, string $sizes): array
+    {
+        $rel = $this->relative($src);
+        $e = $rel !== null ? ($this->index()[$rel] ?? null) : null;
+        if (! $e) {
+            return [];
+        }
+        [$w, $h, $widths] = $e;
+        $set = array_map(fn (int $width) => '/'.self::DIR.'/'.$width.'/'.$this->encode($rel).' '.$width.'w', $widths);
+        $set[] = '/'.$this->encode($rel).' '.$w.'w';
+
+        return ['srcset' => implode(', ', $set), 'sizes' => $sizes, 'width' => $w, 'height' => $h];
+    }
+
+    /** Адрес картинки → путь от public (uploads/…), если это своя картинка; иначе null. */
+    public function relative(?string $src): ?string
+    {
+        if (! $src) {
+            return null;
+        }
+        $path = $src;
+        if (preg_match('#^(?:https?:)?//#i', $src)) {
+            $root = rtrim(asset(''), '/');
+            if (! str_starts_with($src, $root.'/')) {
+                return null;
+            }
+            $path = substr($src, strlen($root));
+        }
+        $path = rawurldecode((string) parse_url($path, PHP_URL_PATH));
+        $rel = ltrim($path, '/');
+
+        return preg_match('#^(?:uploads|images)/[^?\#]+\.(?:jpe?g|png)$#i', $rel) && ! str_contains($rel, '..') ? $rel : null;
+    }
+
+    private function encode(string $rel): string
+    {
+        return implode('/', array_map('rawurlencode', explode('/', $rel)));
     }
 
     /** Все оригиналы jpg/png: путь от public → [время, размер]. */
@@ -202,6 +281,8 @@ class ImageVariants
     {
         File::deleteDirectory($this->public.'/'.self::DIR);
         @unlink($this->manifest);
+        @unlink($this->indexFile());
+        $this->index = null;
     }
 
     /** Сводка для админки. */

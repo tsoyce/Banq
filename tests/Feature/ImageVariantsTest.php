@@ -2,13 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\Post;
 use App\Models\User;
+use App\Support\Blog\PostRenderer;
 use App\Support\Media\ImageVariants;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** A566–A567 · WebP-копии картинок: что делается, что пропускается, как убирается; раздел «Сайт → Картинки». */
+/** A566–A568 · WebP-копии картинок: что делается, что пропускается, как убирается; раздел «Сайт → Картинки»; srcset на страницах. */
 class ImageVariantsTest extends TestCase
 {
     use RefreshDatabase;
@@ -22,7 +24,14 @@ class ImageVariantsTest extends TestCase
         $this->root = sys_get_temp_dir().'/banq-img-'.uniqid();
         File::ensureDirectoryExists($this->root.'/uploads/blog');
         File::ensureDirectoryExists($this->root.'/images');
-        $this->app->instance(ImageVariants::class, new ImageVariants($this->root, $this->root.'/images.json'));
+        $this->bindImages();
+    }
+
+    /** scoped, как в AppServiceProvider: TestCase::call сбрасывает scoped перед каждым запросом — instance() бы потерялся. */
+    private function bindImages(): void
+    {
+        $this->app->scoped(ImageVariants::class, fn () => new ImageVariants($this->root, $this->root.'/images.json'));
+        $this->app->forgetScopedInstances();
     }
 
     protected function tearDown(): void
@@ -174,5 +183,58 @@ class ImageVariantsTest extends TestCase
         $this->actingAs($admin)->delete('/admin/images')->assertRedirect();
         $this->assertFileDoesNotExist($this->images()->variantFile($rel, 640));
         $this->assertSame([], $this->images()->manifest());
+    }
+
+    /** A568 · srcset: копии нужной ширины + оригинал по прежнему адресу; чужое, SVG и без копий — пусто. */
+    public function test_srcset_lists_existing_copies_and_original(): void
+    {
+        $rel = $this->photo('uploads/blog/a b.jpg', 1000, 600);
+        $this->images()->run();
+
+        $a = $this->images()->attributes('/uploads/blog/a b.jpg', '100vw');
+        $this->assertSame('/img/320/uploads/blog/a%20b.jpg 320w, /img/640/uploads/blog/a%20b.jpg 640w, /img/960/uploads/blog/a%20b.jpg 960w, /uploads/blog/a%20b.jpg 1000w', $a['srcset']);
+        $this->assertSame([1000, 600, '100vw'], [$a['width'], $a['height'], $a['sizes']]);
+        $this->assertSame($a, $this->images()->attributes(asset('uploads/blog/a%20b.jpg'), '100vw'), 'адрес от asset() — тоже свой');
+
+        foreach (['https://example.com/uploads/blog/a b.jpg', '/uploads/blog/x.svg', '/uploads/blog/none.jpg', null, '/uploads/../.env'] as $src) {
+            $this->assertSame([], $this->images()->attributes($src, '100vw'), (string) $src);
+        }
+        $this->assertStringNotContainsString('width=', (string) img_attrs('/'.$rel, '64px'), 'в сетках размер из атрибута раздувает ячейку');
+        $this->assertStringContainsString('width="1000"', (string) img_attrs('/'.$rel, '64px', true));
+
+        app(\App\Support\Settings::class)->set(['images.webp' => false], 'images');
+        $this->bindImages();
+        $this->assertSame([], $this->images()->attributes('/'.$rel, '100vw'), 'выключено — srcset пропадает со страниц');
+    }
+
+    public function test_post_body_and_cover_get_srcset(): void
+    {
+        $this->photo('uploads/blog/body.jpg', 1000, 600);
+        $this->photo('uploads/blog/cover.jpg', 1000, 600);
+        $this->images()->run();
+        $post = Post::create(['title' => 'С фото', 'slug' => 'with-photo', 'status' => 'published', 'published_at' => now()->subHour(),
+            'cover' => '/uploads/blog/cover.jpg',
+            'body' => '<p>Текст</p><p><img src="/uploads/blog/body.jpg" alt="Фото"></p><p><img src="/uploads/blog/body.jpg" width="500" alt=""></p><p><img src="https://example.com/x.jpg" alt=""></p>']);
+
+        $html = app(PostRenderer::class)->render($post)['html'];
+        $this->assertStringContainsString('<img srcset="/img/320/uploads/blog/body.jpg 320w', $html);
+        $this->assertStringContainsString('sizes="'.PostRenderer::BODY_SIZES.'" width="1000" height="600"', $html, 'в тексте — с размерами, чтобы не прыгал');
+        $this->assertStringContainsString('width="500"', $html, 'свой размер автора не трогаем');
+        $this->assertSame(1, substr_count($html, 'width="1000"'));
+        $this->assertMatchesRegularExpression('#<img decoding="async" src="https://example.com/x.jpg"#', $html, 'чужая картинка как была');
+
+        $page = $this->get($post->url())->assertOk()->getContent();
+        $this->assertStringContainsString('srcset="/img/320/uploads/blog/cover.jpg 320w', $page, 'обложка');
+    }
+
+    public function test_purge_removes_index_for_pages(): void
+    {
+        $rel = $this->photo('uploads/blog/a.jpg', 700, 400);
+        $this->images()->run();
+        $this->assertFileExists($this->root.'/images.php');
+
+        $this->images()->purge();
+        $this->assertFileDoesNotExist($this->root.'/images.php');
+        $this->assertSame([], $this->images()->attributes('/'.$rel, '100vw'));
     }
 }

@@ -33,7 +33,7 @@
             <div class="relative flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80">
                 @if ($author)
                     <a href="{{ route('author') }}" class="flex items-center gap-2 font-semibold text-white hover:underline">
-                        <span class="w-8 h-8 rounded-full overflow-hidden bg-white/20 grid place-items-center">@if ($author->avatarUrl())<img src="{{ $author->avatarUrl() }}" alt="" class="w-full h-full object-cover">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="w-5 h-5">@endif</span>
+                        <span class="w-8 h-8 rounded-full overflow-hidden bg-white/20 grid place-items-center">@if ($author->avatarUrl())<img src="{{ $author->avatarUrl() }}" {{ img_attrs($author->avatarUrl(), '64px') }} alt="" class="w-full h-full object-cover">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="w-5 h-5">@endif</span>
                         {{ $author->name }}
                     </a>
                 @endif
@@ -138,7 +138,7 @@
                 <section class="card p-5 sm:p-6" data-reveal>
                     <h2 class="font-display font-bold text-xl mb-2">К рейтингу</h2>
                     @foreach ($posts as $p)
-                        <a href="{{ $p->url() }}" class="list-row group items-start"><span class="w-16 h-12 rounded-xl overflow-hidden shrink-0">@include('blog._cover', ['post' => $p])</span><span class="font-semibold leading-snug line-clamp-2 group-hover:underline underline-offset-4">{{ $p->title }}</span></a>
+                        <a href="{{ $p->url() }}" class="list-row group items-start"><span class="w-16 h-12 rounded-xl overflow-hidden shrink-0">@include('blog._cover', ['post' => $p, 'imgSizes' => '64px'])</span><span class="font-semibold leading-snug line-clamp-2 group-hover:underline underline-offset-4">{{ $p->title }}</span></a>
                     @endforeach
                 </section>
             @endif

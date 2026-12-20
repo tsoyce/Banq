@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Services\Banks\BankDirectory;
 use App\Services\Deposits\DepositCatalog;
 use App\Services\Deposits\DepositFilters;
+use App\Support\Media\ImageVariants;
 use Illuminate\Support\Str;
 
 /**
@@ -18,6 +19,9 @@ use Illuminate\Support\Str;
  */
 class PostRenderer
 {
+    /** A568 · ширина колонки текста статьи: на телефоне — экран, на компьютере — до 720 px. */
+    public const BODY_SIZES = '(min-width: 768px) 720px, 100vw';
+
     /** @return array{html: string, toc: list<array{id: string, text: string, level: int}>} */
     public function render(Post $post): array
     {
@@ -58,6 +62,22 @@ class PostRenderer
 
         // A283: фото раскодируются вне основного потока — на телефоне прокрутка не замирает на больших снимках
         $html = preg_replace('#<img(?![^>]*\sdecoding=)#', '<img decoding="async"', $html);
+        // A568 · свои фото в тексте — srcset из WebP-копий под ширину колонки статьи; width/height — если их не было,
+        // чтобы текст не прыгал при загрузке. Чужие картинки и уже размеченные srcset не трогаем.
+        $images = app(ImageVariants::class);
+        $html = preg_replace_callback('#<img\b([^>]*)>#i', function ($m) use ($images) {
+            if (stripos($m[1], 'srcset=') !== false || ! preg_match('/\ssrc="([^"]+)"/i', $m[1], $src)) {
+                return $m[0];
+            }
+            $add = '';
+            foreach ($images->attributes(html_entity_decode($src[1]), self::BODY_SIZES) as $k => $v) {
+                if (! preg_match('/\s'.$k.'=/i', $m[1])) {
+                    $add .= ' '.$k.'="'.e((string) $v).'"';
+                }
+            }
+
+            return $add === '' ? $m[0] : '<img'.$add.$m[1].'>';
+        }, $html);
 
         return ['html' => $html, 'toc' => $toc];
     }

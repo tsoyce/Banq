@@ -8,7 +8,7 @@
     @if ($narrow)
         <div class="card w-card space-y-1">
             @foreach ($posts as $p)
-                <a href="{{ $p->url() }}" class="news-row group is-lead !grid-cols-[88px_minmax(0,1fr)]"><span class="news-thumb !aspect-[4/3]">@include('blog._cover', ['post' => $p])</span><span class="news-title">{{ $p->title }}</span></a>
+                <a href="{{ $p->url() }}" class="news-row group is-lead !grid-cols-[88px_minmax(0,1fr)]"><span class="news-thumb !aspect-[4/3]">@include('blog._cover', ['post' => $p, 'imgSizes' => '88px'])</span><span class="news-title">{{ $p->title }}</span></a>
             @endforeach
         </div>
     @else

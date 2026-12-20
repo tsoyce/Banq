@@ -511,6 +511,9 @@ h1, h2, h3, h4, .font-display { text-wrap: balance; }
 /* A173 · заголовки без межстрочного «провала»: text-[22px] не задаёт интерлиньяж и брал 1.5 от body — двухстрочный h2 разваливался.
    В слое base: утилиты text-xl/leading-* и .prose-banq переопределяют. */
 @layer base { h1, h2, h3 { line-height: 1.2; } }
+/* A568 · у картинки с srcset Chrome берёт sizes за её наименьшую ширину: в сетке (.avatar — grid) фото 64px
+   раздувалось шире ячейки. В обычном потоке min-width и так 0 — правило меняет только flex и grid. */
+@layer base { img[srcset] { min-width: 0; min-height: 0; } }
 p, li, dd, figcaption, blockquote { text-wrap: pretty; }
 
 @layer components {

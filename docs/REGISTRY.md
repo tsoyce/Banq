@@ -155,7 +155,7 @@ app/
 ├─ Support/Media/ImageVariants.php . A566 WebP-копии своих картинок: public/uploads|images/*.jpg|png → public/img/{320|640|960|1440|full}/{путь}.webp (копия тяжелее оригинала не хранится, оригинал не трогается); run(качество, бюджет) — новые/изменённые/пропавшие, справочник storage/app/images.json (w, h, копии и вес); stats(), purge(). Выдачу делает public/.htaccess
 ├─ Http/Controllers/Admin/ImagesController.php  A567 «Сайт → Картинки»: сводка, «Обработать сейчас» (замок banq:images:run), качество и тумблер, «Удалить копии»
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
-├─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
+├─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36), img_attrs() (A568)
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
 database/migrations/2026_11_26_* .... settings+role, banks, deposit_*, imports, ratings+reviews+review_votes+поля banks (A18)
 database/migrations/2026_11_27_003000_create_card_tables  A30 карты, пакеты, платёжные системы (+ PaymentSystemSeeder: 10 систем, 32 уровня)
@@ -198,6 +198,7 @@ public/uploads/branding/ ............ логотип и фавикон из ад
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/img/ ......................... A566 WebP-копии картинок (banq:images), в git не попадают; удалить папку = сайт отдаёт оригиналы
 storage/app/images.json ............. A566 справочник копий: путь → время и размер оригинала, ширина, высота, копии
+storage/app/images.php .............. A568 сжатый справочник для страниц (путь → ширина, высота, ширины копий), PHP-массив — держит opcache; пишет banq:images
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
 app/Support/Reference/CountryCatalog.php ...... A180 справочник стран для автозаполнения (~50: падежи, валюта, пояс, тел. код, регулятор, ЦБ, гарантирование вкладов)
@@ -589,6 +590,7 @@ HTTP запрос
 | `php artisan banq:images [--budget=50] [--purge]` | A566 WebP-копии картинок из `public/uploads` и `public/images`; в расписании — каждые 5 минут, не дольше 50 с за проход; `--purge` — удалить все копии |
 | `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 
+- `img_attrs($src, $sizes, $dims = false)` — A568 srcset/sizes своей картинки из WebP-копий (`ImageVariants::attributes`); `$sizes` — ширина места в вёрстке; width/height только с `$dims` (в grid-ячейках они раздувают картинку). Обложки — `@include('blog._cover', [..., 'imgSizes' => '…'])`, текст статьи — сам `PostRenderer` (`BODY_SIZES`)
 - `slug($text, $sep = '-')` — A187 адрес из названия, русская транслитерация (`Str::slug(…, 'ru')`); использовать вместо `Str::slug` без языка
 
 ## 9. Конфиг `config/banq.php`

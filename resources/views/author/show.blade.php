@@ -31,7 +31,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center gap-5 relative">
                 <span class="author-ava">
                     @if ($user->avatarUrl())
-                        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}">
+                        <img src="{{ $user->avatarUrl() }}" {{ img_attrs($user->avatarUrl(), '160px') }} alt="{{ $user->name }}">
                     @else
                         <img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="{{ $user->name }}" class="is-mono">
                     @endif

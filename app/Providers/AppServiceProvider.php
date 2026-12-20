@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(Settings::class);
+        $this->app->scoped(\App\Support\Media\ImageVariants::class); // A568 · справочник копий картинок — раз за запрос
         $this->app->scoped(Market::class);
         $this->app->scoped(\App\Widgets\WidgetData::class); // A61 · данные виджетов главной — раз за запрос, без повторов публикаций
         $this->app->scoped(CurrentCountry::class); // A21

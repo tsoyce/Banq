@@ -30,7 +30,8 @@ function itemOf(img) {
     const fig = img.closest('figure');
     const cap = fig && fig.querySelector(':scope > figcaption');
     return {
-        src: a && IMAGE_FILE.test(a.getAttribute('href') || '') ? a.href : (img.currentSrc || img.src),
+        // A568 · у фото с srcset на экране может стоять уменьшенная копия — на весь экран берём адрес оригинала (там WebP полной ширины)
+        src: a && IMAGE_FILE.test(a.getAttribute('href') || '') ? a.href : (img.srcset ? img.src : (img.currentSrc || img.src)),
         thumb: img.currentSrc || img.src,
         alt: img.alt || '',
         caption: cap ? cap.textContent.trim() : (img.title || ''),
