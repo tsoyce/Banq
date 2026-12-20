@@ -26,6 +26,19 @@ class GroupWidgetTest extends TestCase
         }
     }
 
+    /** A546: у каждого знака есть облик кнопки, а страница грузит ту версию виджета, что в файле (иначе кэш отдаст старую). */
+    public function test_each_service_dresses_the_button_and_head_loads_current_version(): void
+    {
+        $js = file_get_contents(public_path('group/tsoy-group.js'));
+        foreach (['tsoy', 'tsoy-in', 'tsoy-id', 'tsoy-cloud', 'cv', 'xsatsu'] as $svc) {
+            $this->assertMatchesRegularExpression("/'{$svc}':\s*\{[^\n]*\n?[^\n]*ui: \{ acc: \['#[0-9a-f]{6}', '#[0-9a-f]{6}'\]/", $js, $svc);
+        }
+        $this->assertStringContainsString("sk.css", $js);
+        $this->assertStringContainsString("var(--tsoy-group-radius", $js);
+        $this->assertSame(1, preg_match("/var VERSION = '([\d.]+)'/", $js, $m));
+        $this->assertStringContainsString("group/tsoy-group.js') }}?v={$m[1]}", file_get_contents(resource_path('views/partials/head.blade.php')));
+    }
+
     public function test_pages_load_widget_and_show_button_and_footer_plaque(): void
     {
         $this->get('/')->assertOk()
