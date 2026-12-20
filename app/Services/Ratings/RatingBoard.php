@@ -29,8 +29,10 @@ class RatingBoard
         $banks = Bank::query()->active()->inCountry()->with('country')->orderBy('sort')->orderBy('name')->get();
         $objective = $this->objective->all($banks);
         $people = $this->people->all();
-        $authors = $this->latest(RatingKind::Author);
-        $before = collect(RatingKind::cases())->mapWithKeys(fn ($k) => [$k->value => $this->latest($k, beforeToday: true)]);
+        $ids = $banks->modelKeys();
+        $authors = $this->latest($ids)->get(RatingKind::Author->value, collect());
+        $prior = $this->latest($ids, beforeToday: true);
+        $before = collect(RatingKind::cases())->mapWithKeys(fn ($k) => [$k->value => $prior->get($k->value, collect())]);
 
         $scores = $banks->mapWithKeys(fn (Bank $b) => [$b->id => new BankScore($b, $authors->get($b->id), $objective[$b->id], $people->get($b->id))]);
 
@@ -92,12 +94,26 @@ class RatingBoard
         $this->people->forget();
     }
 
-    /** Последняя запись вида по каждому банку (по дате). */
-    private function latest(RatingKind $kind, bool $beforeToday = false): Collection
+    /**
+     * Последняя запись каждого вида по каждому банку (по дате): kind → bank_id → Rating.
+     * A561 · одним запросом и только последние строки: раньше на каждый вид грузилась вся история снимков
+     * (banq:ratings-snapshot пишет ~2 строки на банк в день — за год десятки тысяч моделей на каждый показ главной).
+     */
+    private function latest(array $bankIds, bool $beforeToday = false): Collection
     {
-        return Rating::query()->where('kind', $kind)
+        if (! $bankIds) {
+            return collect();
+        }
+        $last = Rating::query()->selectRaw('bank_id, kind, max(period) as last_period')->whereIn('bank_id', $bankIds)
             ->when($beforeToday, fn ($q) => $q->where('period', '<', today()->toDateString()))
-            ->orderBy('period')->orderBy('id')->get()->keyBy('bank_id');
+            ->groupBy('bank_id', 'kind');
+
+        return Rating::query()->select('ratings.*')
+            ->joinSub($last, 'last', fn ($j) => $j->on('last.bank_id', '=', 'ratings.bank_id')
+                ->on('last.kind', '=', 'ratings.kind')->on('last.last_period', '=', 'ratings.period'))
+            ->orderBy('ratings.id')->get()
+            ->groupBy(fn (Rating $r) => $r->kind instanceof RatingKind ? $r->kind->value : (string) $r->kind)
+            ->map(fn (Collection $rows) => $rows->keyBy('bank_id'));
     }
 
     private function previousAuthor(?Rating $current): ?float

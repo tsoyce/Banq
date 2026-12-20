@@ -1,7 +1,6 @@
 // A04/A13 · Клиентский слой: Alpine-острова + микроанимации.
 import Alpine from 'alpinejs';
 import focus from '@alpinejs/focus'; // A57 · x-trap для выезжающего меню
-import { sheet } from './sheet'; // A39 · табличный редактор админки
 import registerBlog from './blog'; // A37
 import registerAds from './ads'; // A51 · рекламные места
 
@@ -247,7 +246,6 @@ Alpine.data('hscroll', () => ({
 }));
 
 // A39 · Табличный редактор «как Excel» (/admin/exchange/grid/{entity})
-Alpine.data('sheet', sheet);
 
 // Калькулятор дохода по вкладу (простой/капитализация ежемесячно)
 Alpine.data('calc', (rate = 16) => ({
@@ -864,11 +862,12 @@ document.addEventListener('click', (e) => {
 });
 if (document.querySelector('[data-lightbox]')) import('./lightbox.js').then((m) => m.default());
 // A37 · Редактор публикаций (Tiptap) — отдельный чанк, грузится только на странице редактора, до запуска Alpine
-if (document.querySelector('[data-post-editor]')) {
-    import('./editor.js').then((m) => m.default(Alpine)).finally(() => Alpine.start());
-} else {
-    Alpine.start();
-}
+// A551 · табличный редактор админки (A39) — тоже отдельный чанк: витрине не нужны его 53 КБ
+const chunks = [];
+if (document.querySelector('[data-post-editor]')) chunks.push(import('./editor.js').then((m) => m.default(Alpine)));
+if (document.querySelector('[x-data^="sheet("]')) chunks.push(import('./sheet.js').then((m) => Alpine.data('sheet', m.sheet)));
+if (chunks.length) Promise.allSettled(chunks).finally(() => Alpine.start());
+else Alpine.start();
 
 // Появление блоков
 // A286: порог — заход блока в экран, а не доля его площади. С threshold 0.12 лист статьи выше 8 экранов не набирал 12%

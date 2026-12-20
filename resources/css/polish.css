@@ -117,7 +117,7 @@
     .prod-tile.is-big .prod-num { font-size: 2.2rem; }
     .prod-tile .prod-go { top: auto; bottom: 1.3rem; }
     .prod-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 0.75rem; }
-    .prod-foot { padding-right: 2.5rem; }
+    .prod-foot { padding-right: 2.5rem; hyphens: auto; overflow-wrap: break-word; } /* A559 · на телефоне длинное слово («обслуживания») уходило под стрелку */
 
     /* карты: стопка лучших по кэшбэку, при наведении расходится */
     .prod-stack { position: relative; flex: 1; min-height: 112px; }

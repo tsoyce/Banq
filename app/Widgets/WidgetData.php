@@ -124,9 +124,20 @@ class WidgetData
         $counts = Post::query()->published()->forCountry()->whereNotNull('section_id')
             ->selectRaw('section_id, count(*) as n')->groupBy('section_id')->pluck('n', 'section_id');
 
-        return ['sections' => $sections->filter(fn ($sec) => ($counts[$sec->id] ?? 0) > 0)->map(fn ($sec) => [
+        $sections = $sections->filter(fn ($sec) => ($counts[$sec->id] ?? 0) > 0);
+        // A558 · свежие заголовки всех разделов — одним запросом (номер строки внутри раздела), а не запросом на раздел
+        $heads = collect();
+        if ($n && $sections->isNotEmpty()) {
+            $ranked = Post::query()->published()->forCountry()->whereIn('section_id', $sections->pluck('id'))
+                ->select(['id', 'slug', 'title', 'published_at', 'type', 'section_id'])
+                ->selectRaw('row_number() over (partition by section_id order by published_at desc, id desc) as rn');
+            $heads = Post::query()->withoutGlobalScopes()->fromSub($ranked, 'posts')->where('rn', '<=', $n) // условия видимости — внутри
+                ->orderByDesc('published_at')->orderByDesc('id')->get()->groupBy('section_id');
+        }
+
+        return ['sections' => $sections->map(fn ($sec) => [
             'section' => $sec, 'count' => (int) $counts[$sec->id],
-            'posts' => $n ? Post::query()->feed()->where('section_id', $sec->id)->limit($n)->get(['id', 'slug', 'title', 'published_at', 'type']) : collect(),
+            'posts' => $heads->get($sec->id, collect())->values(),
         ])->values()];
     }
 

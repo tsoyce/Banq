@@ -34,6 +34,9 @@ class PerfCommand extends Command
             $status = 0;
             $bytes = 0;
             for ($i = 0; $i < $runs; $i++) {
+                // A555 · каждый показ — как новый запрос PHP-FPM: без памяти scoped-сервисов прошлого показа (Market, WidgetData…),
+                // иначе второй показ мерил половину настоящих запросов (главная: 33 вместо 66)
+                app()->forgetScopedInstances();
                 $started = microtime(true);
                 $request = Request::create($base.'/'.ltrim($uri, '/'));
                 $response = $kernel->handle($request);

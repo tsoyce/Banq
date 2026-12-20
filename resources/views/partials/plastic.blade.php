@@ -1,5 +1,6 @@
 {{-- A33 · Пластиковая карта. $card — App\Models\Card; $tilt — объёмный наклон за курсором; $c — доп. классы. --}}
 @php
+    $c = is_string($c ?? null) ? $c : ''; // A550 · @include видит переменные страницы: $c в цикле — сама карта, её JSON уходил в class (12 КБ на карту)
     $net = $card->networks()->first();
     $metal = $card->format !== 'virtual' ? \App\Support\Reference\CardMaterials::tone($card->material) : null; // A246
     $face = $metal && ! $card->color ? "linear-gradient(135deg, color-mix(in srgb, {$metal} 70%, #fff) 0%, {$metal} 45%, color-mix(in srgb, {$metal} 60%, #000) 100%)" : $card->face();
@@ -33,7 +34,7 @@
                 <div class="plastic-name">{{ $card->name }}</div>
                 @if ($tierName)<div class="plastic-tier">{{ $tierName }}</div>@endif
             </div>
-            @if ($net)@include('partials.ps-mark', ['ps' => $net['system'], 's' => 'font-size: 7.5cqi'])@endif
+            @if ($net)@include('partials.ps-mark', ['ps' => $net['system'], 'c' => '', 's' => 'font-size: 7.5cqi'])@endif
         </div>
     </div>
 @endif

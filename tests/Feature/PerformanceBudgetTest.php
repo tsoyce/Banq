@@ -91,6 +91,7 @@ class PerformanceBudgetTest extends TestCase
     private function measure(string $uri): QueryTally
     {
         $this->get($uri)->assertOk(); // прогрев кешей
+        // A555 · второй показ — как новый процесс (TestCase::call сбрасывает scoped-сервисы): в счёт идёт только файловый кеш
         $this->get($uri)->assertOk();
 
         return app(QueryTally::class);

@@ -7,6 +7,7 @@ use App\Services\Ratings\ObjectiveRating;
 use App\Services\Ratings\PeopleRating;
 use App\Services\Ratings\RatingBoard;
 use App\Support\CurrentCountry;
+use App\Support\Market; // A556 · без импорта scoped(Market::class) регистрировал несуществующий App\Providers\Market — рынок вкладов собирался заново в каждом виджете
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Schema;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(\App\Services\Cards\CardCatalog::class); // A33 · одна выборка карт на запрос
         $this->app->scoped(\App\Services\Loans\LoanCatalog::class); // A81 · одна выборка кредитов на запрос
         $this->app->scoped(\App\Services\Currency\CurrencyRates::class); // A40
+        $this->app->scoped(\App\Services\Macro\MacroIndicators::class); // A557 · витрина ставки и инфляции — одна выборка на запрос (виджет + бегущая строка)
         $this->app->scoped(\App\Services\Ticker\Ticker::class);
         $this->app->scoped(\App\Services\Ads\AdServer::class); // A51 · счёт мест на странице
         $this->app->scoped(\App\Services\Ads\Snippets::class); // A50

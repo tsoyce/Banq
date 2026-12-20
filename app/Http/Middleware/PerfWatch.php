@@ -36,6 +36,11 @@ class PerfWatch
             ]);
         }
 
+        // A554 · Server-Timing: сборка PHP (запуск фреймворка, показ, SQL) видна в браузере — DevTools → Network → Timing
+        // или performance.getEntriesByType('navigation')[0].serverTiming. Так скорость боевого меряется снаружи без SSH.
+        $boot = defined('LARAVEL_START') ? max(0, (int) round(($started - LARAVEL_START) * 1000)) : 0;
+        $response->headers->set('Server-Timing', sprintf('boot;dur=%d, app;dur=%d, db;dur=%d;desc="%d SQL"', $boot, $ms, (int) round($tally->ms()), $tally->count()), false);
+
         return $response;
     }
 }

@@ -20,6 +20,9 @@ class ReviewStats
     /** @var array<string, array|null> */
     private array $single = [];
 
+    /** A562 · одобренные отзывы страны витрины — одна выборка на запрос */
+    private ?Collection $country = null;
+
     /** Оценка одного предмета или null, если одобренных отзывов нет. */
     public function for(Model $target): ?array
     {
@@ -40,10 +43,12 @@ class ReviewStats
             return $this->boards[$type];
         }
         $col = $type === 'bank' ? 'bank_id' : 'reviewable_id';
-        $q = Review::query()->approved()->inCountry()->whereNotNull($col)
-            ->when($type !== 'bank', fn ($w) => $w->where('reviewable_type', $type));
+        // A562 · одна выборка отзывов страны на все виды предметов, а не запрос на вид (на /ratings их было пять)
+        $this->country ??= Review::query()->approved()->inCountry()
+            ->get(['id', 'score', 'criteria', 'recommend', 'reviewable_type', 'reviewable_id', 'bank_id']);
+        $rows = $this->country->filter(fn ($r) => $r->{$col} !== null && ($type === 'bank' || $r->reviewable_type === $type));
 
-        return $this->boards[$type] = $this->aggregate($q, $type, $col)
+        return $this->boards[$type] = $this->aggregate($rows, $type, $col)
             ->sortByDesc(fn ($s) => [$s['score'], $s['count']]);
     }
 
@@ -80,16 +85,17 @@ class ReviewStats
     public function forget(): void
     {
         $this->boards = $this->single = [];
+        $this->country = null;
     }
 
     /** @return Collection<int|string, array> */
-    private function aggregate(Builder $q, string $type, string $group = '__all'): Collection
+    private function aggregate(Builder|Collection $q, string $type, string $group = '__all'): Collection
     {
         $C = (float) config('banq.ratings.people_prior_weight', 5);
         $m = (float) config('banq.ratings.people_prior_mean', 3.5);
         $criteria = array_keys(ReviewTargets::criteria($type));
 
-        $rows = $q->get(array_values(array_unique(['id', 'score', 'criteria', 'recommend', 'reviewable_type', $group === '__all' ? 'id' : $group])));
+        $rows = $q instanceof Collection ? $q : $q->get(array_values(array_unique(['id', 'score', 'criteria', 'recommend', 'reviewable_type', $group === '__all' ? 'id' : $group])));
 
         return $rows->groupBy(fn ($r) => $group === '__all' ? 0 : $r->{$group})->map(function (Collection $g) use ($C, $m, $criteria, $type) {
             $dist = array_fill_keys([5, 4, 3, 2, 1], 0);

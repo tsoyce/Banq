@@ -29,6 +29,9 @@ class CurrencyRates
     /** @var array<string, ?array> */
     private array $boards = [];
 
+    /** A557 · последняя дата курса по стране — раз за запрос (её спрашивают витрина, бегущая строка и проверка свежести) */
+    private array $latest = [];
+
     public function provider(?Country $country): ?RateProvider
     {
         $class = $country ? (config('banq.fx.providers')[$country->code] ?? null) : null;
@@ -76,7 +79,7 @@ class CurrencyRates
         DB::transaction(fn () => CurrencyRate::query()->upsert($rows, ['country_id', 'currency', 'date'], ['name', 'nominal', 'rate', 'change', 'source', 'updated_at']));
 
         $this->status($country, ['ok' => true, 'date' => $data['date'], 'count' => count($rows)]);
-        unset($this->boards[$country->code]);
+        unset($this->boards[$country->code], $this->latest[$country->id]);
 
         return count($rows);
     }
@@ -129,7 +132,8 @@ class CurrencyRates
 
     public function latestDate(Country $country): ?Carbon
     {
-        $d = CurrencyRate::query()->where('country_id', $country->id)->max('date');
+        $d = array_key_exists($country->id, $this->latest) ? $this->latest[$country->id]
+            : $this->latest[$country->id] = CurrencyRate::query()->where('country_id', $country->id)->max('date');
 
         return $d ? Carbon::parse($d) : null;
     }
