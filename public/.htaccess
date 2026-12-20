@@ -63,3 +63,9 @@
         Header merge Vary Accept
     </If>
 </IfModule>
+
+# A568 · На сервере mod_mime не знает .webp, и у копии «x.jpg.webp» тип брался по .jpg: WebP уходил как image/jpeg
+# (флаг T= в RewriteRule это не перебивает). ForceType ставит тип по последнему расширению.
+<FilesMatch "\.webp$">
+    ForceType image/webp
+</FilesMatch>
