@@ -65,6 +65,14 @@ class BlogController extends Controller
                 $items->push($this->item($type, $m));
             }
         }
+        // A575 · ссылка из текста может вести и на другую публикацию или страницу — в связи они не попадают
+        if ($request->query('scope') === 'link') {
+            $posts = Post::withoutGlobalScope('type')->where('title', 'like', $like)->latest('published_at')->limit(6)->get();
+            foreach ($posts as $p) {
+                $items->push(['key' => 'post:'.$p->slug, 'type' => 'post', 'label' => $p->type === 'page' ? 'Страница' : 'Публикация', 'title' => $p->title,
+                    'sub' => $p->isPublished() ? null : 'не опубликовано', 'url' => $this->path($p->url()), 'embeddable' => false, 'linkable' => false, 'cascade' => []]);
+            }
+        }
 
         return response()->json(['items' => $items->unique('key')->values()]);
     }
@@ -92,7 +100,23 @@ class BlogController extends Controller
             default => null,
         };
 
-        return ['key' => $type.':'.$m->slug, 'type' => $type, 'label' => Post::LINK_LABELS[$type], 'title' => $title, 'sub' => $sub,
+        $url = match ($type) { // A575 · адрес на сайте — для ссылки из текста
+            'bank' => route('banks.show', $m), 'deposit' => route('deposits.show', $m), 'card' => route('cards.show', $m),
+            'package' => route('packages.show', $m), 'payment_system' => route('payment-systems.show', $m), 'loan' => route('loans.show', $m),
+            'card_tier' => $m->paymentSystem ? route('payment-systems.show', $m->paymentSystem).'#tier-'.$m->code : null,
+            'perk', 'author_rating' => $m->url(),
+            default => null,
+        };
+
+        return ['key' => $type.':'.$m->slug, 'type' => $type, 'label' => Post::LINK_LABELS[$type], 'title' => $title, 'sub' => $sub, 'url' => $url ? $this->path($url) : null, 'linkable' => true,
             'embeddable' => ! in_array($type, ['card_tier', 'perk', 'author_rating'], true), 'cascade' => collect(Post::cascade($type, $m))->map(fn ($x) => Post::LINK_LABELS[$x[0]].': '.($x[0] === 'bank' || $x[0] === 'payment_system' ? $x[1]->displayName() : $x[1]->name))->unique()->values()];
+    }
+
+    /** A575 · Адрес без домена: ссылка переживёт переезд сайта и считается внутренней. */
+    private function path(string $url): string
+    {
+        $p = parse_url($url);
+
+        return ($p['path'] ?? '/').(isset($p['query']) ? '?'.$p['query'] : '').(isset($p['fragment']) ? '#'.$p['fragment'] : '');
     }
 }
