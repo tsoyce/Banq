@@ -26,6 +26,24 @@ class GroupWidgetTest extends TestCase
         }
     }
 
+    /** A546: у каждого знака есть облик кнопки, а страница грузит ту версию виджета, что в файле (иначе кэш отдаст старую). */
+    public function test_each_service_dresses_the_button_and_head_loads_current_version(): void
+    {
+        $js = file_get_contents(public_path('group/tsoy-group.js'));
+        foreach (['tsoy', 'tsoy-in', 'tsoy-id', 'tsoy-cloud', 'cv', 'xsatsu'] as $svc) {
+            $this->assertMatchesRegularExpression("/'{$svc}':\s*\{[^\n]*\n?[^\n]*ui: \{ acc: \['#[0-9a-f]{6}', '#[0-9a-f]{6}'\]/", $js, $svc);
+        }
+        $this->assertStringContainsString("sk.css", $js);
+        $this->assertStringContainsString("var(--tsoy-group-radius", $js);
+        $this->assertSame(1, preg_match("/var VERSION = '([\d.]+)'/", $js, $m));
+        $head = file_get_contents(resource_path('views/partials/head.blade.php'));
+        $this->assertStringContainsString("group/tsoy-group.js') }}?v={$m[1]}", $head);
+        // 1.5.1: копии на сайтах зовут свежий файл отсюда; сам источник грузит себя (data-local), а не прод tsoy.in
+        $this->assertStringContainsString("'https://tsoy.in/group/tsoy-group.js'", $js);
+        $this->assertStringContainsString("s.setAttribute('data-remote', '')", $js);
+        $this->assertMatchesRegularExpression('/tsoy-group\.js[^>]*data-local/', $head);
+    }
+
     public function test_pages_load_widget_and_show_button_and_footer_plaque(): void
     {
         $this->get('/')->assertOk()
