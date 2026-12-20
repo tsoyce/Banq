@@ -27,7 +27,7 @@ app/
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (префикс A374 → ?country= → cookie → настройка)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
 │  ├─ Middleware/BotThrottle.php ..... A400 глобальный, сразу после CanonicalHost: краулер на адресе с параметрами (кроме ?page=) → 429 после BANQ_BOTS_PER_MINUTE (20) показов в минуту с IP
-│  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log)
+│  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log); A554 заголовок Server-Timing (boot, app, db)
 ├─ Middleware/CanonicalHost.php .. A317 первый глобальный: хост из BANQ_HOST_ALIASES (bank.tsoy.in, www.tsoy.in) → 301 на APP_URL, только GET/HEAD
 ├─ Middleware/TrailingSlash.php .. A44 глобальный: /адрес/ → один 301 (сразу по «Редиректам»); вместо правила .htaccess
 │  ├─ Middleware/AuthenticateApiToken A23 Bearer-токен для /api/v1, право read|write|delete (delete — A39)
@@ -164,7 +164,7 @@ database/seeders/BankSeeder.php ..... 18 банков РК с алиасами (
 resources/
 ├─ css/app.css ...................... A13 дизайн-система v2 «Bento» (токены, карточки, пилюли, темы); A260 градиент знака TA: --ta-pink/violet/blue/cyan → --grad, --grad-warm, --grad-soft
 ├─ js/app.js ........................ A04 Alpine: тема, x-count, калькулятор, reveal
-├─ js/sheet.js ...................... A39 табличный редактор: класс Grid (виртуальная отрисовка, выделение, правка, буфер TSV, отмена) + Alpine.data('sheet')
+├─ js/sheet.js ...................... A39 табличный редактор: класс Grid (виртуальная отрисовка, выделение, правка, буфер TSV, отмена) + Alpine.data('sheet'); A551 отдельный чанк, грузит app.js при x-data="sheet(…)"
 ├─ css/blog.css ..................... A37 журнал: лента, обложки, статья (.prose-banq), реакции, комментарии, вставки .embed, редактор .ed-*; A177 шапка .jpulse («Свежее»), темы .jtags
 ├─ js/blog.js ....................... A37 loadMore, share, $store.post (реакции), readProgress, tocSpy
 ├─ js/lightbox.js ................... A52 лайтбокс картинок [data-lightbox] (стрелки, свайпы, Esc, увеличение, миниатюры) + стрелки/точки слайдера галереи; отдельный чанк
@@ -204,7 +204,7 @@ app/Support/RemoteImage.php ................... A244 картинка по сс�
 app/Services/Autofill/FeedFinder.php .......... A184 источник новостей по адресу: поиск ленты, её название, чей сайт (банк/регулятор)
 app/Support/Perf/QueryTally.php ...... A290 счёт SQL одного показа (число, время, повтор, запросы к схеме); слушатель QueryExecuted в AppServiceProvider пишет в экземпляр из контейнера
 app/Console/Commands/PerfCommand.php  A292 banq:perf {uri*} --runs --top — замер страниц на живых данных; PAGES — ключевые страницы
-tests/Feature/PerformanceBudgetTest . A294 бюджет SQL ключевых страниц (файловый кеш, второй показ), журнал медленных показов, banq:perf
+tests/Feature/PerformanceBudgetTest . A294 бюджет SQL ключевых страниц (файловый кеш, второй показ — с чистыми scoped-сервисами, A555), журнал медленных показов, banq:perf
 tests/TestCase.php .................. A293 guardCacheWrites: объект в кеше роняет любой тест
 docs/PERFORMANCE.md ................. A295 методология производительности: правила, бюджет, замер, когда расширять сервер
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
@@ -532,7 +532,7 @@ HTTP запрос
 - A37 журнал: `.blog-hero`, `.post-grid` (`.is-3`), `.post-card`, `.post-cover` (сгенерированная обложка с цветом рубрики, если картинки нет), `.read-progress`, `.post-sheet/.post-title/.post-byline`, `.toc` (+ `.toc-inline` на телефоне), `.reactions`, `.prose-banq` (типографика статьи: врезки `aside[data-tone=info|tip|warn|money]`, `.prose-table`, `td.num`), `.embed` (живая карточка продукта в тексте), `.ed-*` (редактор, `.ed-focus` — режим фокуса). Иконки: eye, share, copy, rss, tag, send, image, bold…redo, table, hr, bulb, box, save, highlight, maximize, reply.
 - A52 галереи и лайтбокс: `figure[data-gallery][data-count]` (сетка «авто» по числу картинок, `grid-2`, `grid-3`, `masonry` — колонки, `slider` — `.gallery-track` + `.gallery-nav`/`.gallery-dots`), `.has-lightbox img[data-lb]` (курсор-лупа), `.lb*` (лайтбокс: всегда тёмный, `.lb-lock` на `<html>`), редактор `.ed-gallery`, `.ed-gi`, `.ed-figure`.
 - A32 админка: тип поля `checks` (флажки, группы «Группа|подпись»), поля `virtual` с `value`-замыканием, хук `Resource::saved($model, $data)`.
-- Шрифты: Onest (текст и заголовки), JetBrains Mono (бегущая строка). С A216 — свои файлы из `@fontsource/*` в сборке Vite (`resources/css/app.css`), без Google Fonts. Правило: в `<head>` никаких чужих CSS/JS — без VPN в РФ/КЗ они вешают страницу. Видео YouTube — заглушка `.yt-facade`, iframe только по клику (A217).
+- Шрифты: Onest (текст и заголовки), JetBrains Mono (бегущая строка). С A216 — свои файлы в сборке Vite, без Google Fonts; с A552 — переменные `@fontsource-variable/*`, `@font-face` в `resources/css/fonts.css` (имена семейств 'Onest', 'JetBrains Mono'), preload кириллицы и латиницы Onest в `partials/head`. Правило: в `<head>` никаких чужих CSS/JS — без VPN в РФ/КЗ они вешают страницу. Видео YouTube — заглушка `.yt-facade`, iframe только по клику (A217).
 - **Дизайн-гайд (A17):** правила стиля — `docs/DESIGN.md`, наглядные примеры — `docs/design/guide.html`. Любой новый экран сверяется с чек-листом §12 гайда.
 - Раскладка витрины: тёмная лента-тикер → шапка с пилюлями → левое меню → контент; на главной правая колонка 340px.
 - **A56–A59 каркас** (`resources/css/shell.css`): `<html data-nav="full|icons|hidden">` (localStorage `banq.nav`, ставится до отрисовки в `partials/head`), `$store.nav` (`mode`, `drawer`, `set(m)`, `toggle()` — на ПК следующий вид по кругу, на телефоне выезжающее меню; `label()`), плагин `@alpinejs/focus` (`x-trap` в выезжающем меню). Классы: `.shell` (сетка меню · контент, колонка 228px / 52px / нет), `.side .side-inner .side-foot .side-pages`, `.nav-list .nav-group .nav-head .nav-link(.is-active|.is-soon) .nav-label .nav-soon` (в виде «иконки» подписи скрыты, подсказка — `data-tip`), `.nav-mode` (выбор вида), `.nav-toggle` (три черты меняют форму по виду), `.drawer(-backdrop|-head|-body|-foot)`, `.site-header(.is-scrolled) .header-row .header-pills`, `.logo .logo-pill .logo-mark(-lg)`, подвал `.site-footer .footer-card .footer-grid .footer-brand .footer-slogan .footer-col .footer-bottom .footer-sign`. Partials: `partials/shell/nav-list` ($groups), `partials/shell/nav-mode`. Пункты меню — `App\Support\Navigation` (`sections()` — все разделы по ключу, `header()`, `side()`, `item($key)`, `link($label, $url)`).

@@ -46,6 +46,11 @@
         document.documentElement.dataset.nav = /^(full|icons|hidden)$/.test(n) ? n : 'full';
     })();
 </script>
+{{-- A552 · основной шрифт — сразу, не дожидаясь разбора стилей: текст не перерисовывается системным шрифтом --}}
+@foreach (['cyrillic', 'latin'] as $sub)
+    @php($font = rescue(fn () => Vite::asset("node_modules/@fontsource-variable/onest/files/onest-{$sub}-wght-normal.woff2"), null, false))
+    @if ($font)<link rel="preload" href="{{ $font }}" as="font" type="font/woff2" crossorigin>@endif
+@endforeach
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 {{-- A480 · виджет группы TSOY: кнопка-облако проектов и плашки; один файл на все сайты группы --}}
 <script src="{{ asset('group/tsoy-group.js') }}?v=1.5.1" data-config="{{ route('group.config') }}" data-local defer></script>{{-- A503: tsoy.in берёт настройку у себя --}}

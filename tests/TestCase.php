@@ -23,6 +23,17 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * A556 · Каждый запрос теста — как новый процесс PHP-FPM: scoped-сервисы (Market, CurrentCountry, WidgetData…)
+     * не переживают прошлый запрос. Иначе тест видел бы рынок страны из предыдущего запроса, которого на боевом не бывает.
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->app->forgetScopedInstances();
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
+    /**
      * A293 · Кеш Laravel 13 не восстанавливает объекты (cache.serializable_classes = false): модель или коллекция,
      * положенная в файловый кеш, при чтении превращается в __PHP_Incomplete_Class — кеш тихо промахивается
      * на каждом показе (так было с разделами журнала, A275). Каждый тест следит, чтобы в кеш шли только
