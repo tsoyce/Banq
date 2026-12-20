@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
-/** A564–A565 · WebP-копии картинок: что делается, что пропускается, как убирается; раздел «Сайт → Картинки». */
+/** A566–A567 · WebP-копии картинок: что делается, что пропускается, как убирается; раздел «Сайт → Картинки». */
 class ImageVariantsTest extends TestCase
 {
     use RefreshDatabase;

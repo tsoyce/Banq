@@ -148,7 +148,7 @@ Artisan::command('banq:youtube-thumbs', function () {
 
 Schedule::command('banq:youtube-thumbs')->hourly()->withoutOverlapping();
 
-// A564 · WebP-копии своих картинок (App\Support\Media\ImageVariants): новые и изменённые — каждые 5 минут, не дольше
+// A566 · WebP-копии своих картинок (App\Support\Media\ImageVariants): новые и изменённые — каждые 5 минут, не дольше
 // 50 секунд за проход; большой первый проход доделывается за несколько запусков. Веб-запрос загрузки не ждёт конвертации.
 Artisan::command('banq:images {--budget=50 : секунд на проход} {--purge : удалить все копии}', function (App\Support\Media\ImageVariants $images) {
     if ($this->option('purge')) {

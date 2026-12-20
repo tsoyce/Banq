@@ -15,7 +15,7 @@
 
     # A44 · Слеш в конце адреса убирает приложение (App\Http\Middleware\TrailingSlash): за nginx Apache уводил на http://
 
-    # A564 · WebP-копии картинок (App\Support\Media\ImageVariants, banq:images) лежат в img/{ширина}/{путь}.webp.
+    # A566 · WebP-копии картинок (App\Support\Media\ImageVariants, banq:images) лежат в img/{ширина}/{путь}.webp.
     # 1) Прежний адрес /uploads/…jpg: браузер берёт WebP и копия полной ширины есть → отдаём её (Vary: Accept ниже).
     #    Папку сайта на диске берём из REQUEST_FILENAME: «путь#полный путь» → всё, что перед путём.
     RewriteCond %{HTTP_ACCEPT} image/webp
@@ -51,7 +51,7 @@
     <If "%{REQUEST_URI} =~ m#^/build/assets/#">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </If>
-    # A564 · Картинки: браузер держит их 30 дней, не переспрашивая сервер (у загрузок в имени случайный хвост — новая
+    # A566 · Картинки: браузер держит их 30 дней, не переспрашивая сервер (у загрузок в имени случайный хвост — новая
     # картинка = новый адрес); public/images без хвоста — сутки. Vary: Accept — по одному адресу WebP или jpg/png.
     <If "%{THE_REQUEST} =~ m#^\S+ /(uploads|img)/\S+\.(jpe?g|png|gif|webp|svg)[ ?]#i">
         Header set Cache-Control "public, max-age=2592000" "expr=%{REQUEST_STATUS} == 200"

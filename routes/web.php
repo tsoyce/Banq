@@ -145,6 +145,8 @@ Route::middleware('auth')->group(function () {
 // A55 · Страница автора (основатель TSOY.IN): профиль, соцсети, публикации, поддержка; /donate — короткая ссылка на блок поддержки
 Route::get('/author', [AuthorController::class, 'show'])->name('author');
 Route::redirect('/donate', '/author#donate', 302)->name('donate');
+// A566 · Обложки соцсетей TSOY (бенто-блоки, PNG точного размера рисуются в браузере)
+Route::view('/brand', 'brand.covers')->name('brand');
 
 // Вход и регистрация (A18)
 Route::middleware('guest')->group(function () {
@@ -179,7 +181,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     // A461 · Почта: сервис рассылки, ключ, тестовое письмо
     Route::get('/group', [Admin\GroupController::class, 'index'])->name('group.index'); // A503
     Route::put('/group', [Admin\GroupController::class, 'update'])->middleware('throttle:20,1')->name('group.update');
-    // A565 · Картинки: WebP-копии, «Обработать сейчас», качество, откат к оригиналам (только admin)
+    // A567 · Картинки: WebP-копии, «Обработать сейчас», качество, откат к оригиналам (только admin)
     Route::get('/images', [Admin\ImagesController::class, 'index'])->name('images.index');
     Route::put('/images', [Admin\ImagesController::class, 'update'])->name('images.update');
     Route::post('/images/run', [Admin\ImagesController::class, 'run'])->middleware('throttle:6,1')->name('images.run');

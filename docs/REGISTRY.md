@@ -127,6 +127,7 @@ app/
 ├─ Http/Controllers/AuthorController  A55 /author: профиль, соцсети, публикации автора (X-Partial: posts, ?c=рубрика), поддержка
 ├─ Http/Controllers/Admin/AuthorController  A55 /admin/author: автор, соцсети (порядок, ручные числа, видимость), ключи API (не отдаются в HTML), донаты; refresh
 ├─ views: author/show, admin/author/edit, partials/{socials (grid|row), social-icon (знаки сетей), donate (полный | compact)} · css/author.css · public/images/brand/ta-500.png (монограмма TA)  A55
+├─ views: brand/covers (A564) · /brand: обложки соцсетей; исходник — артефакт «Обложки TSOY», в Blade его переносит to-banq.py (banq/brand/social/bento)
 ├─ Notifications/ReviewModerated .... A28 письмо автору: опубликован / отклонён / ответ банка (если включено)
 ├─ Notifications/RateChangesDigest .. A373 письмо «Ставки в избранном»: было → стало по избранным вкладам
 ├─ Services/Deposits/RateChanges ..... A373 изменения ставок: новая действующая ставка, закрывшая прежнюю с тем же ключом
@@ -151,8 +152,8 @@ app/
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
 │          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350; user.updated → SsoUsers::applyProfile, A381), Sso/SsoAvatar (аватар из TSOY ID копией, качает только при новом адресе picture, A380)  A282–A284
-├─ Support/Media/ImageVariants.php . A564 WebP-копии своих картинок: public/uploads|images/*.jpg|png → public/img/{320|640|960|1440|full}/{путь}.webp (копия тяжелее оригинала не хранится, оригинал не трогается); run(качество, бюджет) — новые/изменённые/пропавшие, справочник storage/app/images.json (w, h, копии и вес); stats(), purge(). Выдачу делает public/.htaccess
-├─ Http/Controllers/Admin/ImagesController.php  A565 «Сайт → Картинки»: сводка, «Обработать сейчас» (замок banq:images:run), качество и тумблер, «Удалить копии»
+├─ Support/Media/ImageVariants.php . A566 WebP-копии своих картинок: public/uploads|images/*.jpg|png → public/img/{320|640|960|1440|full}/{путь}.webp (копия тяжелее оригинала не хранится, оригинал не трогается); run(качество, бюджет) — новые/изменённые/пропавшие, справочник storage/app/images.json (w, h, копии и вес); stats(), purge(). Выдачу делает public/.htaccess
+├─ Http/Controllers/Admin/ImagesController.php  A567 «Сайт → Картинки»: сводка, «Обработать сейчас» (замок banq:images:run), качество и тумблер, «Удалить копии»
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
 ├─ helpers.php ...................... settings(), project_years(), rate_format(), plural(), country(), currency_symbol() (A21), percent_format() (A36)
 config/banq.php ..................... версия, путь lock-файла, валюты, сроки
@@ -195,8 +196,8 @@ public/group/tsoy-group.js .......... A480, A504, A546 виджет группы
 public/.htaccess .................... A276 сжатие ответов brotli/gzip силами Apache (nginx панели — gzip off) и Cache-Control на год для /build/assets/
 public/uploads/branding/ ............ логотип и фавикон из админки (в git не попадают)
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
-public/img/ ......................... A564 WebP-копии картинок (banq:images), в git не попадают; удалить папку = сайт отдаёт оригиналы
-storage/app/images.json ............. A564 справочник копий: путь → время и размер оригинала, ширина, высота, копии
+public/img/ ......................... A566 WebP-копии картинок (banq:images), в git не попадают; удалить папку = сайт отдаёт оригиналы
+storage/app/images.json ............. A566 справочник копий: путь → время и размер оригинала, ширина, высота, копии
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
 app/Support/Reference/CountryCatalog.php ...... A180 справочник стран для автозаполнения (~50: падежи, валюта, пояс, тел. код, регулятор, ЦБ, гарантирование вкладов)
@@ -398,7 +399,7 @@ HTTP запрос
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
 | `group.config` {projects[{id, mark, name, url, ru, en}], author_url, id_url, texts{ru,en}{group,id,author}}, `group.updated_at` | админка «Сайт → Группа TSOY» (A503) | `App\Support\Group\GroupConfig` → `GET /group/config.json` (CORS *, без кук) → `tsoy-group.js` 1.5.1 на всех сайтах группы (A546: кнопка и облако одеты под проект `here`, форма — переменные `--tsoy-group-*`, `--tsoy-font`; копии сайтов сами берут свежий файл с tsoy.in, их копия — запасная) |
-| `images.webp` (bool, true), `images.quality` (60–90, 80) | админка «Сайт → Картинки» (A565) | `banq:images`, кнопка «Обработать сейчас»; новое качество — копии пересобираются |
+| `images.webp` (bool, true), `images.quality` (60–90, 80) | админка «Сайт → Картинки» (A567) | `banq:images`, кнопка «Обработать сейчас»; новое качество — копии пересобираются |
 | `mail.provider` (resend\|brevo\|smtp\|пусто = .env), `mail.key` (Crypt), `mail.login`, `mail.host`, `mail.port`, `mail.from_address`, `mail.from_name` | админка «Сайт → Почта» (A461) | `App\Support\Mail\MailSetup::apply()` при первом обращении к почте (A460) |
 | `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
 | `sso.local_form` (bool, true) | тумблер «Своя форма входа и регистрации» там же (A392); false — кнопки ведут сразу в SSO | SsoConfig::localLogin, `login_url()`, `register_url()` |
@@ -431,7 +432,7 @@ HTTP запрос
 | GET | `/sso/callback` | sso.callback | все (A285) |
 | POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
 | GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |
-| GET/PUT, POST, DELETE | `/admin/images`, `PUT /admin/images`, `POST /admin/images/run`, `DELETE /admin/images` | admin.images.* | только role=admin (A565) |
+| GET/PUT, POST, DELETE | `/admin/images`, `PUT /admin/images`, `POST /admin/images/run`, `DELETE /admin/images` | admin.images.* | только role=admin (A567) |
 | GET/PUT, POST | `/admin/mail`, `PUT /admin/mail`, `POST /admin/mail/test` | admin.mail.* | только role=admin; тестовое письмо `App\Mail\TestMessage` (A461) |
 | GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check`, `PUT /admin/sso/local` (A392) | admin.sso.* | только role=admin (A288) |
 | GET/POST | `/login/staff` | login.staff | гости; только сотрудники, когда своя форма выключена (A393) |
@@ -511,6 +512,7 @@ HTTP запрос
 | POST | `/admin/{key}/lookup/{lookup}` | admin.resource.lookup | роли ресурса (A182): подстановка по значению поля (сайт банка, Wikidata, рег. номер в GLEIF, лента новостей), throttle 30/мин |
 | POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом, превью вставки |
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
+| GET | `/brand` | brand | все (A564): обложки соцсетей TSOY, PNG рисуются в браузере (canvas), noindex; ссылка со страницы автора |
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
 | GET, PUT, POST | `/admin/author`, `/admin/author/refresh` | admin.author.* | admin, editor (A55); refresh — throttle 10/мин |
 | GET | `/site.webmanifest` | manifest | все (A67): имя сайта из настроек, иконки `images/brand/icon-*.png` |
@@ -584,7 +586,7 @@ HTTP запрос
 | `php artisan banq:export [entities*] [--format] [--country] [--bank=*] [--current] [--output]` | A22 экспорт |
 | `php artisan banq:schema [entity]`, `php artisan banq:token {name} [--write] [--days]` | A22 схема формата, A23 токен API |
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
-| `php artisan banq:images [--budget=50] [--purge]` | A564 WebP-копии картинок из `public/uploads` и `public/images`; в расписании — каждые 5 минут, не дольше 50 с за проход; `--purge` — удалить все копии |
+| `php artisan banq:images [--budget=50] [--purge]` | A566 WebP-копии картинок из `public/uploads` и `public/images`; в расписании — каждые 5 минут, не дольше 50 с за проход; `--purge` — удалить все копии |
 | `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 
 - `slug($text, $sep = '-')` — A187 адрес из названия, русская транслитерация (`Str::slug(…, 'ru')`); использовать вместо `Str::slug` без языка
