@@ -152,3 +152,22 @@ if (! function_exists('slug')) {
         return \Illuminate\Support\Str::slug((string) $text, $separator, 'ru');
     }
 }
+
+if (! function_exists('img_attrs')) {
+    /**
+     * A568 · srcset/sizes/width/height для своей картинки (WebP-копии App\Support\Media\ImageVariants):
+     * <img src="{{ $url }}" {{ img_attrs($url, '(min-width: 1024px) 720px, 100vw') }}>. Нет копий — пусто.
+     * width/height — только по просьбе ($dims): в сетках (.avatar — grid) размер из атрибута раздувает ячейку.
+     */
+    function img_attrs(?string $src, string $sizes, bool $dims = false): Illuminate\Support\HtmlString
+    {
+        $out = '';
+        $attrs = app(App\Support\Media\ImageVariants::class)->attributes($src, $sizes);
+        foreach ($dims ? $attrs : array_diff_key($attrs, ['width' => 1, 'height' => 1]) as $k => $v) {
+            $out .= ' '.$k.'="'.e((string) $v).'"';
+        }
+
+        return new Illuminate\Support\HtmlString(ltrim($out));
+    }
+}
+

@@ -96,7 +96,7 @@
         {{-- Главный материал --}}
         @if ($featured)
             <article class="card featured-post overflow-hidden" data-reveal>
-                <a href="{{ $featured->url() }}" class="featured-media" tabindex="-1" aria-hidden="true">@include('blog._cover', ['post' => $featured, 'eager' => true])</a>
+                <a href="{{ $featured->url() }}" class="featured-media" tabindex="-1" aria-hidden="true">@include('blog._cover', ['post' => $featured, 'eager' => true, 'imgSizes' => '(min-width: 1024px) 800px, 100vw'])</a>
                 <div class="featured-glass">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="chip !bg-white/15 !text-white backdrop-blur">@include('partials.icon', ['i' => 'spark', 'c' => 'w-3.5 h-3.5']) Главное</span>

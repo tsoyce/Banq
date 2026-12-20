@@ -9,7 +9,7 @@
         <p class="kicker">{{ $w['title'] ?: 'От автора' }}</p>
         <a href="{{ route('author') }}" class="author-w-person group">
             <span class="author-w-ava">
-                @if ($u->avatarUrl())<img src="{{ $u->avatarUrl() }}" alt="">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="is-mono">@endif
+                @if ($u->avatarUrl())<img src="{{ $u->avatarUrl() }}" {{ img_attrs($u->avatarUrl(), '64px') }} alt="">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="is-mono">@endif
             </span>
             <span class="min-w-0">
                 <span class="author-w-name">{{ $u->name }}</span>
@@ -26,7 +26,7 @@
     <ol class="author-w-posts">
         @foreach ($posts as $p)
             <li><a href="{{ $p->url() }}" class="author-w-post group">
-                <span class="author-w-cover">@include('blog._cover', ['post' => $p])</span>
+                <span class="author-w-cover">@include('blog._cover', ['post' => $p, 'imgSizes' => '(min-width: 1024px) 240px, 96px'])</span>
                 <span class="min-w-0">
                     <span class="news-meta">{{ ($p->section?->is_active ? $p->section->name : null) ?? $p->kindLabel() }} · {{ $p->published_at?->translatedFormat('j F') }}</span>
                     <span class="author-w-title">{{ $p->title }}</span>

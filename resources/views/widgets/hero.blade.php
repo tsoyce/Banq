@@ -11,7 +11,7 @@
         @foreach ($slides as $i => $p)
             <a href="{{ $p->url() }}" class="hero-slide {{ $i === 0 ? 'is-on' : '' }}" :class="{ 'is-on': cur === {{ $i }} }" :aria-hidden="cur !== {{ $i }}" :tabindex="cur === {{ $i }} ? 0 : -1"
                aria-roledescription="слайд" aria-label="{{ $i + 1 }} из {{ $n }}: {{ $p->title }}" @if ($i > 0) aria-hidden="true" tabindex="-1" @endif>
-                <span class="hero-media">@include('blog._cover', ['post' => $p, 'eager' => $i === 0, 'c' => 'hero-img'])</span>
+                <span class="hero-media">@include('blog._cover', ['post' => $p, 'eager' => $i === 0, 'c' => 'hero-img', 'imgSizes' => '(min-width: 1024px) 820px, 100vw'])</span>
                 <span class="hero-shade" aria-hidden="true"></span>
                 <span class="hero-body">
                     <span class="hero-meta">
@@ -48,7 +48,7 @@
                 @foreach ($slides as $i => $p)
                     <li>
                         <a href="{{ $p->url() }}" class="hero-item {{ $i === 0 ? 'is-on' : '' }}" :class="{ 'is-on': cur === {{ $i }} }" @mouseenter="go({{ $i }})" @focus="go({{ $i }})">
-                            <span class="hero-thumb">@include('blog._cover', ['post' => $p, 'c' => ''])</span>
+                            <span class="hero-thumb">@include('blog._cover', ['post' => $p, 'c' => '', 'imgSizes' => '96px'])</span>
                             <span class="min-w-0">
                                 <span class="hero-item-title">{{ $p->title }}</span>
                                 <span class="hero-item-meta">{{ $p->category?->name ?? $p->kindLabel() }}@if ($p->published_at) · {{ $p->published_at->isToday() ? $p->published_at->format('H:i') : $p->published_at->translatedFormat('j M') }}@endif</span>

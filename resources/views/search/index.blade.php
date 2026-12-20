@@ -73,7 +73,7 @@
                                 @if (! empty($it['sub']))<span class="block text-sm faint mt-0.5">{{ $it['sub'] }}</span>@endif
                                 @if (! empty($it['snippet_html']))<span class="block text-sm muted mt-1.5 line-clamp-2">{!! $it['snippet_html'] !!}</span>@endif
                             </span>
-                            @if (! empty($it['image']))<img src="{{ $it['image'] }}" alt="" class="search-result-cover" loading="lazy" decoding="async">@endif
+                            @if (! empty($it['image']))<img src="{{ $it['image'] }}" {{ img_attrs($it['image'], '96px') }} alt="" class="search-result-cover" loading="lazy" decoding="async">@endif
                         </a>
                     @endforeach
                 </div>
