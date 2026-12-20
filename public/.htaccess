@@ -15,6 +15,21 @@
 
     # A44 · Слеш в конце адреса убирает приложение (App\Http\Middleware\TrailingSlash): за nginx Apache уводил на http://
 
+    # A564 · WebP-копии картинок (App\Support\Media\ImageVariants, banq:images) лежат в img/{ширина}/{путь}.webp.
+    # 1) Прежний адрес /uploads/…jpg: браузер берёт WebP и копия полной ширины есть → отдаём её (Vary: Accept ниже).
+    #    Папку сайта на диске берём из REQUEST_FILENAME: «путь#полный путь» → всё, что перед путём.
+    RewriteCond %{HTTP_ACCEPT} image/webp
+    RewriteCond $1#%{REQUEST_FILENAME} ^([^#]+)#(.+)/\1$
+    RewriteCond %2/img/full/$1.webp -f
+    RewriteRule ^((?:uploads|images)/.+\.(?:jpe?g|png))$ img/full/$1.webp [NC,T=image/webp,L]
+    # 2) Адрес нужной ширины /img/640/uploads/…jpg (srcset): есть копия и браузер берёт WebP → копия,
+    #    иначе — оригинал по прежнему адресу (а там, если есть, копия полной ширины). Ссылка не ломается никогда.
+    RewriteCond %{HTTP_ACCEPT} image/webp
+    RewriteCond %{REQUEST_FILENAME}.webp -f
+    RewriteRule ^(img/\d+/(?:uploads|images)/.+\.(?:jpe?g|png))$ $1.webp [NC,T=image/webp,L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^img/\d+/((?:uploads|images)/.+\.(?:jpe?g|png))$ $1 [NC]
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
@@ -35,5 +50,16 @@
     # и не переспрашивает сервер при каждом переходе.
     <If "%{REQUEST_URI} =~ m#^/build/assets/#">
         Header set Cache-Control "public, max-age=31536000, immutable"
+    </If>
+    # A564 · Картинки: браузер держит их 30 дней, не переспрашивая сервер (у загрузок в имени случайный хвост — новая
+    # картинка = новый адрес); public/images без хвоста — сутки. Vary: Accept — по одному адресу WebP или jpg/png.
+    <If "%{THE_REQUEST} =~ m#^\S+ /(uploads|img)/\S+\.(jpe?g|png|gif|webp|svg)[ ?]#i">
+        Header set Cache-Control "public, max-age=2592000" "expr=%{REQUEST_STATUS} == 200"
+    </If>
+    <ElseIf "%{THE_REQUEST} =~ m#^\S+ /images/\S+\.(jpe?g|png|gif|webp|svg)[ ?]#i">
+        Header set Cache-Control "public, max-age=86400" "expr=%{REQUEST_STATUS} == 200"
+    </ElseIf>
+    <If "%{THE_REQUEST} =~ m#^\S+ /(uploads|images|img)/\S+\.(jpe?g|png)[ ?]#i">
+        Header merge Vary Accept
     </If>
 </IfModule>

@@ -45,6 +45,9 @@ class Settings
             'fx.currencies' => [],       // {"KZ": ["USD","EUR","RUB","CNY"]} — пусто: config('banq.fx.defaults')
             'fx.home_card' => true,
             // A51 · Своя реклама (админка → Реклама → Обзор и настройки)
+            // A564 · WebP-копии картинок: «Сайт → Картинки»
+            'images.webp' => true,
+            'images.quality' => 80,
             'ads.enabled' => true,
             'ads.max_per_page' => 3,     // не больше мест с рекламой на странице
             'ads.feed_position' => 6,    // нативная карточка в ленте журнала — после N-й публикации

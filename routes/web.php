@@ -179,6 +179,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     // A461 · Почта: сервис рассылки, ключ, тестовое письмо
     Route::get('/group', [Admin\GroupController::class, 'index'])->name('group.index'); // A503
     Route::put('/group', [Admin\GroupController::class, 'update'])->middleware('throttle:20,1')->name('group.update');
+    // A565 · Картинки: WebP-копии, «Обработать сейчас», качество, откат к оригиналам (только admin)
+    Route::get('/images', [Admin\ImagesController::class, 'index'])->name('images.index');
+    Route::put('/images', [Admin\ImagesController::class, 'update'])->name('images.update');
+    Route::post('/images/run', [Admin\ImagesController::class, 'run'])->middleware('throttle:6,1')->name('images.run');
+    Route::delete('/images', [Admin\ImagesController::class, 'purge'])->middleware('throttle:6,1')->name('images.purge');
     Route::get('/mail', [Admin\MailController::class, 'index'])->name('mail.index');
     Route::put('/mail', [Admin\MailController::class, 'update'])->middleware('throttle:10,1')->name('mail.update');
     Route::post('/mail/test', [Admin\MailController::class, 'test'])->middleware('throttle:6,1')->name('mail.test');
