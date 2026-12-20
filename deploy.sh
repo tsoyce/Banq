@@ -38,8 +38,8 @@ else
 fi
 
 echo "→ права на запись"
-mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache public/uploads
-chmod -R ug+rwX storage bootstrap/cache public/uploads
+mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache public/uploads public/img
+chmod -R ug+rwX storage bootstrap/cache public/uploads public/img
 [ -f .env ] && chmod ug+rw .env
 
 # A29 · SQLite в chroot: в .env путь как его видит сайт (/sites/...), из консоли файл лежит глубже

@@ -148,6 +148,30 @@ Artisan::command('banq:youtube-thumbs', function () {
 
 Schedule::command('banq:youtube-thumbs')->hourly()->withoutOverlapping();
 
+// A566 · WebP-копии своих картинок (App\Support\Media\ImageVariants): новые и изменённые — каждые 5 минут, не дольше
+// 50 секунд за проход; большой первый проход доделывается за несколько запусков. Веб-запрос загрузки не ждёт конвертации.
+Artisan::command('banq:images {--budget=50 : секунд на проход} {--purge : удалить все копии}', function (App\Support\Media\ImageVariants $images) {
+    if ($this->option('purge')) {
+        $images->purge();
+        $this->info('Копии удалены, сайт отдаёт оригиналы');
+
+        return;
+    }
+    if (! settings('images.webp', true)) {
+        $this->info('WebP выключен в «Сайт → Картинки»');
+
+        return;
+    }
+    ini_set('memory_limit', '512M');
+    $r = $images->run((int) settings('images.quality', 80), (float) $this->option('budget'));
+    $this->info("Готово: {$r['done']}, удалено копий: {$r['removed']}, в очереди: {$r['pending']}, всего картинок: {$r['total']}, {$r['seconds']} с");
+    foreach ($r['failed'] as $rel => $why) {
+        $this->warn("Пропущено {$rel}: {$why}");
+    }
+})->purpose('Сделать WebP-копии картинок из public/uploads и public/images');
+
+Schedule::command('banq:images')->everyFiveMinutes()->withoutOverlapping(10);
+
 // A373 · «Ставки в избранном»: письмо тем, у кого вклад в избранном и включено уведомление. Отметка — с прошлой проверки;
 // первый запуск только ставит отметку, чтобы не разослать всю историю.
 Artisan::command('banq:rate-alerts', function (App\Services\Deposits\RateChanges $rates) {
