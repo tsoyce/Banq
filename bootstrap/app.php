@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/login');
         $middleware->validateCsrfTokens(except: ['ads/e', 'sso/backchannel']); // A51 · учёт показов: метки подписаны HMAC, сессия не нужна; A285 · события SSO подписаны RS256
         // A21 · Текущая страна витрины (после расшифровки cookie)
-        $middleware->web(append: [ResolveCountry::class, Typography::class, SsoSession::class]); // A36 · неразрывные пробелы в HTML; A286 · отозванные SSO сессии
+        $middleware->web(append: [ResolveCountry::class, \App\Http\Middleware\GuestPageCache::class, Typography::class, SsoSession::class]); // A563 · кеш страниц гостей: после страны, до типографа (в кеше — готовый HTML) // A36 · неразрывные пробелы в HTML; A286 · отозванные SSO сессии
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A42 · 404 на существующем маршруте (например, /blog/старый-адрес) — пробуем редирект со старого адреса

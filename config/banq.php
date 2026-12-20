@@ -21,6 +21,10 @@ return [
         'slow_ms' => (int) env('BANQ_PERF_SLOW_MS', 1000),
         'slow_queries' => (int) env('BANQ_PERF_SLOW_QUERIES', 100),
     ],
+    // A563 · Кеш готовых страниц витрины для гостей (App\Http\Middleware\GuestPageCache), секунд. 0 — выключен
+    'page_cache' => [
+        'ttl' => (int) env('BANQ_PAGE_CACHE_TTL', 120),
+    ],
     // A400 · Краулеры на адресах с фильтрами: показов в минуту с одного адреса, потом 429. 0 — без ограничения
     'bots' => [
         'per_minute' => (int) env('BANQ_BOTS_PER_MINUTE', 20),
