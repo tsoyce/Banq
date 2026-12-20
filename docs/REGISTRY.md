@@ -169,10 +169,11 @@ resources/
 ├─ css/app.css ...................... A13 дизайн-система v2 «Bento» (токены, карточки, пилюли, темы); A260 градиент знака TA: --ta-pink/violet/blue/cyan → --grad, --grad-warm, --grad-soft
 ├─ js/app.js ........................ A04 Alpine: тема, x-count, калькулятор, reveal
 ├─ js/sheet.js ...................... A39 табличный редактор: класс Grid (виртуальная отрисовка, выделение, правка, буфер TSV, отмена) + Alpine.data('sheet'); A551 отдельный чанк, грузит app.js при x-data="sheet(…)"
-├─ css/blog.css ..................... A37 журнал: лента, обложки, статья (.prose-banq), реакции, комментарии, вставки .embed, редактор .ed-*; A177 шапка .jpulse («Свежее»), темы .jtags
+├─ css/blog.css ..................... A37 журнал: лента, обложки, статья (.prose-banq), реакции, комментарии, вставки .embed; A177 шапка .jpulse («Свежее»), темы .jtags
 ├─ js/blog.js ....................... A37 loadMore, share, $store.post (реакции), readProgress, tocSpy
 ├─ js/lightbox.js ................... A52 лайтбокс картинок [data-lightbox] (стрелки, свайпы, Esc, увеличение, миниатюры) + стрелки/точки слайдера галереи; отдельный чанк
-├─ js/editor.js ..................... A37 редактор Tiptap (грузится отдельным чанком только на странице [data-post-editor]); A52 узлы gallery (вид, порядок, подписи, «+ Картинки», несколько файлов → галерея) и figureImage (картинка с подписью)
+├─ js/editor.js ..................... A37 редактор Tiptap (грузится отдельным чанком только на странице [data-post-editor]); A52 узлы gallery (вид, порядок, подписи, «+ Картинки», несколько файлов → галерея) и figureImage (картинка с подписью); A575 меню «/» и «+», панели у выделения/таблицы/картинки (layout() по onTransaction), ссылки с поиском по сайту и якорям (HeadingId), ширина колонок, выравнивание ячеек, YouTube
+├─ css/editor.css ................... A575 редактор .ed-*: липкая полоса .ed-bar, тулбар, всплывающие .ed-float (.ed-slash, .ed-pop, .ed-bubble, .ed-ctx), сворачиваемые разделы .ed-sec
 └─ views/
    ├─ layouts/ app (витрина), admin, install
    ├─ partials/ head, logo, icon (линейные иконки), theme-toggle, backdrop (пусто в v2)
@@ -510,7 +511,7 @@ HTTP запрос
 | GET | `/blog?q=&kind=`, `/blog/c/{category:slug}`, `/blog/tag/{tag:slug}`, `/blog/rss.xml`, `/blog/{post}` | blog.index, blog.category, blog.tag, blog.rss, blog.show | все (A37); черновик — только сотрудникам; лента — частичный ответ при `X-Partial: posts`. A132: `/blog/{post}` — сначала раздел журнала (`/blog/reviews?c=рубрика&q=`), иначе публикация |
 | POST, POST, DELETE | `/blog/{post}/react`, `/blog/{post}/comments`, `/blog/comments/{comment}` | blog.react, blog.comment, blog.comments.destroy | вошедшие (A37); лимиты `blog-reactions` 60/мин, `blog-comments` 6/мин |
 | POST | `/admin/{key}/lookup/{lookup}` | admin.resource.lookup | роли ресурса (A182): подстановка по значению поля (сайт банка, Wikidata, рег. номер в GLEIF, лента новостей), throttle 30/мин |
-| POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом, превью вставки |
+| POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=&scope=link`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом (A575: `url` — путь на сайте; `scope=link` — ещё публикации и страницы для ссылки из текста), превью вставки |
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
 | GET | `/brand` | brand | все (A564): обложки соцсетей TSOY, PNG рисуются в браузере (canvas), noindex; ссылка со страницы автора |
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
