@@ -82,6 +82,7 @@
                 @if ($stats['followers'])<p class="text-sm muted">Всего <b class="text-[var(--text)] tabular">{{ number_format($stats['followers'], 0, ',', ' ') }}</b> {{ plural($stats['followers'], 'подписчик', 'подписчика', 'подписчиков') }}</p>@endif
             </div>
             @include('partials.socials', ['profiles' => $profiles, 'variant' => 'grid'])
+            <a href="{{ route('brand') }}" class="text-sm muted hover:text-[var(--text)] inline-flex">Обложки и логотипы</a>{{-- A564 --}}
         </section>
     @endif
 

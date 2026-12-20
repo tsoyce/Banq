@@ -145,6 +145,8 @@ Route::middleware('auth')->group(function () {
 // A55 · Страница автора (основатель TSOY.IN): профиль, соцсети, публикации, поддержка; /donate — короткая ссылка на блок поддержки
 Route::get('/author', [AuthorController::class, 'show'])->name('author');
 Route::redirect('/donate', '/author#donate', 302)->name('donate');
+// A564 · Обложки соцсетей TSOY (бенто-блоки, PNG точного размера рисуются в браузере)
+Route::view('/brand', 'brand.covers')->name('brand');
 
 // Вход и регистрация (A18)
 Route::middleware('guest')->group(function () {
