@@ -37,6 +37,9 @@ class AdServer
 
     private int $served = 0;
 
+    /** A563 · свои объявления с меткой показа на странице: такую страницу нельзя отдавать из кеша (частота, учёт показов) */
+    private int $signed = 0;
+
     private array $campaigns = [];
 
     private ?array $slots = null;
@@ -50,6 +53,11 @@ class AdServer
         if (app()->resolved(self::class)) {
             app(self::class)->pool = app(self::class)->slots = null; // уже выбранное на этой странице не сбрасываем
         }
+    }
+
+    public function signedOnPage(): int
+    {
+        return $this->signed;
     }
 
     public function enabled(): bool
@@ -139,6 +147,8 @@ class AdServer
         $creative = $this->weighted($candidates);
         $this->served++;
         $this->campaigns[] = $creative['campaign_id'];
+
+        $this->signed++;
 
         return ['slot' => $slot, 'creative' => $creative, 'fallback' => null, 'token' => $this->sign($creative['id'], $creative['campaign_id'], $slotKey)];
     }

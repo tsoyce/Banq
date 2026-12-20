@@ -25,6 +25,7 @@ app/
 │  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
 │  ├─ Middleware/CountryPrefix.php .. A374 глобальный: /kz/deposits → /deposits со страной kz (атрибут country_prefix)
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (префикс A374 → ?country= → cookie → настройка)
+│  ├─ Middleware/GuestPageCache.php . A563 web, между ResolveCountry и Typography: готовый HTML страниц витрины для гостей (ROUTES, без параметров, без флеша и своих объявлений) на banq.page_cache.ttl; ключ — версия + страна + путь; CSRF-метка; Post::countView на выдаче; версия растёт на eloquent.saved/deleted (AppServiceProvider)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
 │  ├─ Middleware/BotThrottle.php ..... A400 глобальный, сразу после CanonicalHost: краулер на адресе с параметрами (кроме ?page=) → 429 после BANQ_BOTS_PER_MINUTE (20) показов в минуту с IP
 │  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log); A554 заголовок Server-Timing (boot, app, db)
@@ -377,6 +378,7 @@ HTTP запрос
 | `DB_ENGINE` | вручную (необязательно) | InnoDB (A20: MyISAM на BrainyCP не вмещает ключи) |
 | `BANQ_INSTALL_LOCK` | тесты | storage/app/installed.json |
 | `BANQ_TYPOGRAPH` | phpunit.xml (`false`), вручную | true — A36 middleware типографики включён |
+| `BANQ_PAGE_CACHE_TTL` | .env, phpunit.xml (`0`) | 120 — A563 кеш готовых страниц для гостей, секунд; 0 — выключен |
 | `BANQ_FX_AUTO_REFRESH` | .env (A40) | `true` — обновлять курсы при первом заходе за день; в тестах `false` |
 | `BANQ_SOCIAL_AUTO_REFRESH` | .env (A55) | `true` — счётчики соцсетей старше 12 ч обновляются после ответа посетителю; в тестах `false` |
 | `BANQ_YOUTUBE_API_KEY`, `BANQ_TELEGRAM_BOT_TOKEN`, `BANQ_VK_SERVICE_TOKEN` | .env (A55), необязательно | пусто; ключи из админки («Автор и соцсети») важнее |
@@ -592,6 +594,7 @@ HTTP запрос
 | `ratings.reports_to_hide` | сколько жалоб читателей возвращают отзыв на модерацию (3) | ReviewController::report (A90) |
 | `cards.features`, `cards.wallets` | подписи возможностей карт и кошельков (A30) | фильтры, карточка, админка |
 | `typograph` | A36: вкл/выкл неразрывных пробелов (env `BANQ_TYPOGRAPH`) | Middleware Typography |
+| `page_cache.ttl` | A563: секунд жизни готовой страницы гостя (env `BANQ_PAGE_CACHE_TTL`) | Middleware GuestPageCache |
 | `changelog.path`, `changelog.repo` | A110: папка файлов выпусков (`changelog/`) и репозиторий для ссылок на PR/коммиты | Changelog, админка → Версии |
 | `cards.compare_limit` | до 4 карт в сравнении | $store.cardCompare (A33) |
 | `cards.score.debit`, `cards.score.credit` | веса «Оценки Banq» | CardScore (A33) |

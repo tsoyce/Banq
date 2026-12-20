@@ -23,6 +23,7 @@ class PerfCommand extends Command
 
     public function handle(Kernel $kernel): int
     {
+        config(['banq.page_cache.ttl' => 0]); // A563 · меряем сборку страницы, а не выдачу готовой из кеша
         $uris = $this->argument('uri') ?: self::PAGES;
         $runs = max(1, (int) $this->option('runs'));
         $base = rtrim((string) config('app.url'), '/');

@@ -197,6 +197,25 @@ class Post extends Model
     }
 
     /** Лента: опубликованное по стране, свежее сверху. */
+    /**
+     * Просмотр — раз в сессию, сотрудники не накручивают. A563: вынесено из BlogController::show, чтобы считать
+     * и показы из кеша страниц (App\Http\Middleware\GuestPageCache).
+     */
+    public static function countView(\Illuminate\Http\Request $request, int $id): bool
+    {
+        if ($request->user()?->isStaff()) {
+            return false;
+        }
+        $seen = (array) $request->session()->get('blog.seen', []);
+        if (in_array($id, $seen, true)) {
+            return false;
+        }
+        static::query()->withoutGlobalScopes()->whereKey($id)->increment('views');
+        $request->session()->put('blog.seen', array_slice([...$seen, $id], -200));
+
+        return true;
+    }
+
     public function scopeFeed(Builder $q): Builder
     {
         return $q->published()->forCountry()->with(['category', 'section', 'author'])->orderByDesc('published_at')->orderByDesc('id');

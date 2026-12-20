@@ -144,11 +144,12 @@ class BlogController extends Controller
         $staff = (bool) $request->user()?->isStaff();
         abort_unless($post->isPublished() || $staff, 404);
 
-        // Просмотр — раз в сессию, сотрудники не накручивают
-        if ($post->isPublished() && ! $staff && ! in_array($post->id, $seen = (array) $request->session()->get('blog.seen', []), true)) {
-            Post::query()->whereKey($post->id)->increment('views');
-            $post->views++;
-            $request->session()->put('blog.seen', array_slice([...$seen, $post->id], -200));
+        // Просмотр — раз в сессию, сотрудники не накручивают (A563: Post::countView, его же зовёт кеш страниц)
+        if ($post->isPublished()) {
+            $request->attributes->set(\App\Http\Middleware\GuestPageCache::VIEW, $post->id);
+            if (Post::countView($request, $post->id)) {
+                $post->views++;
+            }
         }
 
         $post->load(['category', 'section', 'author', 'tags', 'country']);
