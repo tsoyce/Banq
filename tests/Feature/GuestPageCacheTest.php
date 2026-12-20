@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /** A563 · Кеш готовых страниц для гостей: что кешируется, что нет, токен формы, просмотры, сброс при правке. */
@@ -18,6 +19,9 @@ class GuestPageCacheTest extends TestCase
         parent::setUp();
         $this->markInstalled();
         config(['banq.page_cache.ttl' => 120, 'cache.default' => 'array']);
+        // сборщики курсов, ставки и новостей после ответа сохраняют свежие данные — и законно сбрасывают кеш;
+        // здесь меряем сам кеш, поэтому внешние источники молчат (в CI сеть есть, локально — нет)
+        Http::fake(fn () => Http::response('', 503));
         Cache::flush();
     }
 
