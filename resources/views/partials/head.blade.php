@@ -48,4 +48,4 @@
 </script>
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 {{-- A480 · виджет группы TSOY: кнопка-облако проектов и плашки; один файл на все сайты группы --}}
-<script src="{{ asset('group/tsoy-group.js') }}?v=1.5.0" data-config="{{ route('group.config') }}" defer></script>{{-- A503: tsoy.in берёт настройку у себя --}}
+<script src="{{ asset('group/tsoy-group.js') }}?v=1.5.1" data-config="{{ route('group.config') }}" data-local defer></script>{{-- A503: tsoy.in берёт настройку у себя --}}

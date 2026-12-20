@@ -36,7 +36,12 @@ class GroupWidgetTest extends TestCase
         $this->assertStringContainsString("sk.css", $js);
         $this->assertStringContainsString("var(--tsoy-group-radius", $js);
         $this->assertSame(1, preg_match("/var VERSION = '([\d.]+)'/", $js, $m));
-        $this->assertStringContainsString("group/tsoy-group.js') }}?v={$m[1]}", file_get_contents(resource_path('views/partials/head.blade.php')));
+        $head = file_get_contents(resource_path('views/partials/head.blade.php'));
+        $this->assertStringContainsString("group/tsoy-group.js') }}?v={$m[1]}", $head);
+        // 1.5.1: копии на сайтах зовут свежий файл отсюда; сам источник грузит себя (data-local), а не прод tsoy.in
+        $this->assertStringContainsString("'https://tsoy.in/group/tsoy-group.js'", $js);
+        $this->assertStringContainsString("s.setAttribute('data-remote', '')", $js);
+        $this->assertMatchesRegularExpression('/tsoy-group\.js[^>]*data-local/', $head);
     }
 
     public function test_pages_load_widget_and_show_button_and_footer_plaque(): void
