@@ -65,7 +65,7 @@
 | Пользователь `users` | регистрация (`register`), вход TSOY ID (`sso.*`), Люди → Пользователи | роль (admin / editor / user), страны сотрудника | `profile.show`, кабинет: `account.index`, `account.reviews`, `account.settings` |
 | Избранное, сохранённые сравнения | посетитель (`favorites.toggle`, `comparisons.*`) | кабинет | `account.favorites` (изменения ставок за 30 дней, A373), `account.comparisons`, `compare.index`, `compare.show`, `compare.pick` (поиск для «Добавить», A441); письмо «Ставки в избранном» — `banq:rate-alerts` |
 
-Служебные страницы витрины: `home`, `search`, `search.suggest`, `sitemap`, `login`, `logout`, `author`, `bot`, `ads.event`, `api.*` (`/api/v1`, см. [API.md](API.md)), `manifest`, `robots`.
+Служебные страницы витрины: `home`, `search`, `search.suggest`, `sitemap`, `login`, `logout`, `author`, `brand` (обложки и логотипы, A564), `bot`, `ads.event`, `api.*` (`/api/v1`, см. [API.md](API.md)), `manifest`, `robots`.
 
 ## 2. Цепочки
 

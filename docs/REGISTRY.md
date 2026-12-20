@@ -127,6 +127,7 @@ app/
 ├─ Http/Controllers/AuthorController  A55 /author: профиль, соцсети, публикации автора (X-Partial: posts, ?c=рубрика), поддержка
 ├─ Http/Controllers/Admin/AuthorController  A55 /admin/author: автор, соцсети (порядок, ручные числа, видимость), ключи API (не отдаются в HTML), донаты; refresh
 ├─ views: author/show, admin/author/edit, partials/{socials (grid|row), social-icon (знаки сетей), donate (полный | compact)} · css/author.css · public/images/brand/ta-500.png (монограмма TA)  A55
+├─ views: brand/covers (A564) · /brand: обложки соцсетей; исходник — артефакт «Обложки TSOY», в Blade его переносит to-banq.py (banq/brand/social/bento)
 ├─ Notifications/ReviewModerated .... A28 письмо автору: опубликован / отклонён / ответ банка (если включено)
 ├─ Notifications/RateChangesDigest .. A373 письмо «Ставки в избранном»: было → стало по избранным вкладам
 ├─ Services/Deposits/RateChanges ..... A373 изменения ставок: новая действующая ставка, закрывшая прежнюю с тем же ключом
@@ -505,6 +506,7 @@ HTTP запрос
 | POST | `/admin/{key}/lookup/{lookup}` | admin.resource.lookup | роли ресурса (A182): подстановка по значению поля (сайт банка, Wikidata, рег. номер в GLEIF, лента новостей), throttle 30/мин |
 | POST, GET, GET | `/admin/blog/upload`, `/admin/blog/lookup?q=&type=&keys=`, `/admin/blog/embed?type=&slug=` | admin.blog.* | admin, editor (A37): картинка в текст, поиск связей с каскадом, превью вставки |
 | GET | `/author?c=рубрика` | author | все (A55): страница основателя; публикации — частичный ответ при `X-Partial: posts` |
+| GET | `/brand` | brand | все (A564): обложки соцсетей TSOY, PNG рисуются в браузере (canvas), noindex; ссылка со страницы автора |
 | GET | `/donate` | donate | все (A55): 302 → `/author#donate` |
 | GET, PUT, POST | `/admin/author`, `/admin/author/refresh` | admin.author.* | admin, editor (A55); refresh — throttle 10/мин |
 | GET | `/site.webmanifest` | manifest | все (A67): имя сайта из настроек, иконки `images/brand/icon-*.png` |
