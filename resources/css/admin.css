@@ -22,7 +22,10 @@
         .admin-shell.is-compact .admin-group.is-on > .admin-head,
         .admin-shell.is-compact .admin-head[aria-expanded='true'] { background: var(--card-2); color: var(--text); }
         .admin-shell.is-compact .admin-side-user, .admin-shell.is-compact .admin-side-ver { flex-direction: column; justify-content: center; }
-        .admin-shell.is-compact .admin-side-me { justify-content: center; }
+        .admin-shell.is-compact .admin-side-me { justify-content: center; padding: 0; }
+        /* A581 · низ узкой панели: внутри всего 40px, а аватар с полями шире — ряд вылезал вправо на 6px. Без полей и по центру. */
+        .admin-shell.is-compact .admin-side-foot { padding-inline: 0; justify-items: center; }
+        .admin-shell.is-compact .admin-side-ver { padding: 0; }
     }
 
     /* ---------- Тёмная панель меню (и подменю режима иконок — оно живёт вне панели, токены те же) ---------- */
