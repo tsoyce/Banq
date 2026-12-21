@@ -828,6 +828,13 @@ kbd.k { font: 500 11px/1 var(--font-mono); padding: 3px 6px; border-radius: 6px;
     .dash-tile { position: relative; overflow: hidden; }
     .dash-tile .dash-sub { color: var(--muted); }
     .dash-tile .dash-row:hover { background: var(--card-2); }
+    /* A580 · Низ обзора: две независимые колонки (без дыр от соседа по ряду); на узком экране — одна, порядок по order-N */
+    .dash-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .dash-col { display: contents; }
+    @media (min-width: 80rem) {
+        .dash-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+        .dash-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
+    }
     .dash-go { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; font-weight: 700; background: var(--card-2); transition: transform .2s; }
     .dash-tile:hover .dash-go { transform: translateX(2px); }
     .dash-brand { background: var(--grad); color: #fff; border-color: transparent; }

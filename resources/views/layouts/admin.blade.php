@@ -1,7 +1,8 @@
 {{-- A09 · Макет админки. A24: поиск ⌘K, мобильное меню. A70: меню из App\Admin\Navigation — группы сворачиваются,
      режим «только иконки» (запоминается в браузере), хлебные крошки, бейджи очередей; палитра ⌘K ищет и страницы, и записи.
      A332: тёмная панель меню; в режиме иконок — значок группы и выпадающее подменю; верхняя стеклянная панель
-     (крошки, страна, поиск, тема); уведомления — тостами справа внизу; $wide — страница во всю ширину (таблицы). --}}
+     (крошки, страна, поиск, тема); уведомления — тостами справа внизу; $wide — страница во всю ширину (таблицы).
+     A580: меню-аккордеон, одно подменю для иконок, выезжающая панель на телефоне, аватар из профиля. --}}
 <!DOCTYPE html>
 <html lang="ru" data-theme="{{ settings('theme.default', 'light') }}" style="--cur-sym: '{{ currency_symbol() }}'">
 <head>@include('partials.head', ['title' => ($title ?? 'Админка')])</head>
@@ -17,71 +18,75 @@
 @endphp
 <body x-data="adminNav(@js($crumb[0]['key'] ?? null))">
 @include('partials.backdrop')
-<div class="admin-shell min-h-dvh grid" :class="mini ? 'is-compact' : ''">
+<div class="admin-shell min-h-dvh grid" :class="mini && 'is-compact'">
     {{-- Мобильная шапка --}}
     <div class="lg:hidden flex items-center gap-3 p-4 pb-0">
-        <button class="btn btn-ghost !p-2.5" @click="mobile = !mobile" :aria-expanded="mobile" aria-label="Меню">@include('partials.icon', ['i' => 'menu'])</button>
+        <button class="btn btn-ghost !p-2.5" @click="mobile = true" :aria-expanded="mobile" aria-controls="admin-side" aria-label="Меню">@include('partials.icon', ['i' => 'menu'])</button>
         @include('partials.logo')
         <button class="btn btn-ghost !p-2.5 ml-auto" @click="$dispatch('palette')" aria-label="Поиск">@include('partials.icon', ['i' => 'search'])</button>
     </div>
-    <aside class="admin-side lg:sticky lg:top-0 lg:h-dvh lg:z-40 p-4 lg:block" :class="mobile ? 'block' : 'hidden'">
-        <div class="admin-panel h-full p-3 flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
-            <div class="admin-panel-top hidden lg:flex items-center justify-between gap-2 px-1 pt-1">
+    {{-- A580 · Меню-аккордеон: открыт один раздел (текущий), подпункты — текстом по тонкой ветке, без своих значков.
+         На телефоне — выезжающая панель поверх страницы, а не блок, сдвигающий её вниз.
+         В режиме «только иконки» подменю одно на всё меню и живёт вне прокручиваемой панели (.admin-fly ниже). --}}
+    <div class="admin-side-dim lg:hidden" x-show="mobile" x-cloak x-transition.opacity @click="mobile = false" aria-hidden="true"></div>
+    <aside id="admin-side" class="admin-side" :class="mobile && 'is-open'" @keydown.escape.window="mobile = false; closeFly()">
+        <div class="admin-panel">
+            <div class="admin-panel-top">
                 <span class="admin-side-logo">@include('partials.logo')</span>
                 <a href="{{ url('/') }}" class="admin-side-mark" aria-label="{{ settings('site.name') }}" title="{{ settings('site.name') }}"><img src="{{ asset('images/brand/ta.svg') }}" alt="" width="20" height="12"></a>
-                <button type="button" class="admin-side-toggle" @click="toggleCompact()" :aria-pressed="compact" :title="compact ? 'Развернуть меню' : 'Только иконки'" aria-label="Режим меню">
+                <button type="button" class="admin-side-toggle hidden lg:grid" @click="toggleCompact()" :aria-pressed="compact" :title="compact ? 'Развернуть меню' : 'Только иконки'" aria-label="Режим меню">
                     @include('partials.icon', ['i' => 'menu', 'c' => 'w-[18px] h-[18px]'])
                 </button>
+                <button type="button" class="admin-side-toggle lg:hidden" @click="mobile = false" aria-label="Закрыть меню">@include('partials.icon', ['i' => 'x', 'c' => 'w-[18px] h-[18px]'])</button>
             </div>
-            <button type="button" class="admin-side-search flex items-center gap-2 text-left text-sm" @click="$dispatch('palette')" title="Поиск и переход · ⌘K">
-                @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Поиск и переход</span> <kbd class="admin-side-text ml-auto mono text-[11px]">⌘K</kbd>
+            <button type="button" class="admin-side-search" @click="mobile = false; $dispatch('palette')" title="Поиск и переход · ⌘K">
+                @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Поиск</span> <kbd class="admin-side-text ml-auto mono text-[11px]">⌘K</kbd>
             </button>
-            <nav class="grid gap-1 text-sm font-semibold" aria-label="Разделы админки">
-                <a href="{{ route('admin.dashboard') }}" class="admin-link {{ $onDashboard ? 'is-on' : '' }}" title="Обзор" @if ($onDashboard) aria-current="page" @endif>
-                    @include('partials.icon', ['i' => 'home', 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="admin-side-text">Обзор</span>
+            <nav class="admin-nav" aria-label="Разделы админки">
+                <a href="{{ route('admin.dashboard') }}" class="admin-head {{ $onDashboard ? 'is-on' : '' }}" title="Обзор" @if ($onDashboard) aria-current="page" @endif>
+                    <span class="admin-head-icon">@include('partials.icon', ['i' => 'home', 'c' => 'w-[18px] h-[18px]'])</span> <span class="admin-side-text">Обзор</span>
                 </a>
                 @foreach ($navGroups as $g)
                     @php
                         $groupBadge = collect($g['items'])->sum('badge');
                         $groupOn = collect($g['items'])->contains('active', true);
                     @endphp
-                    <div class="admin-group {{ $groupOn ? 'is-on' : '' }}" data-group="{{ $g['key'] }}"
-                         @mouseenter="fly('{{ $g['key'] }}', $el)" @mouseleave="fly(null)" @focusin="fly('{{ $g['key'] }}', $el)" @focusout="$el.contains($event.relatedTarget) || fly(null)">
-                        <button type="button" class="admin-group-head" @click="toggle('{{ $g['key'] }}')" :aria-expanded="mini ? flyKey === '{{ $g['key'] }}' : isOpen('{{ $g['key'] }}')" title="{{ $g['label'] }}">
-                            <span class="admin-group-icon" aria-hidden="true">@include('partials.icon', ['i' => $g['icon'], 'c' => 'w-[18px] h-[18px]'])@if ($groupBadge)<i class="admin-dot"></i>@endif</span>
-                            <span class="admin-side-text label !text-[0.68rem] mr-auto">{{ $g['label'] }}</span>
-                            @if ($groupBadge)<span class="admin-side-text admin-badge" x-show="!isOpen('{{ $g['key'] }}')">{{ $groupBadge }}</span>@endif
-                            <svg class="admin-side-text w-3.5 h-3.5 faint transition-transform" :class="isOpen('{{ $g['key'] }}') ? 'rotate-90' : ''" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
+                    <div class="admin-group {{ $groupOn ? 'is-on' : '' }}" :class="isOpen('{{ $g['key'] }}') && 'is-open'" data-group="{{ $g['key'] }}">
+                        <button type="button" class="admin-head" @click="toggle('{{ $g['key'] }}', $el)" @mouseenter="hover('{{ $g['key'] }}', $el)" @mouseleave="unhover()"
+                                :aria-expanded="mini ? flyKey === '{{ $g['key'] }}' : isOpen('{{ $g['key'] }}')" aria-controls="ag-{{ $g['key'] }}" title="{{ $g['label'] }}">
+                            <span class="admin-head-icon">@include('partials.icon', ['i' => $g['icon'], 'c' => 'w-[18px] h-[18px]'])@if ($groupBadge)<i class="admin-dot"></i>@endif</span>
+                            <span class="admin-side-text mr-auto">{{ $g['label'] }}</span>
+                            @if ($groupBadge)<span class="admin-side-text admin-badge">{{ $groupBadge }}</span>@endif
+                            <svg class="admin-side-text admin-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
                         </button>
-                        <div class="admin-group-items grid gap-0.5" x-show="mini ? flyKey === '{{ $g['key'] }}' : isOpen('{{ $g['key'] }}')" :style="mini && { top: flyTop + 'px' }">
-                            <p class="admin-fly-title" aria-hidden="true">{{ $g['label'] }}</p>
-                            @foreach ($g['items'] as $it)
-                                @if ($it['soon'])
-                                    <span class="admin-link is-soon" title="{{ $it['label'] }} — скоро" aria-disabled="true">
-                                        @include('partials.icon', ['i' => $it['icon'], 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="truncate">{{ $it['label'] }}</span>
-                                        <span class="ml-auto chip !py-0 !px-1.5 text-[10px] faint">скоро</span>
-                                    </span>
-                                @else
-                                    <a href="{{ $it['url'] }}" class="admin-link {{ $it['active'] ? 'is-on' : '' }}" title="{{ $it['label'] }}" @if ($it['active']) aria-current="page" @endif>
-                                        @include('partials.icon', ['i' => $it['icon'], 'c' => 'w-[18px] h-[18px] shrink-0']) <span class="truncate">{{ $it['label'] }}</span>
-                                        @if ($it['badge'])<span class="admin-badge ml-auto">{{ $it['badge'] }}</span>@endif
-                                    </a>
-                                @endif
-                            @endforeach
+                        <div class="admin-group-body" id="ag-{{ $g['key'] }}" :inert="mini || !isOpen('{{ $g['key'] }}')">
+                            <div class="admin-group-in">@include('layouts.admin-nav-items', ['items' => $g['items']])</div>
                         </div>
                     </div>
                 @endforeach
             </nav>
-            <div class="mt-auto space-y-3 text-sm px-2 pb-1">
-                <a href="{{ route('admin.changelog') }}" class="admin-side-ver flex items-center gap-2 mono text-xs" title="Версия сайта и что нового">@include('partials.icon', ['i' => 'clock', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">v{{ banq_version() }}</span></a>{{-- A110 --}}
-                <div class="admin-side-user flex items-center justify-between gap-2">
-                    <span class="admin-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
-                    <span class="admin-side-text truncate mr-auto">{{ auth()->user()->name }} <span class="admin-side-role text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
+            <div class="admin-side-foot">
+                <a href="{{ route('admin.changelog') }}" class="admin-side-ver" title="Версия сайта и что нового">@include('partials.icon', ['i' => 'clock', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">v{{ banq_version() }}</span></a>{{-- A110 --}}
+                <div class="admin-side-user">
+                    {{-- A580 · аватар из профиля (своё фото или из TSOY ID), а не буква --}}
+                    <a href="{{ route('account.index') }}" class="admin-side-me" title="Профиль">
+                        @include('partials.avatar', ['u' => auth()->user(), 'c' => '!w-9 !h-9 text-sm shrink-0'])
+                        <span class="admin-side-text min-w-0"><span class="block truncate">{{ auth()->user()->name }}</span><span class="admin-side-role text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="admin-side-btn" aria-label="Выйти" title="Выйти">@include('partials.icon', ['i' => 'logout', 'c' => 'w-[18px] h-[18px]'])</button></form>
                 </div>
             </div>
         </div>
     </aside>
+    {{-- A580 · Подменю режима «только иконки»: одно, поверх всего, вне прокручиваемой панели --}}
+    <div class="admin-fly" x-show="mini && flyKey" x-cloak x-ref="fly" :style="{ top: flyTop + 'px' }" @mouseenter="hover(flyKey)" @mouseleave="unhover()" @click.outside="flyPinned && !$event.target.closest('.admin-head') && closeFly()">
+        @foreach ($navGroups as $g)
+            <div x-show="flyKey === '{{ $g['key'] }}'" role="group" aria-label="{{ $g['label'] }}">
+                <p class="admin-fly-title">{{ $g['label'] }}</p>
+                @include('layouts.admin-nav-items', ['items' => $g['items']])
+            </div>
+        @endforeach
+    </div>
     <div class="admin-main min-w-0">
         {{-- A332 · Верхняя панель: крошки, страна, поиск, тема, сайт --}}
         <header class="admin-top">

@@ -549,35 +549,58 @@ Alpine.data('sitePalette', (endpoint, page, icons = {}) => {
     };
 });
 
-// A70 · Админка: меню — группы сворачиваются, режим «только иконки»; состояние в localStorage (может быть недоступен)
+// A70 · Админка: меню. A580: аккордеон — открыт один раздел (по умолчанию текущий); режим «только иконки» — одно подменю
+// .admin-fly: открывается наведением с задержкой (мимолётный проход мышью не мигает), закрывается не сразу (успеть
+// дойти до подменю), щелчком — закрепляется до щелчка мимо или Esc. Состояние режима — localStorage.
 Alpine.data('adminNav', (current = null) => {
     const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватное окно */ } };
     const mq = window.matchMedia('(min-width: 1024px)');
+    let tOpen = 0, tClose = 0;
     return {
         mobile: false,
         compact: read('banq.admin.compact', false),
-        closed: read('banq.admin.closed', []),
-        current,
+        open: current,
         wide: mq.matches,
-        flyKey: null, // A332 · группа, чьё подменю выпало в режиме «только иконки»
+        flyKey: null,
         flyTop: 0,
-        init() { mq.addEventListener('change', (e) => { this.wide = e.matches; }); },
-        /** Режим «только иконки» — только на широком экране; на телефоне меню всегда полное. */
+        flyPinned: false,
+        init() {
+            mq.addEventListener('change', (e) => { this.wide = e.matches; this.mobile = false; this.closeFly(); });
+            try { localStorage.removeItem('banq.admin.closed'); } catch (e) { /* старый ключ A70 */ }
+            this.$watch('mobile', (v) => document.documentElement.classList.toggle('overflow-hidden', v));
+        },
         get mini() { return this.compact && this.wide; },
-        fly(g, el = null) {
+        isOpen(g) { return this.open === g; },
+        toggle(g, el) {
+            if (!this.mini) { this.open = this.open === g ? null : g; return; }
+            if (this.flyKey === g && this.flyPinned) { this.closeFly(); return; }
+            this.show(g, el); this.flyPinned = true;
+        },
+        hover(g, el = null) {
             if (!this.mini) return;
+            clearTimeout(tClose); clearTimeout(tOpen);
+            if (this.flyKey === g) return;
+            tOpen = setTimeout(() => { this.flyPinned = false; this.show(g, el); }, this.flyKey ? 60 : 90);
+        },
+        unhover() {
+            clearTimeout(tOpen);
+            if (!this.mini || this.flyPinned) return;
+            clearTimeout(tClose); tClose = setTimeout(() => { this.flyKey = null; }, 220);
+        },
+        show(g, el) {
             this.flyKey = g;
-            if (g && el) this.flyTop = Math.max(12, Math.min(el.getBoundingClientRect().top - 8, window.innerHeight - 80 - el.querySelectorAll('.admin-link').length * 40));
+            const head = el || document.querySelector(`.admin-group[data-group="${g}"] .admin-head`);
+            if (!head) return;
+            const top = head.getBoundingClientRect().top - 6;
+            this.flyTop = top;
+            this.$nextTick(() => { // по высоте самого подменю: не уходит за низ экрана
+                const h = this.$refs.fly?.offsetHeight || 0;
+                this.flyTop = Math.max(12, Math.min(top, window.innerHeight - h - 12));
+            });
         },
-        isOpen(g) { return g === this.current || !this.closed.includes(g); },
-        toggle(g) {
-            if (this.mini) return;
-            if (g === this.current) { this.current = null; if (!this.closed.includes(g)) this.closed.push(g); }
-            else this.closed = this.isOpen(g) ? [...this.closed, g] : this.closed.filter((x) => x !== g);
-            write('banq.admin.closed', this.closed);
-        },
-        toggleCompact() { this.compact = !this.compact; write('banq.admin.compact', this.compact); },
+        closeFly() { clearTimeout(tOpen); clearTimeout(tClose); this.flyKey = null; this.flyPinned = false; },
+        toggleCompact() { this.compact = !this.compact; this.closeFly(); write('banq.admin.compact', this.compact); },
     };
 });
 
