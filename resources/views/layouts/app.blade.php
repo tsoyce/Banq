@@ -48,7 +48,7 @@
             @auth
                 @php($me = auth()->user())
                 @if ($me->isStaff())
-                    <a href="{{ route('admin.resource.create', 'posts') }}" class="btn btn-ghost !p-2.5" aria-label="Написать публикацию" title="Написать публикацию">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A576 · с сайта в редактор — один щелчок --}}
+                    <x-add-menu />{{-- A576 · с сайта в редактор — один щелчок; A578 · и меню «Добавить» --}}
                 @endif
                 @if ($me->isStaff())
                     <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost !p-2.5 hidden xl:inline-flex" aria-label="Админка" title="Админка">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A500: значок вместо подписи --}}

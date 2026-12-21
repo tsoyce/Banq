@@ -83,19 +83,24 @@ class Navigation
         return null;
     }
 
-    /** Быстрые действия: создать запись — для палитры и обзора. */
+    /** Быстрые действия: создать запись — для палитры, обзора и меню «Добавить» (A578). */
     public function quickActions(?User $user = null): array
     {
         $role = ($user ?? auth()->user())?->role;
         $out = [];
-        foreach (['posts' => 'Новая публикация', 'pages' => 'Новая страница', 'banks' => 'Новый банк', 'deposits' => 'Новый вклад',
-            'cards' => 'Новая карта', 'packages' => 'Новый пакет услуг', 'loans' => 'Новый кредит', 'ad-campaigns' => 'Новая рекламная кампания', 'redirects' => 'Новый редирект'] as $key => $label) {
+        // A578 · short — подпись в меню «Добавить» (как «Запись / Страницу» у WordPress), group — разделы меню
+        foreach ([
+            'posts' => ['Новая публикация', 'Публикацию', 'write'], 'pages' => ['Новая страница', 'Страницу', 'write'],
+            'deposits' => ['Новый вклад', 'Вклад', 'catalog'], 'cards' => ['Новая карта', 'Карту', 'catalog'], 'loans' => ['Новый кредит', 'Кредит', 'catalog'],
+            'packages' => ['Новый пакет услуг', 'Пакет услуг', 'catalog'], 'banks' => ['Новый банк', 'Банк', 'catalog'], 'perks' => ['Новая плюшка', 'Плюшку', 'catalog'],
+            'ad-campaigns' => ['Новая рекламная кампания', 'Рекламную кампанию', 'site'], 'redirects' => ['Новый редирект', 'Редирект', 'site'],
+        ] as $key => [$label, $short, $group]) {
             $r = $this->registry->all()[$key] ?? null;
             if ($r && $r->canCreate() && in_array($role, $r->roles(), true)) {
-                $out[] = ['label' => $label, 'icon' => $r->icon(), 'url' => route('admin.resource.create', $key), 'resource' => $key];
+                $out[] = ['label' => $label, 'short' => $short, 'group' => $group, 'icon' => $r->icon(), 'url' => route('admin.resource.create', $key), 'resource' => $key];
             }
         }
-        $out[] = ['label' => 'Залить данные', 'icon' => 'upload', 'url' => route('admin.exchange.index'), 'resource' => null];
+        $out[] = ['label' => 'Залить данные', 'short' => 'Данные из файла', 'group' => 'site', 'icon' => 'upload', 'url' => route('admin.exchange.index'), 'resource' => null];
 
         return $out;
     }

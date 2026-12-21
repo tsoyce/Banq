@@ -71,6 +71,16 @@
     @media (max-width: 639px) { .ed-toolbar { top: 64px; margin-inline: 8px; gap: 0; } .ed-toolbar > .sep, .ed-toolbar .ed-img { display: none; } }
     .ed-toolbar .sep, .ed-row .sep { width: 1px; height: 20px; background: var(--ed-line); margin: 0 4px; flex: none; }
     .ed-dd { position: relative; }
+    /* A578 · поиск с заменой — второй строкой липкой панели: виден, пока листаете */
+    .ed-find { flex-basis: 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ed-line); }
+    .ed-find-row { flex-basis: 100%; display: flex; align-items: center; gap: 2px; }
+    .ed-find-field { flex: 1 1 12rem; min-width: 0; display: flex; align-items: center; gap: 0.4rem; height: 32px; padding: 0 0.6rem; border-radius: 9px; background: var(--card-2); color: var(--muted); }
+    .ed-find-field:focus-within { box-shadow: inset 0 0 0 2px var(--brand-1); }
+    .ed-find-field input { flex: 1; width: 0; min-width: 0; background: none; outline: none; font-size: 0.88rem; color: var(--text); }
+    .ed-find-n { font-size: 0.75rem; white-space: nowrap; }
+    .ed-find .ed-btn[disabled] { opacity: 0.35; }
+    .ProseMirror .ed-hit { background: color-mix(in oklab, #facc15 45%, transparent); border-radius: 2px; }
+    .ProseMirror .ed-hit.is-cur { background: #f59e0b; color: #111; box-shadow: 0 0 0 2px #f59e0b; }
     @media (max-width: 639px) {
         /* на телефоне выпадашки — во всю ширину тулбара, иначе уезжают за край */
         .ed-toolbar .ed-dd { position: static; }
@@ -140,6 +150,13 @@
     }
     .ed-plus:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--text); transform: rotate(90deg); }
     @media (max-width: 639px) { .ed-plus { display: none !important; } }
+    /* A578 · ручка блока */
+    .ed-grip { position: absolute; z-index: 20; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--muted); cursor: grab; transition: color 0.12s, background 0.12s; }
+    .ed-grip:hover { color: var(--text); background: var(--ed-hover); }
+    .ed-grip:active { cursor: grabbing; }
+    .ed-grip svg { stroke-width: 3.2; }
+    @media (pointer: coarse) { .ed-grip { display: none !important; } }
+    .ProseMirror > .ed-dragging { opacity: 0.35; }
 
     /* ── Текст ── */
     .ed-body { padding: 1.5rem var(--ed-x) 0; }
@@ -221,6 +238,14 @@
     .ed-gi-tools button[data-remove]:hover { background: var(--bad); }
     .ed-gi-tools button[disabled] { opacity: 0.35; pointer-events: none; }
     @media (hover: none) { .ed-gi-tools { opacity: 1; } }
+    /* A578 · перестановка перетаскиванием */
+    .ed-gallery-hint { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; color: var(--muted); }
+    .ed-gi img { cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .ed-gallery.is-sorting, .ed-gallery.is-sorting * { cursor: grabbing !important; }
+    .ed-gi.is-dragging img { opacity: 0.25; outline: 2px dashed var(--brand-1); outline-offset: -2px; }
+    .ed-gi.is-dragging input, .ed-gi.is-dragging .ed-gi-tools { visibility: hidden; }
+    .ed-gi-ghost { position: fixed; z-index: 200; pointer-events: none; object-fit: cover; border-radius: 10px; box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.45); transition: transform 0.04s linear; }
+    .ed-gallery.is-drop { box-shadow: inset 0 0 0 2px var(--brand-1); }
     .ed-side .field > label, .ed-side .field > span { font-size: 0.82rem; }
     .ed-cover { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; background: var(--card-2); display: grid; place-items: center; text-align: center; cursor: pointer; transition: box-shadow 0.2s; }
     .ed-cover:hover, .ed-cover.is-drag { box-shadow: inset 0 0 0 2px var(--brand-1); }
@@ -289,6 +314,23 @@
     .ed-sw[data-sw='none'] { background: linear-gradient(135deg, transparent 45%, var(--bad) 45% 55%, transparent 55%); }
     .ed-sw[data-sw='brand'] { --sw: var(--brand-1); } .ed-sw[data-sw='green'] { --sw: var(--ok); } .ed-sw[data-sw='orange'] { --sw: var(--warn); }
     .ed-sw[data-sw='red'] { --sw: var(--bad); } .ed-sw[data-sw='gray'] { --sw: var(--muted); } .ed-sw[data-sw='yellow'] { --sw: var(--brand-2); }
+
+    /* A578 · выбор живой карточки */
+    .ed-pop:has(.ed-embed-pick:not([style*='none'])) { width: 460px; }
+    .ed-embed-pick { display: grid; gap: 8px; }
+    .ed-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 11px; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--ed-line); }
+    .ed-float .ed-seg button:not(.btn) { justify-content: center; padding: 0.35rem 0.5rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600; color: var(--ed-ink); }
+    .ed-float .ed-seg button.is-on:not(.btn) { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 0.15), inset 0 0 0 1px var(--ed-line); }
+    .ed-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ed-float .ed-tabs button:not(.btn) { /* :not — перебить общее .ed-float button:not(.ed-btn):not(.btn) с width:100% */  width: auto; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; color: var(--ed-ink); box-shadow: inset 0 0 0 1px var(--ed-line); }
+    .ed-float .ed-tabs button:not(.btn):hover { box-shadow: inset 0 0 0 1px var(--ed-grid); }
+    .ed-float .ed-tabs button.is-on:not(.btn) { background: var(--ink); color: var(--ink-text); box-shadow: none; }
+    .ed-check { width: 16px; height: 16px; flex: none; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--ed-grid); display: grid; place-items: center; }
+    .ed-results button.is-picked .ed-check { background: var(--brand-1); box-shadow: none; }
+    .ed-results button.is-picked .ed-check::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 800; }
+    .ed-results button.is-picked { background: color-mix(in oklab, var(--brand-1) 10%, var(--card)); }
+    .ed-pick-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ed-line); }
+    .ed-embed > .embed-card, .ed-embed > .embed-compare { pointer-events: none; }
 
     /* структура статьи */
     .ed-outline { width: 320px; max-height: min(60vh, 420px); overflow-y: auto; padding: 8px; }
