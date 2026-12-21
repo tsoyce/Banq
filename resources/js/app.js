@@ -61,6 +61,26 @@ Alpine.store('nav', {
 });
 desktop.addEventListener('change', (e) => { if (e.matches) Alpine.store('nav').drawer = false; });
 
+// A578 · «Добавить» (как у WordPress): мышью — меню по наведению, щелчок по кнопке — сразу новая публикация;
+// касанием — первое касание открывает меню (наведения на телефоне нет), второе — переход.
+Alpine.data('addMenu', () => ({
+    open: false, touch: false, _t: null,
+    hover(on) {
+        if (this.touch) return;
+        clearTimeout(this._t);
+        this._t = setTimeout(() => (this.open = on), on ? 80 : 220);
+    },
+    tap(e) {
+        if (this.touch && !this.open) { e.preventDefault(); this.open = true; }
+    },
+    show(focus) {
+        this.open = true;
+        if (focus) this.$nextTick(() => this.$root.querySelector('[role=menuitem]')?.focus());
+    },
+    close(back) { this.open = false; if (back) this.$root.querySelector('.add-menu-btn')?.focus(); },
+    leave(e) { if (!this.$root.contains(e.relatedTarget)) this.open = false; },
+}));
+
 // A62 · Hero-слайдер главной: автосмена (interval сек, 0 — вручную), пауза при наведении/фокусе и в фоновой вкладке,
 // свайп, стрелки. Прогресс — CSS-переменная --p на корне (без перерисовки Alpine каждый кадр).
 Alpine.data('heroSlider', (n = 1, interval = 7) => ({

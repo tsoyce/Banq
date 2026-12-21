@@ -19,7 +19,7 @@ class HtmlSanitizer
         'a' => ['href', 'title', 'target', 'rel', 'data-button'], 'ul' => [], 'ol' => ['start'], 'li' => [], 'blockquote' => [], 'pre' => [],
         'figure' => ['data-gallery', 'data-size', 'data-align'], 'figcaption' => [], 'img' => ['src', 'alt', 'width', 'height', 'title', 'data-size', 'data-align'], // A577 · размер и обтекание картинки
         'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth', 'style'], 'td' => ['colspan', 'rowspan', 'colwidth', 'style'], 'colgroup' => [], 'col' => ['style'], // A575 · ширина колонок и выравнивание из редактора
-        'aside' => ['data-tone'], 'div' => ['data-embed', 'data-slug', 'data-columns', 'data-column'], 'span' => ['data-color'], // A577 · колонки, цвет текста
+        'aside' => ['data-tone'], 'div' => ['data-embed', 'data-slug', 'data-view', 'data-items', 'data-columns', 'data-column'], 'span' => ['data-color'], // A577 · колонки, цвет текста
     ];
 
     /** A577 · Палитра цвета текста и маркера (те же имена — в editor.js COLORS и в blog.css). */
@@ -30,7 +30,7 @@ class HtmlSanitizer
 
     public const TONES = ['info', 'tip', 'warn', 'money'];
 
-    public const EMBEDS = ['bank', 'deposit', 'card', 'package', 'payment_system', 'loan', 'youtube']; // A43 · youtube: data-slug = id видео; A87: loan
+    public const EMBEDS = ['bank', 'deposit', 'card', 'package', 'payment_system', 'loan', 'youtube', 'card_tier', 'perk', 'author_rating', 'compare']; // A43 · youtube: data-slug = id видео; A87: loan
 
     public function clean(?string $html): string
     {
@@ -177,10 +177,20 @@ class HtmlSanitizer
             $el->setAttribute('data-tone', 'info');
         }
         if ($tag === 'div' && $el->hasAttribute('data-embed')) {
-            if (! in_array($el->getAttribute('data-embed'), self::EMBEDS, true) || ! preg_match('/^[a-z0-9_-]{1,191}$/i', $el->getAttribute('data-slug'))) {
-                $el->removeAttribute('data-embed');
-                $el->removeAttribute('data-slug');
+            // A578 · сравнение — список «тип:адрес» на 2–4 продукта вместо одного адреса; вид — строка или карточка
+            $type = $el->getAttribute('data-embed');
+            $ok = $type === 'compare'
+                ? preg_match('/^[a-z_]{2,20}:[a-z0-9_-]{1,191}(,[a-z_]{2,20}:[a-z0-9_-]{1,191}){1,3}$/i', $el->getAttribute('data-items'))
+                : in_array($type, self::EMBEDS, true) && preg_match('/^[a-z0-9_-]{1,191}$/i', $el->getAttribute('data-slug'));
+            if (! $ok) {
+                foreach (['data-embed', 'data-slug', 'data-items', 'data-view'] as $a) {
+                    $el->removeAttribute($a);
+                }
             }
+            if ($el->hasAttribute('data-view') && ! in_array($el->getAttribute('data-view'), ['row', 'card'], true)) {
+                $el->removeAttribute('data-view');
+            }
+            $type === 'compare' ? $el->removeAttribute('data-slug') : $el->removeAttribute('data-items');
         }
         // A577 · значения из редактора — только из своих списков: размер s|m, обтекание left|right, цвет из палитры (число колонок — в walk)
         $only = ['data-size' => ['s', 'm'], 'data-align' => ['left', 'right'], 'data-color' => self::COLORS, 'data-column' => [''], 'data-button' => ['']];

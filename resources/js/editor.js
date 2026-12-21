@@ -13,7 +13,8 @@ import CharacterCount from '@tiptap/extension-character-count';
 import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
-import { NodeSelection, TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { CellSelection, TableMap } from '@tiptap/pm/tables';
 
 const csrf = () => document.querySelector('meta[name=csrf-token]')?.content;
@@ -50,9 +51,10 @@ const Embed = (previewUrl) => Node.create({
         return {
             type: { default: null, parseHTML: (el) => el.getAttribute('data-embed'), renderHTML: (a) => ({ 'data-embed': a.type }) },
             slug: { default: null, parseHTML: (el) => el.getAttribute('data-slug'), renderHTML: (a) => ({ 'data-slug': a.slug }) },
+            view: { default: null, parseHTML: (el) => (el.getAttribute('data-view') === 'card' ? 'card' : null), renderHTML: (a) => (a.view ? { 'data-view': a.view } : {}) }, // A578 · строка или большая карточка
         };
     },
-    parseHTML() { return [{ tag: 'div[data-embed]' }]; },
+    parseHTML() { return [{ tag: 'div[data-embed]', getAttrs: (el) => (el.getAttribute('data-embed') === 'compare' ? false : null) }]; },
     renderHTML({ HTMLAttributes }) { return ['div', HTMLAttributes]; },
     addNodeView() {
         return ({ node }) => {
@@ -60,9 +62,33 @@ const Embed = (previewUrl) => Node.create({
             dom.className = 'ed-embed';
             const tag = `<span class="ed-embed-tag">${node.attrs.type === 'youtube' ? 'видео' : 'живая карточка'}</span>`;
             dom.innerHTML = tag + '<div class="embed-missing">Загружаю превью…</div>';
-            fetch(`${previewUrl}?type=${encodeURIComponent(node.attrs.type)}&slug=${encodeURIComponent(node.attrs.slug)}`)
+            fetch(`${previewUrl}?type=${encodeURIComponent(node.attrs.type)}&slug=${encodeURIComponent(node.attrs.slug)}&view=${node.attrs.view || 'row'}`)
                 .then((r) => r.text())
                 .then((html) => { dom.innerHTML = tag + html; });
+            return { dom };
+        };
+    },
+});
+
+// A578 · Живое сравнение 2–4 продуктов: <div data-embed="compare" data-items="deposit:a,card:b">
+const Compare = (previewUrl) => Node.create({
+    name: 'compare',
+    group: 'block',
+    atom: true,
+    draggable: true,
+    selectable: true,
+    addAttributes() {
+        return { items: { default: [], parseHTML: (el) => (el.getAttribute('data-items') || '').split(',').filter(Boolean), renderHTML: (a) => ({ 'data-items': a.items.join(',') }) } };
+    },
+    parseHTML() { return [{ tag: 'div[data-embed="compare"]', priority: 60 }]; },
+    renderHTML({ HTMLAttributes }) { return ['div', { 'data-embed': 'compare', ...HTMLAttributes }]; },
+    addNodeView() {
+        return ({ node }) => {
+            const dom = document.createElement('div');
+            dom.className = 'ed-embed';
+            const tag = `<span class="ed-embed-tag">сравнение · ${node.attrs.items.length}</span>`;
+            dom.innerHTML = tag + '<div class="embed-missing">Загружаю превью…</div>';
+            fetch(`${previewUrl}?type=compare&items=${encodeURIComponent(node.attrs.items.join(','))}`).then((r) => r.text()).then((html) => { dom.innerHTML = tag + html; });
             return { dom };
         };
     },
@@ -86,6 +112,56 @@ const patchNode = (editor, getPos, attrs) => editor.chain().command(({ tr }) => 
 const typing = (dom) => dom.contains(document.activeElement) && document.activeElement.matches('input, textarea');
 
 // <figure data-gallery="…"><figure><img><figcaption?></figure>…<figcaption?></figure> — атом с картинками в атрибутах
+// ── A578 · Поиск с заменой ─────────────────────────────
+// Совпадения ищутся внутри абзаца целиком (текст через жирный/ссылку тоже находится), без учёта регистра.
+// Подсветка — декорациями: в документ ничего не пишется.
+const findKey = new PluginKey('find');
+const findMatches = (doc, q) => {
+    const out = [];
+    if (!q) return out;
+    const needle = q.toLocaleLowerCase('ru');
+    doc.descendants((node, pos) => {
+        if (!node.isTextblock) return true;
+        let text = '';
+        const at = [];
+        node.forEach((child, off) => {
+            const s = child.isText ? child.text : '\ufffc';
+            for (let i = 0; i < s.length; i++) at.push(pos + 1 + off + i);
+            text += s;
+        });
+        const low = text.toLocaleLowerCase('ru');
+        for (let i = low.indexOf(needle); i >= 0 && out.length < 2000; i = low.indexOf(needle, i + needle.length)) {
+            out.push({ from: at[i], to: at[i + needle.length - 1] + 1 });
+        }
+        return false;
+    });
+    return out;
+};
+const Find = Extension.create({
+    name: 'find',
+    addProseMirrorPlugins() {
+        return [new Plugin({
+            key: findKey,
+            state: {
+                init: () => ({ q: '', i: 0, hits: [] }),
+                apply(tr, v) {
+                    const m = tr.getMeta(findKey);
+                    if (!m && !tr.docChanged) return v;
+                    const q = m?.q ?? v.q;
+                    const hits = findMatches(tr.doc, q);
+                    return { q, hits, i: Math.min(Math.max(0, m?.i ?? v.i), Math.max(0, hits.length - 1)) };
+                },
+            },
+            props: {
+                decorations(state) {
+                    const { hits, i } = findKey.getState(state);
+                    return hits.length ? DecorationSet.create(state.doc, hits.map((h, k) => Decoration.inline(h.from, h.to, { class: k === i ? 'ed-hit is-cur' : 'ed-hit' }))) : null;
+                },
+            },
+        })];
+    },
+});
+
 const Gallery = (upload) => Node.create({
     name: 'gallery',
     group: 'block',
@@ -121,17 +197,16 @@ const Gallery = (upload) => Node.create({
                     <div class="ed-gallery-bar">
                         <span class="ed-gallery-tag">Галерея · ${list.length}</span>
                         <span class="ed-gallery-layouts" role="radiogroup" aria-label="Вид галереи">${LAYOUTS.map(([v, t]) => `<button type="button" role="radio" aria-checked="${v === layout}" class="${v === layout ? 'is-on' : ''}" data-layout="${v}">${t}</button>`).join('')}</span>
+                        <span class="ed-gallery-hint" title="Фото переставляются перетаскиванием; пальцем — удержать и вести">${list.length > 1 ? '⇄ перетащите' : ''}</span>
                         <label class="ed-gallery-add">+ Картинки<input type="file" accept="image/*" multiple hidden></label>
                     </div>
                     <div class="ed-gallery-grid">${list.map((i, n) => `
                         <div class="ed-gi" data-i="${n}">
                             <img src="${esc(i.src)}" alt="${esc(i.alt)}" draggable="false">
                             <span class="ed-gi-tools">
-                                <button type="button" data-move="-1" title="Левее" aria-label="Левее"${n === 0 ? ' disabled' : ''}>←</button>
-                                <button type="button" data-move="1" title="Правее" aria-label="Правее"${n === list.length - 1 ? ' disabled' : ''}>→</button>
                                 <button type="button" data-remove title="Убрать из галереи" aria-label="Убрать">✕</button>
                             </span>
-                            <input type="text" data-cap value="${esc(i.caption)}" placeholder="Подпись" maxlength="300">
+                            <input type="text" data-cap value="${esc(i.caption)}" placeholder="Подпись" maxlength="300" title="Alt + ← → — переставить" aria-label="Подпись. Alt и стрелки — переставить картинку">
                         </div>`).join('')}</div>
                     <input type="text" class="ed-gallery-cap" data-gcap value="${esc(caption)}" placeholder="Подпись ко всей галерее (необязательно)" maxlength="300">`;
             };
@@ -147,11 +222,94 @@ const Gallery = (upload) => Node.create({
                     if (!list.length) return editor.chain().focus().setNodeSelection(getPos()).deleteSelection().run();
                     return set({ images: list });
                 }
-                if (b.dataset.move) {
-                    const k = n + +b.dataset.move;
-                    [list[n], list[k]] = [list[k], list[n]];
-                    return set({ images: list });
+            });
+            // A578 · переставить картинку — перетаскиванием (мышью сразу, пальцем — после короткого удержания,
+            // чтобы обычный свайп листал страницу), вместо стрелок ← →. Порядок меняется в DOM на лету, в документ — при отпускании.
+            const grid = () => dom.querySelector('.ed-gallery-grid');
+            let drag = null;
+            const endDrag = (commit) => {
+                if (!drag) return;
+                clearTimeout(drag.hold);
+                const { item, ghost, on } = drag;
+                drag = null;
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                window.removeEventListener('pointercancel', onCancel);
+                window.removeEventListener('touchmove', noScroll);
+                ghost?.remove();
+                item.classList.remove('is-dragging');
+                dom.classList.remove('is-sorting');
+                if (!on) return;
+                const order = [...grid().children].map((el) => +el.dataset.i);
+                if (commit && order.some((v, k) => v !== k)) { const list = images(); set({ images: order.map((k) => list[k]) }); }
+                else draw();
+            };
+            const noScroll = (e) => { if (drag?.on) e.preventDefault(); };
+            const begin = () => {
+                const d = drag;
+                d.on = true;
+                const r = d.item.getBoundingClientRect();
+                d.dx = d.x - r.left; d.dy = d.y - r.top;
+                d.ghost = d.item.querySelector('img').cloneNode();
+                d.ghost.className = 'ed-gi-ghost';
+                Object.assign(d.ghost.style, { width: r.width + 'px', height: d.item.querySelector('img').offsetHeight + 'px', left: r.left + 'px', top: r.top + 'px' });
+                document.body.append(d.ghost);
+                d.item.classList.add('is-dragging');
+                dom.classList.add('is-sorting');
+                navigator.vibrate?.(10);
+            };
+            const onMove = (e) => {
+                const d = drag;
+                if (!d) return;
+                if (!d.on) {
+                    const far = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+                    if (d.touch) { if (far > 8) endDrag(false); return; } // палец поехал раньше удержания — это прокрутка
+                    if (far < 4) return;
+                    begin();
                 }
+                e.preventDefault();
+                d.ghost.style.transform = `translate(${e.clientX - d.x}px, ${e.clientY - d.y}px) rotate(-2deg) scale(1.03)`;
+                const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ed-gi');
+                if (!over || over === d.item || over.parentNode !== grid()) return;
+                const kids = [...grid().children];
+                grid().insertBefore(d.item, kids.indexOf(over) > kids.indexOf(d.item) ? over.nextSibling : over);
+            };
+            const onUp = () => endDrag(true);
+            const onCancel = () => endDrag(false);
+            dom.addEventListener('pointerdown', (e) => {
+                const item = e.target.closest('.ed-gi');
+                if (!item || e.button > 0 || e.target.closest('input, button') || current.attrs.images.length < 2) return;
+                const touch = e.pointerType !== 'mouse';
+                if (!touch) e.preventDefault();
+                drag = { item, x: e.clientX, y: e.clientY, touch, on: false };
+                if (touch) drag.hold = setTimeout(() => drag && begin(), 280);
+                window.addEventListener('pointermove', onMove, { passive: false });
+                window.addEventListener('pointerup', onUp);
+                window.addEventListener('pointercancel', onCancel);
+                window.addEventListener('touchmove', noScroll, { passive: false });
+            });
+            dom.addEventListener('contextmenu', (e) => { if (drag?.on) e.preventDefault(); }); // долгое касание не открывает меню картинки
+            dom.addEventListener('keydown', (e) => {
+                if (!e.altKey || !e.target.matches('[data-cap]') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                e.preventDefault();
+                const n = +e.target.closest('.ed-gi').dataset.i, k = n + (e.key === 'ArrowLeft' ? -1 : 1), list = images();
+                if (k < 0 || k >= list.length) return;
+                [list[n], list[k]] = [list[k], list[n]];
+                set({ images: list });
+                draw();
+                dom.querySelector(`.ed-gi[data-i="${k}"] [data-cap]`)?.focus();
+            });
+            // A578 · файлы с рабочего стола, брошенные на галерею, — в эту галерею, а не отдельными картинками рядом
+            dom.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); dom.classList.add('is-drop'); } });
+            dom.addEventListener('dragleave', (e) => { if (!dom.contains(e.relatedTarget)) dom.classList.remove('is-drop'); });
+            dom.addEventListener('drop', async (e) => {
+                const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+                dom.classList.remove('is-drop');
+                if (!files.length) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const added = (await Promise.all(files.map(upload))).filter(Boolean);
+                if (added.length) set({ images: [...images(), ...added] });
             });
             dom.addEventListener('input', (e) => {
                 if (e.target.matches('[data-gcap]')) return set({ caption: e.target.value });
@@ -178,7 +336,7 @@ const Gallery = (upload) => Node.create({
                     else dom.querySelector('.ed-gallery-tag').textContent = `Галерея · ${updated.attrs.images.length}`;
                     return true;
                 },
-                stopEvent: (e) => !!e.target.closest?.('input, button, label'),
+                stopEvent: (e) => !!e.target.closest?.('input, button, label') || (/^(pointer|mouse|touch)/.test(e.type) && !!e.target.closest?.('.ed-gi')) || (/^(drag|drop)/.test(e.type) && !!e.dataTransfer?.types.includes('Files')),
                 ignoreMutation: () => true,
             };
         };
@@ -359,12 +517,15 @@ export default function registerEditor(Alpine) {
         slash: null,           // A575 · меню «/»: { q, from, to, x, y, list }
         slashI: 0,
         plusY: null, plusX: 0, // A575 · кнопка «+» у пустой строки
+        find: null, findN: 0, findI: 0, // A578 · поиск с заменой: { q, r }
+        grip: null, // A578 · ручка блока слева: тянуть — переставить, щелчок — меню блока
         linkUrl: '', linkHref: '', linkResults: [], linkI: 0,
         imgAlt: '', gridR: 3, gridC: 3, ytUrl: '',
         cellAlign: null, headerOn: false,
         cm: null,              // A576 · меню правой кнопки: { x, y, groups }
         outline: [],           // A576 · структура: заголовки статьи
         htmlMode: false, htmlText: '', // A577 · правка HTML-кода
+        embedQ: '', embedType: '', embedView: 'row', _comparePos: null, embedPick: [], embedItems: [], embedBusy: false, // A578 · выбор живой карточки
         uploading: false,
         title: cfg.title || '', lead: cfg.lead || '', slug: cfg.slug || '', seoTitle: cfg.seoTitle || '', seoDescription: cfg.seoDescription || '',
         cover: cfg.cover || '', coverPreview: cfg.coverUrl || '', coverDrag: false,
@@ -389,7 +550,7 @@ export default function registerEditor(Alpine) {
                     Image.configure({ inline: false, allowBase64: false }),
                     TableKit.configure({ table: { resizable: true, cellMinWidth: 60 } }), // A575 · границы колонок тянутся мышью
                     Highlight, Subscript, Superscript,
-                    Callout, Embed(cfg.embedUrl),
+                    Callout, Embed(cfg.embedUrl), Compare(cfg.embedUrl), Find, // A578
                     Gallery((file) => self.upload(file)), FigureImage, // A52
                     Placeholder.configure({
                         placeholder: ({ node, editor: ed }) => node.type.name === 'heading' ? 'Заголовок раздела'
@@ -460,6 +621,9 @@ export default function registerEditor(Alpine) {
             document.addEventListener('focusin', () => this.place());
             // A576 · правый щелчок — инструменты того, на чём щёлкнули (Shift + правый щелчок — меню браузера с орфографией)
             editor.view.dom.addEventListener('contextmenu', (e) => this.openMenu(e));
+            // A578 · ручка блока (как у Gutenberg/Notion): наводите на абзац, таблицу, галерею — слева ⋮⋮
+            editor.view.dom.addEventListener('mousemove', (e) => this.gripAt(e));
+            this._paper.addEventListener('mouseleave', (e) => { if (!e.relatedTarget?.closest?.('.ed-grip')) { this.grip = null; this._gripEl = null; } });
             // в режиме «только текст» лист прокручивается внутри формы, а не окна
             this.$el.addEventListener('scroll', () => { this.place(); this.cm = null; }, { passive: true });
             window.addEventListener('scroll', () => { this.cm = null; }, { passive: true });
@@ -471,6 +635,8 @@ export default function registerEditor(Alpine) {
         sync() {
             const html = editor.isEmpty ? '' : editor.getHTML();
             this.$refs.input.value = html;
+            if (this.find) { const st = findKey.getState(editor.state); this.findN = st.hits.length; this.findI = st.i; }
+            if (!this._gripDrag) { this.grip = null; this._gripEl = null; } // A578 · текст сдвинул блоки — ручка встанет заново при движении мыши
             this.words = editor.storage.characterCount.words();
             this.chars = editor.storage.characterCount.characters();
             this.minutes = Math.max(1, Math.round(this.words / 180));
@@ -509,7 +675,7 @@ export default function registerEditor(Alpine) {
             if (this.cm) { this.cm = null; return; }
             const had = this.menu || this.pop || this.slash || this.bubble?.kind === 'edit';
             if (this.slash) this._slashOff = this.slash.from;
-            this.menu = null; this.pop = null; this.slash = null;
+            this.menu = null; this.pop = null; this.slash = null; this._comparePos = null;
             if (this.bubble?.kind === 'edit') { this.bubble = null; editor.commands.focus(); }
             if (!had && this.focus) this.focus = false;
         },
@@ -548,7 +714,7 @@ export default function registerEditor(Alpine) {
             this.bar = null;
             if (inPaper) {
                 let dom = null, kind = null;
-                if (sel instanceof NodeSelection && ['image', 'figureImage', 'embed', 'gallery'].includes(sel.node.type.name)) {
+                if (sel instanceof NodeSelection && ['image', 'figureImage', 'embed', 'gallery', 'compare'].includes(sel.node.type.name)) {
                     kind = sel.node.type.name;
                     dom = view.nodeDOM(sel.from);
                     if (this._barPos !== sel.from) { this._barPos = sel.from; this.imgAlt = sel.node.attrs.alt || ''; }
@@ -565,7 +731,7 @@ export default function registerEditor(Alpine) {
                     const bar = kind === 'table'
                         ? { kind, x: Math.max(r.left - paper.left, 8), y: Math.max(r.top - 48, top) - paper.top }
                         : { kind, x: Math.max(r.left - paper.left + 8, 8), y: Math.max(r.top + 8, top) - paper.top };
-                    this.bar = { ...bar, mw: paper.width - bar.x - 8, size: sel.node?.attrs?.size || null, align: sel.node?.attrs?.align || null }; // не шире листа
+                    this.bar = { ...bar, mw: paper.width - bar.x - 8, size: sel.node?.attrs?.size || null, align: sel.node?.attrs?.align || null, view: sel.node?.attrs?.view || null, yt: sel.node?.attrs?.type === 'youtube' }; // не шире листа
                 }
             }
 
@@ -622,6 +788,7 @@ export default function registerEditor(Alpine) {
         },
         keydown(e) {
             const mod = e.metaKey || e.ctrlKey;
+            if (mod && !e.altKey && (e.code === 'KeyF' || e.code === 'KeyH') && !e.shiftKey) { e.preventDefault(); this.openFind(e.code === 'KeyH'); return true; } // A578 · Ctrl+F — поиск в тексте статьи, Ctrl+H — с заменой
             if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); this.openLink(); return true; } // ⌘K в тексте — ссылка, а не поиск админки
             // A576 · блоки: Alt+Shift+↑/↓ — переставить, Ctrl+Shift+D — повторить
             if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { this.moveBlock(e.key === 'ArrowUp' ? -1 : 1); return true; }
@@ -674,8 +841,8 @@ export default function registerEditor(Alpine) {
             const c = editor.view.coordsAtPos(editor.state.selection.from);
             this.menu = null;
             this.gridR = 3; this.gridC = 3; this.ytUrl = '';
-            if (kind === 'embed') { this.lookupQ = ''; this.lookupItems = []; this.lookupFor = 'embed'; }
-            this.pop = { kind, x: Math.max(8, Math.min(c.left - paper.left, paper.width - 348)), y: c.bottom + 8 - paper.top };
+            if (kind === 'embed') { this.embedQ = ''; this.embedItems = []; if (!this._comparePos) { this.embedPick = []; this.embedView = 'row'; } this.embedSearch(); }
+            this.pop = { kind, x: Math.max(8, Math.min(c.left - paper.left, paper.width - (kind === 'embed' ? 468 : 348))), y: c.bottom + 8 - paper.top };
             this.$nextTick(() => this._paper.querySelector(`[x-ref="pop_${kind}"]`)?.focus());
         },
 
@@ -707,7 +874,7 @@ export default function registerEditor(Alpine) {
             e.preventDefault();
             const sel = state.selection;
             const atom = hit.inside >= 0 ? state.doc.nodeAt(hit.inside) : null;
-            if (atom && ['image', 'figureImage', 'gallery', 'embed'].includes(atom.type.name)) {
+            if (atom && ['image', 'figureImage', 'gallery', 'embed', 'compare'].includes(atom.type.name)) {
                 if (!(sel instanceof NodeSelection && sel.from === hit.inside)) editor.commands.setNodeSelection(hit.inside);
             } else if (sel instanceof CellSelection) {
                 if (!e.target.closest('.selectedCell')) editor.commands.setTextSelection(hit.pos); // щелчок мимо выделенных ячеек — курсор туда
@@ -758,7 +925,10 @@ export default function registerEditor(Alpine) {
                     .map(([v, t]) => it('layout:' + v, t, null, { on: sel.node.attrs.layout === v })) });
                 g.push({ items: [it('gadd', 'Добавить картинки', 'image')] });
             } else if (kind === 'embed') {
-                g.push({ title: sel.node.attrs.type === 'youtube' ? 'Видео' : 'Живая карточка', items: [] });
+                const yt = sel.node.attrs.type === 'youtube';
+                g.push({ title: yt ? 'Видео' : 'Живая карточка', row: yt ? null : 'text', items: yt ? [] : [it('view:row', 'Строка', null, { on: !sel.node.attrs.view }), it('view:card', 'Карточка', null, { on: sel.node.attrs.view === 'card' })] });
+            } else if (kind === 'compare') {
+                g.push({ title: 'Сравнение', items: [it('compare-edit', 'Изменить состав', 'pen')] });
             } else {
                 g.push({ row: 'icon', items: [
                     it('bold', 'Жирный', 'bold', { on: this.is('bold'), kbd: 'Mod+B' }),
@@ -832,6 +1002,8 @@ export default function registerEditor(Alpine) {
             if (id.startsWith('color:')) return run((c) => (id.slice(6) ? c.setMark('textColor', { color: id.slice(6) }) : c.unsetMark('textColor')));
             if (id.startsWith('mark:')) return run((c) => (id.slice(5) ? c.setMark('highlight', { color: id.slice(5) === 'yellow' ? null : id.slice(5) }) : c.unsetMark('highlight')));
             if (id.startsWith('size:') || id.startsWith('float:')) return this.imgLayout(id);
+            if (id.startsWith('view:')) return this.embedViewSet(id.slice(5)); // A578
+            if (id === 'compare-edit') return this.editCompare();
             switch (id) {
                 case 'link': return this.openLink();
                 case 'button': return this.toggleButton();
@@ -931,6 +1103,107 @@ export default function registerEditor(Alpine) {
         },
 
         // ── A576 · Блок целиком: переставить, повторить, удалить ──
+        // ── A578 · Поиск с заменой ──────────────────────────
+        openFind(replace = false) {
+            const { state } = editor;
+            const sel = state.selection;
+            const picked = !sel.empty && !(sel instanceof NodeSelection) ? state.doc.textBetween(sel.from, sel.to, ' ').slice(0, 100) : '';
+            this.find = { q: picked || this.find?.q || '', r: this.find?.r || '', replace: replace || !!this.find?.replace };
+            this.findRun(0);
+            this.$nextTick(() => { const el = this._toolbar.querySelector(replace && this.find.q ? '[x-ref=findR]' : '[x-ref=findQ]'); el?.focus(); el?.select(); });
+        },
+        findRun(i = this.findI, jump = false) {
+            const { view } = editor;
+            view.dispatch(view.state.tr.setMeta(findKey, { q: this.find?.q || '', i }).setMeta('addToHistory', false));
+            const st = findKey.getState(view.state);
+            this.findN = st.hits.length; this.findI = st.i;
+            const h = st.hits[st.i];
+            if (jump && h) {
+                view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, h.from, h.to)).setMeta('addToHistory', false));
+                view.domAtPos(h.from).node?.parentElement?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); // курсор в поле поиска — лист сам к совпадению не прокрутится
+            }
+        },
+        findStep(d) {
+            if (!this.findN) return;
+            this.findRun((this.findI + d + this.findN) % this.findN, true);
+        },
+        replaceOne() {
+            const st = findKey.getState(editor.state), h = st.hits[st.i];
+            if (!h) return;
+            const r = this.find.r;
+            editor.view.dispatch(r ? editor.state.tr.insertText(r, h.from, h.to) : editor.state.tr.delete(h.from, h.to));
+            this.findRun(st.i, true); // следующее совпадение встаёт на место заменённого
+        },
+        replaceAll() {
+            const st = findKey.getState(editor.state);
+            if (!st.hits.length) return;
+            const tr = editor.state.tr, r = this.find.r;
+            [...st.hits].reverse().forEach((h) => (r ? tr.insertText(r, h.from, h.to) : tr.delete(h.from, h.to)));
+            editor.view.dispatch(tr);
+            const n = st.hits.length;
+            this.findRun(0);
+            this.toast(`Заменено: ${n}`);
+        },
+        closeFind() {
+            this.find = null;
+            editor.view.dispatch(editor.state.tr.setMeta(findKey, { q: '' }).setMeta('addToHistory', false));
+            this.findN = 0;
+            editor.commands.focus();
+        },
+
+        // ── A578 · Ручка блока ──────────────────────────────
+        gripBlock(el) {
+            const root = editor.view.dom;
+            while (el && el.parentNode !== root) el = el.parentNode;
+            return el && el.nodeType === 1 ? el : null;
+        },
+        gripAt(e) {
+            if (this.htmlMode || matchMedia('(pointer: coarse)').matches || this._gripDrag) return;
+            const el = this.gripBlock(e.target);
+            if (!el || el === this._gripEl) return;
+            const { view } = editor;
+            let pos;
+            try { pos = view.state.doc.resolve(view.posAtDOM(el, 0)); } catch { return; }
+            const at = pos.depth ? pos.before(1) : pos.pos;
+            const node = view.state.doc.nodeAt(at);
+            if (!node || (node.type.name === 'paragraph' && !node.content.size)) { this.grip = null; this._gripEl = null; return; } // у пустой строки свой «+»
+            this._gripEl = el;
+            const r = el.getBoundingClientRect(), paper = this._paper.getBoundingClientRect();
+            const line = parseFloat(getComputedStyle(el).lineHeight) || 28;
+            this.grip = { pos: at, x: Math.max(2, r.left - paper.left - 30), y: r.top - paper.top + Math.min(line, r.height) / 2 - 12 };
+        },
+        gripStart(e) {
+            const g = this.grip;
+            if (!g) return;
+            const { view, state } = editor;
+            const node = state.doc.nodeAt(g.pos);
+            if (!node) return;
+            const sel = NodeSelection.create(state.doc, g.pos);
+            view.dispatch(state.tr.setSelection(sel));
+            const slice = sel.content();
+            const { dom, text } = view.serializeForClipboard(slice);
+            e.dataTransfer.clearData();
+            e.dataTransfer.setData('text/html', dom.innerHTML);
+            e.dataTransfer.setData('text/plain', text);
+            e.dataTransfer.effectAllowed = 'copyMove';
+            if (this._gripEl) e.dataTransfer.setDragImage(this._gripEl, 0, 0);
+            view.dragging = { slice, move: true };
+            this._gripDrag = true;
+            this._gripEl?.classList.add('ed-dragging');
+        },
+        gripEnd() {
+            this._gripDrag = false;
+            this._gripEl?.classList.remove('ed-dragging');
+            this._gripEl = null;
+            this.grip = null;
+        },
+        gripMenu() {
+            const el = this._gripEl;
+            if (!this.grip || !el) return;
+            const r = el.getBoundingClientRect();
+            this.openMenu({ clientX: r.left + 4, clientY: r.top + 6, target: el, shiftKey: false, preventDefault() {} });
+        },
+
         topBlock() {
             const sel = editor.state.selection;
             if (sel instanceof NodeSelection && sel.$from.depth === 0) return { pos: sel.from, node: sel.node };
@@ -1140,10 +1413,56 @@ export default function registerEditor(Alpine) {
         },
         removeNode() { editor.chain().focus().deleteSelection().run(); },
 
+        // ── A578 · Живые карточки: вид продукта, поиск или витрина вида, строка / карточка / сравнение ──
+        async embedSearch() {
+            const q = this.embedQ.trim();
+            if (q.length < 2 && !this.embedType) { this.embedItems = []; return; }
+            const url = new URL(cfg.lookupUrl, location.href);
+            if (q) url.searchParams.set('q', q);
+            if (this.embedType) { url.searchParams.set('type', this.embedType); url.searchParams.set('browse', '1'); }
+            this.embedBusy = true;
+            try {
+                const d = await (await fetch(url, { headers: { Accept: 'application/json' } })).json();
+                if (this.embedQ.trim() === q) this.embedItems = d.items.filter((i) => i.embeddable);
+                d.items.forEach((i) => (this.linkItems[i.key] = i));
+            } catch {}
+            this.embedBusy = false;
+        },
+        embedTab(t) { this.embedType = this.embedType === t ? '' : t; this.embedSearch(); this._paper.querySelector('[x-ref="pop_embed"]')?.focus(); },
+        pickEmbed(item) {
+            if (this.embedView !== 'compare') return this.insertEmbed(item);
+            const i = this.embedPick.indexOf(item.key);
+            if (i >= 0) this.embedPick.splice(i, 1);
+            else if (this.embedPick.length < 4) this.embedPick.push(item.key);
+            else this.toast('В сравнении — до четырёх продуктов');
+        },
         insertEmbed(item) {
-            editor.chain().focus().insertContent({ type: 'embed', attrs: { type: item.type, slug: item.key.split(':')[1] } }).run();
+            const [type, ...rest] = item.key.split(':');
+            editor.chain().focus().insertContent({ type: 'embed', attrs: { type, slug: rest.join(':'), view: this.embedView === 'card' ? 'card' : null } }).run();
             this.addLink(item);
             this.pop = null;
+        },
+        insertCompare() {
+            if (this.embedPick.length < 2) return this.toast('Отметьте два-четыре продукта');
+            const node = { type: 'compare', attrs: { items: [...this.embedPick] } };
+            const c = editor.chain().focus();
+            if (this._comparePos != null) c.setNodeSelection(this._comparePos).deleteSelection();
+            c.insertContent(node).run();
+            this.embedPick.forEach((k) => this.linkItems[k] && this.addLink(this.linkItems[k]));
+            this._comparePos = null;
+            this.pop = null;
+        },
+        editCompare() { // состав сравнения: та же панель выбора с отмеченными продуктами
+            const sel = editor.state.selection;
+            if (!(sel instanceof NodeSelection) || sel.node.type.name !== 'compare') return;
+            this._comparePos = sel.from;
+            this.embedPick = [...sel.node.attrs.items]; this.embedView = 'compare';
+            this.lookup('', this.embedPick); // подписи отмеченных
+            this.openPop('embed');
+        },
+        embedViewSet(v) {
+            const sel = editor.state.selection;
+            if (sel instanceof NodeSelection && sel.node.type.name === 'embed') editor.chain().focus().updateAttributes('embed', { view: v === 'card' ? 'card' : null }).setNodeSelection(sel.from).run();
         },
         insertYoutube() {
             const id = youtubeId(this.ytUrl);

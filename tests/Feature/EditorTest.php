@@ -107,17 +107,63 @@ class EditorTest extends TestCase
         $this->assertStringContainsString('<details><summary>Вопрос?</summary><p>Ответ.</p></details>', $html);
     }
 
-    /** A576 · в редактор — одним щелчком с сайта и из админки; меню правой кнопки и структура на месте */
+    /** A576 · в редактор — одним щелчком с сайта и из админки; A578 · кнопка стала меню «Добавить», как у WordPress */
     public function test_write_button_on_site_and_editor_tools(): void
     {
         $this->importDemo();
         $create = route('admin.resource.create', 'posts');
-        $this->actingAs($this->admin())->get('/')->assertOk()->assertSee('href="'.$create.'" class="btn btn-ghost !p-2.5" aria-label="Написать публикацию"', false); // значок в шапке, не только пункт меню аватара
-        $this->actingAs($this->admin())->get('/admin')->assertOk()->assertSee('href="'.$create.'"', false);
+        $site = $this->actingAs($this->admin())->get('/')->assertOk();
+        $site->assertSee('href="'.$create.'" class="btn btn-ghost !p-2.5 add-menu-btn"', false); // щелчок по кнопке — сразу новая публикация
+        $site->assertSee('href="'.route('admin.resource.create', 'pages').'" role="menuitem"', false)
+            ->assertSee('href="'.route('admin.resource.create', 'deposits').'" role="menuitem"', false)
+            ->assertSeeInOrder(['Публикацию', 'Страницу', 'В каталог', 'Вклад', 'Карту']);
+        $this->actingAs($this->admin())->get('/admin')->assertOk()->assertSee('href="'.$create.'" class="admin-top-btn add-menu-btn"', false);
 
         $this->actingAs($this->admin())->get('/admin/posts/create')->assertOk()
             ->assertSee('ed-cm', false)->assertSee('Структура')->assertSee('Спойлер')
-            ->assertDontSee('title="Написать публикацию"', false); // в самом редакторе кнопка «Написать» не нужна
+            ->assertSee('add-menu-btn', false) // A578 · и в редакторе: следующая страница или вклад — из того же меню
+            ->assertSee('ed-grip', false)->assertSee('ed-find', false); // ручка блока, поиск с заменой
+
+        // гостю и читателю меню «Добавить» не показывается
+        auth()->logout();
+        $this->get('/')->assertOk()->assertDontSee('add-menu-btn', false);
+    }
+
+    /** A578 · живые карточки: любой вид продукта, вид «карточка», сравнение; пустые счётчики не показываются */
+    public function test_live_cards_cover_all_types_and_compare(): void
+    {
+        $this->importDemo();
+        $cards = \App\Models\Card::query()->where('is_active', true)->limit(2)->get();
+        $tier = \App\Models\CardTier::query()->where('is_active', true)->firstOrFail();
+        $r = app(\App\Support\Blog\PostRenderer::class);
+
+        $card = $r->embed('card', $cards[0]->slug, 'card');
+        $this->assertStringContainsString('class="embed-card"', $card);
+        $this->assertStringContainsString(e($cards[0]->name), $card);
+        $this->assertStringContainsString('class="embed"', $r->embed('card_tier', $tier->slug ?? $tier->code));
+
+        $cmp = $r->compare(['card:'.$cards[0]->slug, 'card:'.$cards[1]->slug]);
+        $this->assertStringContainsString('embed-compare', $cmp);
+        $this->assertStringContainsString(e($cards[0]->name), $cmp);
+        $this->assertStringContainsString(e($cards[1]->name), $cmp);
+        $this->assertStringContainsString('class="embed"', $r->compare(['card:'.$cards[0]->slug, 'card:nope'])); // один живой — строкой
+        $this->assertSame('', $r->compare(['card:nope']));
+
+        // «0 карт в каталоге» — дыра, а не цифра
+        $perk = \App\Models\Perk::create(['kind' => 'lounge', 'name' => 'Зал Тест', 'slug' => 'zal-test', 'is_active' => true]);
+        $this->assertSame([], \App\Support\Blog\EmbedCard::for('perk', $perk->slug)['figures']);
+
+        // санитайзер: сравнение 2–4 вида type:slug, вид только row|card
+        $clean = app(HtmlSanitizer::class)->clean('<div data-embed="compare" data-items="card:a,deposit:b" data-slug="x"></div><div data-embed="perk" data-slug="zal-test" data-view="huge"></div><div data-embed="compare" data-items="card:a"></div>');
+        $this->assertStringContainsString('<div data-embed="compare" data-items="card:a,deposit:b"></div>', $clean);
+        $this->assertStringContainsString('<div data-embed="perk" data-slug="zal-test"></div>', $clean);
+        $this->assertStringNotContainsString('data-items="card:a"></div>', $clean);
+
+        // поиск вставки: вид без запроса — весь список этого вида, а не шесть первых
+        $items = $this->actingAs($this->admin())->getJson('/admin/blog/lookup?type=card&browse=1')->assertOk()->json('items');
+        $this->assertSame(\App\Models\Card::count() > 24 ? 24 : \App\Models\Card::count(), count($items));
+        $this->assertTrue(collect($items)->every(fn ($i) => $i['embeddable']));
+        $this->assertSame([], $this->actingAs($this->admin())->getJson('/admin/blog/lookup?type=card')->json('items')); // без browse и запроса — пусто, как раньше
     }
 
     /** A577 · картинка: размер и обтекание; цвет текста и маркера из палитры; ссылка-кнопка; колонки 2–3 */

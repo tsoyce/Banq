@@ -3,9 +3,6 @@
 namespace App\Support\Blog;
 
 use App\Models\Post;
-use App\Services\Banks\BankDirectory;
-use App\Services\Deposits\DepositCatalog;
-use App\Services\Deposits\DepositFilters;
 use App\Support\Media\ImageVariants;
 use Illuminate\Support\Str;
 
@@ -44,12 +41,6 @@ class PostRenderer
             return '<h'.$m[1].' id="'.$id.'">'.$m[3].'<a href="#'.$id.'" class="h-anchor" aria-label="Ссылка на раздел">#</a></h'.$m[1].'>';
         }, $html);
 
-        $html = preg_replace_callback('#<div\s+([^>]*data-embed[^>]*)>\s*</div>#u', function ($m) {
-            preg_match('/data-embed="([a-z_]+)"/', $m[1], $t);
-            preg_match('/data-slug="([^"]+)"/', $m[1], $s);
-
-            return $this->embed($t[1] ?? '', $s[1] ?? '');
-        }, $html);
 
         // A43 · ссылка на свой аудиофайл отдельным абзацем — плеер
         $html = preg_replace_callback('~<p>\s*<a href="(/uploads/[^"?#]+\.(?:mp3|m4a|ogg|wav))"[^>]*>(.*?)</a>\s*</p>~iu',
@@ -60,6 +51,15 @@ class PostRenderer
         // числовые ячейки («1 000 000 ₸», «16,5%») — без переноса и по правому краю
         $html = preg_replace_callback('#<(td|th)((?:\s[^>]*)?)>((?:<p>)?)([^<]{1,40})((?:</p>)?)</\1>#u', fn ($m) => preg_match('/^[\s\x{00A0}\d.,%₸$€₽¥+−–-]+$/u', html_entity_decode($m[4])) && preg_match('/\d/', $m[4])
             ? '<'.$m[1].$m[2].' class="num">'.$m[3].$m[4].$m[5].'</'.$m[1].'>' : $m[0], $html);
+
+        // A578 · живые вставки — после обёртки таблиц: у сравнения своя таблица с прокруткой
+        $html = preg_replace_callback('#<div\s+([^>]*data-embed[^>]*)>\s*</div>#u', function ($m) {
+            $attr = fn (string $n) => preg_match('/'.$n.'="([^"]*)"/', $m[1], $x) ? html_entity_decode($x[1]) : '';
+
+            return $attr('data-embed') === 'compare'
+                ? $this->compare(array_filter(explode(',', $attr('data-items'))))
+                : $this->embed($attr('data-embed'), $attr('data-slug'), $attr('data-view') ?: 'row');
+        }, $html);
 
         // A283: фото раскодируются вне основного потока — на телефоне прокрутка не замирает на больших снимках
         $html = preg_replace('#<img(?![^>]*\sdecoding=)#', '<img decoding="async"', $html);
@@ -84,7 +84,7 @@ class PostRenderer
     }
 
     /** Карточка вставки или пусто, если продукт скрыт/удалён. */
-    public function embed(string $type, string $slug): string
+    public function embed(string $type, string $slug, string $view = 'row'): string
     {
         if ($type === 'youtube') { // A43 · видео; A217 · заглушка: YouTube грузится только по нажатию (без VPN в РФ/КЗ iframe вешал загрузку страницы)
             return preg_match('/^[A-Za-z0-9_-]{6,20}$/', $slug)
@@ -95,22 +95,21 @@ class PostRenderer
                     .'<a class="yt-link" href="https://www.youtube.com/watch?v='.$slug.'" target="_blank" rel="noopener">Открыть на YouTube ↗</a></figure>'
                 : '';
         }
-        $model = Post::resolveLink($type.':'.$slug);
-        if (! $model) {
-            return '';
-        }
+        // A578 · данные карточки — EmbedCard (все виды продуктов), вид — строка или большая карточка
+        $c = EmbedCard::for($type, $slug);
 
-        $data = match ($type) {
-            'bank' => $model->status === 'active' ? ['bank' => $model, 'stats' => app(BankDirectory::class)->for($model)] : null,
-            'deposit' => $model->is_active && $model->bank?->status === 'active'
-                ? ['product' => $model, 'rate' => app(DepositCatalog::class)->bestRate($model, new DepositFilters)] : null,
-            'card' => $model->is_active && $model->bank?->status === 'active' ? ['card' => $model] : null,
-            'package' => $model->is_active ? ['package' => $model] : null,
-            'payment_system' => $model->is_active ? ['ps' => $model] : null,
-            'loan' => $model->is_active && $model->bank?->status === 'active' ? ['loan' => $model] : null, // A87
-            default => null,
+        return $c ? view('blog.embeds.'.(in_array($view, EmbedCard::VIEWS, true) ? $view : 'row'), ['c' => $c])->render() : '';
+    }
+
+    /** A578 · Живое сравнение: ключи «тип:адрес», 2–4 видимых продукта; меньше двух — одной строкой или ничего. */
+    public function compare(array $keys): string
+    {
+        $cards = collect(array_slice($keys, 0, 4))->map(fn ($k) => EmbedCard::for(...array_pad(explode(':', trim($k), 2), 2, '')))->filter()->values()->all();
+
+        return match (true) {
+            count($cards) >= 2 => view('blog.embeds.compare', ['cards' => $cards])->render(),
+            count($cards) === 1 => view('blog.embeds.row', ['c' => $cards[0]])->render(),
+            default => '',
         };
-
-        return $data === null ? '' : view('blog.embeds.'.$type, $data)->render();
     }
 }

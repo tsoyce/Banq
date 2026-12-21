@@ -29,7 +29,7 @@
         ['image', 'Картинка', 'или перетащите файл в текст', 'image', 'фото изображение image photo'],
         ['gallery', 'Галерея', 'сетка, мозаика, слайдер', 'grid', 'фото картинки слайдер gallery'],
         ['table', 'Таблица', '', 'table', 'table'],
-        ['product', 'Продукт', 'живая карточка банка, вклада, карты', 'box', 'карточка банк вклад карта пакет кредит embed product'],
+        ['product', 'Живая карточка', 'продукт с текущими цифрами или сравнение', 'box', 'карточка банк вклад карта пакет кредит сравнение уровень плюшка рейтинг embed product compare'],
         ['youtube', 'Видео YouTube', '', 'video', 'видео ютуб youtube video'],
         ['info', 'Врезка: справка', '', 'tone:var(--brand-1):i', 'callout врезка info'],
         ['tip', 'Врезка: совет', '', 'tone:var(--ok):✓', 'callout врезка tip'],
@@ -51,7 +51,7 @@
     $ico = fn (string $i, string $c = 'w-4 h-4') => view('partials.icon', ['i' => $i, 'c' => $c])->render();
     // A576 · значки для меню правой кнопки (собирается в JS)
     $cmIcons = collect(['plus', 'move-up', 'move-down', 'copy', 'trash', 'eye', 'caption', 'upload', 'external', 'image', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', 'sup', 'sub', 'link', 'eraser',
-        'align-left', 'align-center', 'align-right', 'row-up', 'row-down', 'col-left', 'col-right', 'head-row', 'col-head', 'merge', 'cols-even', 'select-all', 'row-del', 'col-del', 'scissors', 'paste'])
+        'align-left', 'align-center', 'align-right', 'row-up', 'row-down', 'col-left', 'col-right', 'head-row', 'col-head', 'merge', 'cols-even', 'select-all', 'row-del', 'col-del', 'scissors', 'paste', 'pen'])
         ->mapWithKeys(fn ($i) => [$i => $ico($i)])->all();
 @endphp
 <form method="POST" enctype="multipart/form-data" novalidate x-ref="form" data-post-editor
@@ -147,6 +147,19 @@
                 <button type="button" class="ed-btn max-sm:hidden" @click="run(c => c.redo())" :disabled="!can(c => c.redo())" title="Вернуть · Ctrl+Shift+Z" aria-label="Вернуть">{!! $ico('redo') !!}</button>
                 <input type="file" accept="image/*" class="hidden" x-ref="imageFile" @change="uploadImage($event.target.files[0]); $event.target.value = ''">
                 <input type="file" accept="image/*" multiple class="hidden" x-ref="galleryFiles" @change="insertGallery($event.target.files); $event.target.value = ''">
+                {{-- A578 · поиск с заменой: Ctrl+F / Ctrl+H в тексте, «Найти» внизу листа --}}
+                <div class="ed-find" x-show="find" x-cloak @keydown.escape.stop.prevent="closeFind()" @keydown="($event.metaKey || $event.ctrlKey) && ['KeyF', 'KeyH'].includes($event.code) && ($event.preventDefault(), openFind($event.code === 'KeyH'))">
+                    <label class="ed-find-field">{!! $ico('search') !!}<input type="text" x-ref="findQ" placeholder="Найти в тексте" aria-label="Найти в тексте" :value="find?.q" @input="find.q = $event.target.value; findRun(0, true)" @keydown.enter.prevent="findStep($event.shiftKey ? -1 : 1)"><span class="ed-find-n tabular" x-text="find?.q ? (findN ? (findI + 1) + ' из ' + findN : 'нет') : ''"></span></label>
+                    <button type="button" class="ed-btn" @click="findStep(-1)" :disabled="!findN" title="Предыдущее · Shift+Enter" aria-label="Предыдущее">{!! $ico('move-up') !!}</button>
+                    <button type="button" class="ed-btn" @click="findStep(1)" :disabled="!findN" title="Следующее · Enter" aria-label="Следующее">{!! $ico('move-down') !!}</button>
+                    <button type="button" class="ed-btn" :class="find?.replace && 'is-on'" @click="find.replace = !find.replace; find.replace && $nextTick(() => $refs.findR.focus())" title="Заменить · Ctrl+H" aria-label="Заменить" :aria-expanded="!!find?.replace">{!! $ico('replace') !!}</button>
+                    <button type="button" class="ed-btn" @click="closeFind()" title="Закрыть · Esc" aria-label="Закрыть поиск">{!! $ico('x') !!}</button>
+                    <div class="ed-find-row" x-show="find?.replace">
+                        <label class="ed-find-field"><input type="text" x-ref="findR" placeholder="Заменить на" aria-label="Заменить на" :value="find?.r" @input="find.r = $event.target.value" @keydown.enter.prevent="$event.metaKey || $event.ctrlKey ? replaceAll() : replaceOne()"></label>
+                        <button type="button" class="ed-btn ed-btn-text" @click="replaceOne()" :disabled="!findN">Заменить</button>
+                        <button type="button" class="ed-btn ed-btn-text" @click="replaceAll()" :disabled="!findN" title="Ctrl+Enter">Все</button>
+                    </div>
+                </div>
                 <input type="file" accept="image/*" class="hidden" x-ref="replaceFile" @change="replaceImage($event.target.files[0]); $event.target.value = ''">
             </div>
 
@@ -160,6 +173,7 @@
                 <span class="tabular"><b x-text="minutes">1</b> мин чтения</span>
                 {{-- A577 · правка HTML-кода, как «Редактор кода» в WordPress --}}
                 <button type="button" class="ed-btn ed-btn-text ml-auto" :class="htmlMode && 'is-on'" @click="toggleHtml()" title="Править HTML-код" aria-label="HTML-код">{!! $ico('code') !!}<span class="max-sm:hidden">HTML</span></button>
+                <button type="button" class="ed-btn ed-btn-text" :class="find && 'is-on'" @click="find ? closeFind() : openFind()" title="Найти и заменить · Ctrl+F" aria-label="Найти и заменить">{!! $ico('search') !!}<span class="max-sm:hidden">Найти</span></button>{{-- A578 --}}
                 {{-- A576 · структура: заголовки по порядку, щелчок — к разделу --}}
                 <div class="ed-dd" @click.outside="menu === 'outline' && (menu = null)">
                     <button type="button" class="ed-btn ed-btn-text" :class="menu === 'outline' && 'is-on'" @click="openOutline()" title="Структура: разделы статьи" aria-label="Структура">{!! $ico('outline') !!}<span class="max-sm:hidden">Структура</span></button>
@@ -171,7 +185,7 @@
                         <p class="ed-pop-hint" x-show="!outline.length">Заголовков нет. Разделы (H2) попадают в оглавление статьи: «/» → Раздел.</p>
                     </div>
                 </div>
-                <div class="ed-dd" @click.outside="menu === 'keys' && (menu = null)">
+                <div class="ed-dd max-sm:hidden" @click.outside="menu === 'keys' && (menu = null)">{{-- A578 · на телефоне клавиш нет — место «Найти» --}}
                     <button type="button" class="ed-btn" :class="menu === 'keys' && 'is-on'" @click="menu = menu === 'keys' ? null : 'keys'" title="Клавиши" aria-label="Клавиши">{!! $ico('keyboard') !!}</button>
                     <div class="ed-menu ed-keys" x-show="menu === 'keys'" x-cloak x-transition.origin.bottom.right>
                         <dl>
@@ -186,6 +200,7 @@
                             <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>переставить абзац, таблицу, картинку</dd>
                             <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd></dt><dd>повторить блок</dd>
                             <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> · <kbd>E</kbd> · <kbd>R</kbd></dt><dd>влево, по центру, вправо</dd>
+                            <dt><kbd>Ctrl</kbd> <kbd>F</kbd> · <kbd>H</kbd></dt><dd>найти, найти и заменить</dd>
                             <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>сохранить</dd>
                         </dl>
                     </div>
@@ -195,6 +210,8 @@
             {{-- ===== A575 · Плавающие панели листа ===== --}}
             {{-- «+» у пустой строки: открывает то же меню, что и «/» --}}
             <button type="button" class="ed-plus" x-show="plusY !== null" x-cloak :style="`top: ${plusY}px; left: ${plusX}px`" @mousedown.prevent @click="plus()" title="Вставить блок" aria-label="Вставить блок">{!! $ico('plus') !!}</button>
+            {{-- A578 · ручка блока: тянуть — переставить, щелчок — меню блока (то же, что правый щелчок) --}}
+            <button type="button" class="ed-grip" x-show="grip" x-cloak :style="grip && `top: ${grip.y}px; left: ${grip.x}px`" draggable="true" @dragstart="gripStart($event)" @dragend="gripEnd()" @click="gripMenu()" title="Тяните — переставить блок. Щелчок — меню блока" aria-label="Переставить блок или открыть его меню">{!! $ico('grip', 'w-[18px] h-[18px]') !!}</button>
 
             {{-- Меню «/» --}}
             <div class="ed-float ed-slash" x-show="slash" x-cloak :class="slash && !slash.below && 'is-up'" :style="slash && `left: ${slash.x}px; top: ${slash.y}px`" role="listbox" aria-label="Вставить блок" @mousedown.prevent>
@@ -214,14 +231,32 @@
                     </div>
                     <p class="ed-pop-hint">Первая строка — шапка. Строки и столбцы добавляются потом.</p>
                 </div>
-                <div x-show="pop?.kind === 'embed'">
-                    <input x-ref="pop_embed" x-model="lookupQ" @input.debounce.250ms="lookup()" @keydown.enter.prevent="lookupItems.find(i => i.embeddable) && insertEmbed(lookupItems.find(i => i.embeddable))" class="input !py-2 text-sm" placeholder="Банк, вклад, карта, пакет…">
+                {{-- A578 · Живая карточка: вид продукта (без запроса — всё, что есть), поиск, вид вставки: строка, карточка или сравнение 2–4 --}}
+                <div x-show="pop?.kind === 'embed'" class="ed-embed-pick">
+                    <div class="ed-seg" role="radiogroup" aria-label="Вид вставки">
+                        @foreach (['row' => 'Строка', 'card' => 'Карточка', 'compare' => 'Сравнение'] as $vk => $vl)
+                            <button type="button" role="radio" :aria-checked="embedView === '{{ $vk }}'" :class="embedView === '{{ $vk }}' && 'is-on'" @click="embedView = '{{ $vk }}'">{{ $vl }}</button>
+                        @endforeach
+                    </div>
+                    <input x-ref="pop_embed" x-model="embedQ" @input.debounce.250ms="embedSearch()" @keydown.enter.prevent="embedItems[0] && pickEmbed(embedItems[0])" class="input !py-2 text-sm" :placeholder="embedType ? 'Название или банк…' : 'Банк, вклад, карта, кредит…'">
+                    <div class="ed-tabs" role="tablist" aria-label="Вид продукта">
+                        @foreach (\App\Support\Blog\EmbedCard::TYPES as $t)
+                            <button type="button" role="tab" :aria-selected="embedType === '{{ $t }}'" :class="embedType === '{{ $t }}' && 'is-on'" @click="embedTab('{{ $t }}')">{{ \App\Models\Post::LINK_LABELS[$t] }}</button>
+                        @endforeach
+                    </div>
                     <div class="ed-results">
-                        <template x-for="it in lookupItems.filter(i => i.embeddable)" :key="it.key">
-                            <button type="button" @click="insertEmbed(it)"><span class="chip !py-0 !text-[0.68rem] shrink-0" x-text="it.label"></span><span class="min-w-0"><b class="block truncate" x-text="it.title"></b><span class="hint truncate" x-text="it.sub"></span></span></button>
+                        <template x-for="it in embedItems" :key="it.key">
+                            <button type="button" @click="pickEmbed(it)" :class="embedPick.includes(it.key) && 'is-picked'">
+                                <span class="ed-check" x-show="embedView === 'compare'" aria-hidden="true"></span>
+                                <span class="chip !py-0 !text-[0.68rem] shrink-0" x-text="it.label"></span><span class="min-w-0"><b class="block truncate" x-text="it.title"></b><span class="hint truncate" x-text="it.sub"></span></span>
+                            </button>
                         </template>
                     </div>
-                    <p class="ed-pop-hint" x-show="!lookupItems.length">Карточка с текущей ставкой или условиями. Продукт сам попадёт в «О ком материал».</p>
+                    <p class="ed-pop-hint" x-show="!embedItems.length && !embedBusy" x-text="embedQ.trim().length >= 2 ? 'Ничего не нашлось. Попробуйте название банка или выберите вид продукта.' : 'Выберите вид продукта или начните вводить название. Цифры в карточке обновляются сами, продукт попадёт в «О ком материал».'"></p>
+                    <div class="ed-pick-bar" x-show="embedView === 'compare'">
+                        <span class="text-sm muted" x-text="`Выбрано ${embedPick.length} из 4`"></span>
+                        <button type="button" class="btn btn-primary !py-1.5 text-sm" :disabled="embedPick.length < 2" @click="insertCompare()" x-text="_comparePos != null ? 'Обновить сравнение' : 'Вставить сравнение'">Вставить сравнение</button>
+                    </div>
                 </div>
                 <div x-show="pop?.kind === 'youtube'" class="flex gap-2">
                     <input x-ref="pop_youtube" x-model="ytUrl" class="input !py-2 text-sm flex-1" placeholder="Ссылка на ролик YouTube" @keydown.enter.prevent="insertYoutube()">
@@ -319,7 +354,14 @@
                     <button type="button" class="ed-btn" @mousedown.prevent @click="$refs.replaceFile.click()" :disabled="uploading" title="Заменить картинку" aria-label="Заменить картинку">{!! $ico('upload') !!}</button>
                     <button type="button" class="ed-btn is-bad" @mousedown.prevent @click="removeNode()" title="Удалить" aria-label="Удалить картинку">{!! $ico('trash') !!}</button>
                 </div>
-                <div x-show="bar?.kind === 'embed' || bar?.kind === 'gallery'" class="ed-row" @mousedown.prevent>
+                <div x-show="['embed', 'gallery', 'compare'].includes(bar?.kind)" class="ed-row" @mousedown.prevent>
+                    {{-- A578 · живая карточка: строка или карточка; сравнение — поменять состав --}}
+                    <template x-if="bar?.kind === 'embed' && !bar?.yt"><span class="ed-row">
+                        <button type="button" class="ed-btn ed-btn-text" :class="!bar?.view && 'is-on'" @click="embedViewSet('row')">Строка</button>
+                        <button type="button" class="ed-btn ed-btn-text" :class="bar?.view === 'card' && 'is-on'" @click="embedViewSet('card')">Карточка</button>
+                        <span class="sep"></span>
+                    </span></template>
+                    <button type="button" class="ed-btn ed-btn-text" x-show="bar?.kind === 'compare'" @click="editCompare()">{!! $ico('pen') !!}<span>Состав</span></button>
                     <button type="button" class="ed-btn ed-btn-text is-bad" @click="removeNode()">{!! $ico('trash') !!}<span x-text="bar?.kind === 'gallery' ? 'Удалить галерею' : 'Удалить вставку'"></span></button>
                 </div>
             </div>
