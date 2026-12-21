@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Sso\SsoClient;
 use App\Support\Sso\SsoConfig;
 use App\Support\Sso\SsoEvents;
+use App\Support\Sso\SsoReauth;
 use App\Support\Sso\SsoUsers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,8 @@ use Throwable;
 
 /**
  * A285 · Вход через TSOY ID: Authorization Code + PKCE (integration.md §3), приём событий (§5).
- * /sso/login — старт (и привязка из кабинета: ?link=1), /sso/callback — возврат, /sso/backchannel — события.
+ * /sso/login — старт (и привязка из кабинета: ?link=1; подтверждение вместо пароля: ?confirm=1, A583),
+ * /sso/callback — возврат, /sso/backchannel — события.
  */
 class SsoController extends Controller
 {
@@ -29,19 +31,26 @@ class SsoController extends Controller
             return redirect()->route('login')->withErrors(['email' => 'Вход через '.SsoConfig::name().' ещё не настроен.']);
         }
         $linking = $request->boolean('link') && $request->user();
-        if ($request->user() && ! $linking) {
+        $confirming = $request->boolean('confirm') && $request->user(); // A583
+        if ($request->user() && ! $linking && ! $confirming) {
             return redirect()->route('account.index');
+        }
+        if ($confirming && ! SsoReauth::linked($request->user())) {
+            return redirect()->route('account.settings')->withErrors(['sso' => 'Сначала привяжите '.SsoConfig::name().'.']);
         }
 
         $to = (string) $request->query('to');
-        if (str_starts_with($to, '/') && ! str_starts_with($to, '//')) {
+        $to = str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : null;
+        if ($to && ! $confirming) {
             $request->session()->put('url.intended', url($to));
         }
 
         $flow = ['state' => Str::random(40), 'nonce' => Str::random(40), 'verifier' => Str::random(64),
-            'link' => $linking ? $request->user()->id : null];
+            'link' => $linking ? $request->user()->id : null,
+            'confirm' => $confirming ? $request->user()->id : null, 'to' => $confirming ? $to : null, 'at' => now()->getTimestamp()];
         $request->session()->put('sso.flow', $flow);
-        $url = $sso->authorizeUrl($flow['state'], $flow['nonce'], $flow['verifier']);
+        // max_age=0 — TSOY ID переспрашивает вход прямо сейчас, даже если человек уже вошёл там
+        $url = $sso->authorizeUrl($flow['state'], $flow['nonce'], $flow['verifier'], $confirming ? ['max_age' => '0'] : []);
 
         // sso.js (вход окном поверх сайта) спрашивает адрес, а не идёт по редиректу
         if ($request->header('X-Requested-With') === 'sso.js') {
@@ -54,7 +63,7 @@ class SsoController extends Controller
     public function callback(Request $request, SsoClient $sso): RedirectResponse
     {
         $flow = (array) $request->session()->pull('sso.flow', []);
-        $fail = fn (string $msg) => ($flow['link'] ?? null)
+        $fail = fn (string $msg) => (($flow['link'] ?? null) || ($flow['confirm'] ?? null))
             ? redirect()->route('account.settings')->withErrors(['sso' => $msg])
             : redirect()->route('login')->withErrors(['email' => $msg]);
 
@@ -69,6 +78,10 @@ class SsoController extends Controller
         }
         if ($request->filled('iss') && $request->query('iss') !== SsoConfig::issuer()) {
             return $fail('Ответ пришёл не от '.SsoConfig::name().'.');
+        }
+
+        if ($flow['confirm'] ?? null) {
+            return $this->confirm($request, $sso, $flow, $fail);
         }
 
         try {
@@ -103,6 +116,35 @@ class SsoController extends Controller
         ]);
 
         return redirect()->intended($user->isStaff() ? route('admin.dashboard') : route('account.index'));
+    }
+
+    /**
+     * A583 · Возврат после подтверждения: тот же человек (sub привязанной записи) и вход свежий (auth_time не раньше старта).
+     * Профиль здесь не трогаем — это не вход, а «да, это я».
+     */
+    private function confirm(Request $request, SsoClient $sso, array $flow, \Closure $fail): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user || $user->id !== $flow['confirm']) {
+            return $fail('Сессия сменилась — подтвердите ещё раз.');
+        }
+        try {
+            $claims = $sso->exchange((string) $request->query('code'), (string) $flow['verifier'], (string) $flow['nonce'])['claims'];
+        } catch (Throwable $e) {
+            Log::warning('sso: подтверждение не завершено', ['error' => $e->getMessage()]);
+
+            return $fail('Подтверждение не завершено: '.$e->getMessage());
+        }
+        $mine = $user->identities()->where('provider', \App\Support\Profile\OidcClaims::TSOY_ID)->where('subject', (string) ($claims['sub'] ?? ''))->exists();
+        if (! $mine) {
+            return $fail('Это другой аккаунт '.SsoConfig::name().'.');
+        }
+        if ((int) ($claims['auth_time'] ?? 0) < (int) $flow['at'] - 60) {
+            return $fail(SsoConfig::name().' не переспросил вход — попробуйте ещё раз.');
+        }
+        SsoReauth::mark($request);
+
+        return redirect($flow['to'] ?: route('account.settings').'#login')->with('status', 'Подтверждено через '.SsoConfig::name());
     }
 
     /** POST от сервера SSO: event_token (JWT). Ответ — 200 быстро, без редиректов и cookie. */

@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /** A280–A289 · Вход через TSOY ID: лестница сопоставления, роли, проверки токена, события SSO, запасной вход, установка. */
@@ -199,6 +201,53 @@ class SsoTest extends TestCase
         $this->actingAs($other)->get('/sso/login?link=1');
         $this->get('/sso/callback?code=c&state='.$this->state())->assertSessionHasErrors('sso');
         $this->assertFalse($other->identities()->exists());
+    }
+
+    /** A583 · без пароля сайта: подтверждение через TSOY ID (max_age=0, свежий auth_time, тот же sub) — почта, пароль и удаление. */
+    public function test_confirm_through_tsoy_id_instead_of_site_password(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class); // вход, почта и пароль делят счётчик
+        $me = User::factory()->create(['email' => 'me@example.com', 'role' => 'user', 'password' => Str::random(40)]);
+        $me->identities()->create(['provider' => 'tsoy-id', 'subject' => 'u-20', 'email' => 'me@example.com']);
+        $this->actingAs($me)->get('/account/settings')->assertSee('Нет пароля? Через');
+
+        // Без подтверждения пароль сайта нужен
+        $this->put('/account/settings/email', ['email' => 'new@example.com'])->assertSessionHasErrorsIn('email', 'current_password');
+
+        // Чужой TSOY ID не подтверждает
+        $this->claims = ['sub' => 'u-99', 'auth_time' => time()];
+        $this->get('/sso/login?confirm=1&to=/account/settings%23login')->assertRedirectContains('max_age=0');
+        $this->get('/sso/callback?code=c&state='.$this->state())->assertSessionHasErrors('sso');
+        $this->put('/account/settings/email', ['email' => 'new@example.com'])->assertSessionHasErrorsIn('email', 'current_password');
+
+        // Старый вход (сервер не переспросил) не подтверждает
+        $this->claims = ['sub' => 'u-20', 'auth_time' => time() - 3600];
+        $this->get('/sso/login?confirm=1');
+        $this->get('/sso/callback?code=c&state='.$this->state())->assertSessionHasErrors('sso');
+
+        // Свежий вход тем же человеком — десять минут без пароля
+        $this->claims = ['sub' => 'u-20', 'auth_time' => time()];
+        $this->get('/sso/login?confirm=1&to=/account/settings%23login');
+        $this->get('/sso/callback?code=c&state='.$this->state())->assertRedirect('/account/settings#login');
+        $this->get('/account/settings')->assertSee('Подтверждено через')->assertDontSee('Нет пароля? Через');
+        $this->put('/account/settings/email', ['email' => 'new@example.com'])->assertSessionHasNoErrors();
+        $this->assertSame('new@example.com', $me->refresh()->email);
+        $this->put('/account/settings/password', ['password' => 'newsecret1', 'password_confirmation' => 'newsecret1'])->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('newsecret1', $me->refresh()->password));
+
+        $this->travel(11)->minutes();
+        $this->delete('/account', ['confirm' => '1'])->assertSessionHasErrorsIn('delete', 'current_password');
+        $this->travelBack();
+        $this->delete('/account', ['confirm' => '1'])->assertRedirect('/');
+        $this->assertModelMissing($me);
+    }
+
+    /** A583 · подтверждать нечем, пока TSOY ID не привязан; гостя confirm ведёт в обычный вход. */
+    public function test_confirm_needs_linked_tsoy_id(): void
+    {
+        $me = User::factory()->create(['role' => 'user', 'password' => 'secret123']);
+        $this->actingAs($me)->get('/account/settings')->assertDontSee('Нет пароля? Через');
+        $this->get('/sso/login?confirm=1')->assertRedirect(route('account.settings'))->assertSessionHasErrors('sso');
     }
 
     public function test_backchannel_logout_block_and_restore(): void
