@@ -1,43 +1,40 @@
-{{-- A28 · Кабинет — обзор: счётчики, последние отзывы, избранные вклады, сравнения, подсказки по заполнению профиля. --}}
+{{-- A28 · Кабинет — обзор: голос в народном рейтинге, последние отзывы, что заполнить в профиле, избранные вклады, сравнения. --}}
 @extends('layouts.app', ['title' => 'Личный кабинет'])
 
 @section('content')
 @php
     $todo = collect([
-        ['done' => (bool) $user->avatar, 'label' => 'Добавить фото', 'href' => route('account.settings').'#profile'],
-        ['done' => (bool) ($user->city || $user->country_code), 'label' => 'Указать город и страну', 'href' => route('account.settings').'#profile'],
+        ['done' => (bool) $user->avatar, 'label' => 'Фото', 'href' => route('account.settings').'#profile'],
+        ['done' => (bool) ($user->city || $user->country_code), 'label' => 'Город и страна', 'href' => route('account.settings').'#profile'],
         ['done' => (bool) $user->bio, 'label' => 'Пара слов о себе', 'href' => route('account.settings').'#profile'],
-        ['done' => (bool) ($user->family_name || $user->birthdate), 'label' => 'Личные данные — и кому их показывать', 'href' => route('account.settings').'#personal'], // A213
+        ['done' => (bool) ($user->family_name || $user->birthdate), 'label' => 'Личные данные', 'href' => route('account.settings').'#personal'], // A213
         ['done' => $stats['published'] + $stats['pending'] > 0, 'label' => 'Первый отзыв о банке', 'href' => route('account.reviews')],
-        ['done' => $stats['favorites'] > 0, 'label' => 'Сохранить вклад в избранное', 'href' => route('deposits.index')],
+        ['done' => $stats['favorites'] > 0, 'label' => 'Вклад в избранное', 'href' => route('deposits.index')],
     ]);
     $progress = (int) round($todo->where('done', true)->count() / $todo->count() * 100);
 @endphp
 <div class="space-y-6">
     @include('account._shell', ['tab' => 'index'])
 
-    {{-- Ячейки-счётчики на волосках --}}
-    <section class="card p-2" data-reveal>
-        <div class="cells cols-4">
-            @foreach ([
-                ['Опубликовано', $stats['published'], route('account.reviews', ['status' => 'approved'])],
-                ['На модерации', $stats['pending'], route('account.reviews', ['status' => 'pending'])],
-                ['В избранном', $stats['favorites'], route('account.favorites')],
-                ['Сравнений', $stats['comparisons'], route('account.comparisons')],
-            ] as [$label, $value, $href])
-                <a href="{{ $href }}" class="!p-5 hover:bg-[var(--card-2)] transition">
-                    <p class="cell-label">{{ $label }}</p>
-                    <p class="num-card mt-2">{{ $value }}</p>
-                </a>
-            @endforeach
-        </div>
-    </section>
+    {{-- A582 · главный факт и последние отзывы — один ряд равной высоты (без «зубов»); счётчики — на вкладках --}}
+    <section class="grid grid-cols-6 gap-4 lg:gap-6">
+        <a href="{{ route('account.reviews') }}" class="card card-ink lift col-span-6 lg:col-span-2 p-6 lg:p-7 flex flex-col justify-between gap-6 min-h-[220px]" data-reveal>
+            <div class="flex items-start justify-between gap-3">
+                <span class="text-sm font-semibold opacity-70">Ваш голос в народном рейтинге</span>
+                @include('partials.icon', ['i' => 'users', 'c' => 'w-5 h-5 opacity-60'])
+            </div>
+            <div>
+                <p class="num-hero tabular leading-none" x-count="{{ $stats['published'] }}">{{ $stats['published'] }}</p>
+                <p class="text-sm opacity-70 mt-2">{{ plural($stats['published'], 'отзыв опубликован', 'отзыва опубликовано', 'отзывов опубликовано') }} · {{ $stats['helpful'] }} «полезно»@if ($stats['pending']) · {{ $stats['pending'] }} на модерации@endif</p>
+                @if ($level['next'])
+                    <p class="text-xs opacity-60 mt-1">До ступени «{{ $level['next'] }}»@if ($level['need']): ещё {{ $level['need'] }} {{ plural($level['need'], 'отзыв', 'отзыва', 'отзывов') }}@endif</p>
+                @endif
+            </div>
+        </a>
 
-    <section class="grid grid-cols-6 gap-4 lg:gap-6 items-start">
-        {{-- Последние отзывы --}}
-        <div class="card col-span-6 lg:col-span-4 p-6 lg:p-7" data-reveal>
+        <div class="card col-span-6 lg:col-span-4 p-6 lg:p-7" data-reveal style="--d:.06s">
             <div class="flex items-center justify-between gap-3">
-                <div><p class="kicker">02 / Отзывы</p><h2 class="font-display font-bold text-xl mt-1">Последние отзывы</h2></div>
+                <div><p class="kicker">01 / Отзывы</p><h2 class="font-display font-bold text-xl mt-1">Последние отзывы</h2></div>
                 <a href="{{ route('account.reviews') }}" class="btn btn-ghost !py-2 text-sm">Все @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
             </div>
             @forelse ($recentReviews as $r)
@@ -50,28 +47,28 @@
                 </div>
             @endforelse
         </div>
-
-        {{-- Профиль заполнен на … --}}
-        <div class="card card-soft col-span-6 lg:col-span-2 p-6 lg:p-7 space-y-4" data-reveal style="--d:.06s">
-            <div class="flex items-end justify-between gap-3">
-                <div><p class="kicker">Профиль</p><h2 class="font-display font-bold text-xl mt-1">Заполнен</h2></div>
-                <p class="num-card tabular">{{ $progress }}<span class="text-[0.45em] muted ml-0.5">%</span></p>
-            </div>
-            <div class="meter"><i style="width: {{ $progress }}%"></i></div>
-            <ul class="space-y-1">
-                @foreach ($todo as $t)
-                    <li><a href="{{ $t['href'] }}" class="flex items-center gap-2.5 py-1.5 text-sm {{ $t['done'] ? 'muted line-through' : 'font-semibold hover:underline' }}">
-                        <span class="grid place-items-center w-5 h-5 rounded-full {{ $t['done'] ? 'bg-[var(--ok)] text-white' : 'bg-[var(--card)]' }}">@include('partials.icon', ['i' => $t['done'] ? 'check' : 'plus', 'c' => 'w-3 h-3'])</span>
-                        {{ $t['label'] }}</a></li>
-                @endforeach
-            </ul>
-        </div>
     </section>
 
-    <section class="grid grid-cols-6 gap-4 lg:gap-6 items-start">
+    {{-- A582 · что ещё заполнить — полосой на всю ширину и только пока есть что заполнить --}}
+    @if ($progress < 100)
+        <section class="card card-soft p-5 lg:px-7 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8" data-reveal>
+            <div class="lg:w-60 shrink-0 space-y-2">
+                <p class="font-semibold flex items-baseline justify-between gap-3">Профиль заполнен <span class="num-card tabular !text-2xl">{{ $progress }}<span class="text-[0.5em] muted ml-0.5">%</span></span></p>
+                <div class="meter"><i style="width: {{ $progress }}%"></i></div>
+            </div>
+            <ul class="flex flex-wrap gap-2">
+                @foreach ($todo->where('done', false) as $t)
+                    <li><a href="{{ $t['href'] }}" class="chip !py-1.5 !px-3 font-semibold hover:!bg-[var(--card-2)]">@include('partials.icon', ['i' => 'plus', 'c' => 'w-3.5 h-3.5']) {{ $t['label'] }}</a></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+
+    <section class="grid grid-cols-6 gap-4 lg:gap-6">{{-- A582 · без items-start: обе карточки одной высоты --}}
         <div class="card col-span-6 lg:col-span-3 p-6 lg:p-7" data-reveal>
             <div class="flex items-center justify-between gap-3 mb-3">
-                <div><p class="kicker">03 / Избранное</p><h2 class="font-display font-bold text-xl mt-1">Избранные вклады</h2></div>
+                <div><p class="kicker">02 / Избранное</p><h2 class="font-display font-bold text-xl mt-1">Избранные вклады</h2></div>
                 <a href="{{ route('account.favorites') }}" class="btn btn-ghost !py-2 text-sm">Все @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
             </div>
             @forelse ($deposits as $o)
@@ -88,7 +85,7 @@
 
         <div class="card col-span-6 lg:col-span-3 p-6 lg:p-7" data-reveal style="--d:.06s">
             <div class="flex items-center justify-between gap-3 mb-3">
-                <div><p class="kicker">04 / Сравнения</p><h2 class="font-display font-bold text-xl mt-1">Сохранённые сравнения</h2></div>
+                <div><p class="kicker">03 / Сравнения</p><h2 class="font-display font-bold text-xl mt-1">Сохранённые сравнения</h2></div>
                 <a href="{{ route('account.comparisons') }}" class="btn btn-ghost !py-2 text-sm">Все @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
             </div>
             @forelse ($comparisons as $c)

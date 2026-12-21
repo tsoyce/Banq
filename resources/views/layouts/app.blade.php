@@ -53,7 +53,7 @@
                 @if ($me->isStaff())
                     <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost !p-2.5 hidden xl:inline-flex" aria-label="Админка" title="Админка">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A500: значок вместо подписи --}}
                 @endif
-                {{-- A28 · меню пользователя: кабинет, профиль, избранное, настройки, выход --}}
+                {{-- A28 · меню пользователя: кабинет, отзывы, избранное, настройки, выход. A582: «Мой профиль» убран — публичная карточка открывается из шапки кабинета --}}
                 <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
                     <button type="button" class="flex items-center rounded-full p-1 hover:bg-[var(--card)] transition" @click="open = !open" :aria-expanded="open" aria-haspopup="menu" aria-label="{{ $me->name }}" title="{{ $me->name }}">{{-- A500: в шапке только аватар, имя — в меню --}}
                         @include('partials.avatar', ['u' => $me, 'c' => '!w-9 !h-9 text-sm'])
@@ -65,7 +65,6 @@
                         </div>
                         @if ($me->isStaff())<a href="{{ route('admin.resource.create', 'posts') }}" role="menuitem">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px] muted']) Написать публикацию</a>@endif
                         <a href="{{ route('account.index') }}" role="menuitem">@include('partials.icon', ['i' => 'grid', 'c' => 'w-[18px] h-[18px] muted']) Личный кабинет</a>
-                        @if ($me->username)<a href="{{ route('profile.show', $me->username) }}" role="menuitem">@include('partials.icon', ['i' => 'user', 'c' => 'w-[18px] h-[18px] muted']) Мой профиль</a>@endif
                         <a href="{{ route('account.reviews') }}" role="menuitem">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px] muted']) Мои отзывы</a>
                         <a href="{{ route('account.favorites') }}" role="menuitem">@include('partials.icon', ['i' => 'heart', 'c' => 'w-[18px] h-[18px] muted']) Избранное</a>
                         <a href="{{ route('account.settings') }}" role="menuitem">@include('partials.icon', ['i' => 'settings', 'c' => 'w-[18px] h-[18px] muted']) Настройки</a>

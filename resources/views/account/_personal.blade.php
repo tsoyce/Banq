@@ -1,5 +1,6 @@
 {{-- A213 · Кабинет — личные данные: ФИО, дата рождения, пол, телефон, сайт; у каждого поля — кто его видит.
-     Имена полей — claims OIDC; поле от провайдера входа (TSOY ID) только для чтения. --}}
+     Имена полей — claims OIDC; поле от провайдера входа (TSOY ID) только для чтения.
+     A582: без устаревшей плашки «Скоро — вход через TSOY ID» и второй ссылки на карточку (она одна — в «Профиле»). --}}
 @use('App\Support\Profile\OidcClaims')
 @use('App\Support\Profile\ProfileFields')
 @php
@@ -11,11 +12,8 @@
 <form id="personal" method="POST" action="{{ route('account.settings.personal') }}" class="card col-span-6 p-6 lg:p-8 space-y-6 scroll-mt-28" data-reveal
       x-data="{ lv: @js(collect(ProfileFields::PRIVACY)->map(fn ($_, $k) => $vis($k))) }">
     @csrf @method('PUT')
-    <div class="flex flex-wrap items-end justify-between gap-3">
-        <div><p class="kicker">03 / Личные данные</p><h2 class="font-display font-bold text-xl mt-1">О вас — и кто это видит</h2>
-            <p class="text-sm muted mt-1 max-w-2xl">Всё необязательно. Рядом с каждым полем — кому показывать его в публичном профиле. Почту не видит никто.</p></div>
-        <span class="chip">@include('partials.icon', ['i' => 'lock', 'c' => 'w-3.5 h-3.5']) по умолчанию — только вам</span>
-    </div>
+    <div><p class="kicker">02 / Личные данные</p><h2 class="font-display font-bold text-xl mt-1">О вас — и кто это видит</h2>
+        <p class="text-sm muted mt-1">Видно только вам, пока не откроете. Почту не видит никто.</p></div>
 
     @php
         $select = function (string $key) use ($vis) {
@@ -50,19 +48,10 @@
             <input id="phone_number" name="phone_number" type="tel" class="input tabular" value="{{ old('phone_raw', $user->phone_number ? ProfileFields::formatPhone($user->phone_number) : '') }}" maxlength="32" autocomplete="tel" inputmode="tel" placeholder="{{ $phoneCode }} …" @readonly($locked('phone_number'))>
             @if ($user->phone_number)<small class="text-xs muted">{{ $user->phone_verified_at ? 'Номер подтверждён' : 'Номер не подтверждён' }}</small>@endif</div>
 
-        <div class="field sm:col-span-2"><label for="website" class="field-head"><span class="inline-flex items-center gap-2">Сайт или блог {!! $lock($locked('website')) !!}</span> {!! $select('website') !!}</label>
+        <div class="field sm:col-span-3"><label for="website" class="field-head"><span class="inline-flex items-center gap-2">Сайт или блог {!! $lock($locked('website')) !!}</span> {!! $select('website') !!}</label>
             <input id="website" name="website" type="url" class="input" value="{{ old('website', $user->website) }}" maxlength="191" autocomplete="url" placeholder="https://" @readonly($locked('website'))></div>
     </div>
 
-    <div class="plate !px-4 !py-3 flex items-start gap-3 text-sm">
-        <span class="icon-tile !w-9 !h-9 shrink-0">@include('partials.icon', ['i' => 'key', 'c' => 'w-4 h-4'])</span>
-        <p class="muted"><b class="text-[var(--text)]">Скоро — вход через TSOY ID.</b> Подключите единый аккаунт TSOY — имя, дата рождения и телефон подтянутся оттуда сами,
-            а здесь останется выбрать, кому их показывать.</p>
-    </div>
-
     @if ($err->any())<ul class="error space-y-1">@foreach ($err->all() as $e)<li>{{ $e }}</li>@endforeach</ul>@endif
-    <div class="flex flex-wrap items-center gap-3">
-        <button class="btn btn-primary">Сохранить личные данные</button>
-        <a href="{{ route('profile.show', $user->username) }}" class="btn btn-ghost">Посмотреть карточку</a>
-    </div>
+    <button class="btn btn-primary">Сохранить личные данные</button>
 </form>

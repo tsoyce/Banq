@@ -69,7 +69,7 @@
                 <a href="{{ route('admin.changelog') }}" class="admin-side-ver" title="Версия сайта и что нового">@include('partials.icon', ['i' => 'clock', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">v{{ banq_version() }}</span></a>{{-- A110 --}}
                 <div class="admin-side-user">
                     {{-- A580 · аватар из профиля (своё фото или из TSOY ID), а не буква --}}
-                    <a href="{{ route('account.index') }}" class="admin-side-me" title="Профиль">
+                    <a href="{{ route('account.index') }}" class="admin-side-me" title="Личный кабинет">
                         @include('partials.avatar', ['u' => auth()->user(), 'c' => '!w-9 !h-9 text-sm shrink-0'])
                         <span class="admin-side-text min-w-0"><span class="block truncate">{{ auth()->user()->name }}</span><span class="admin-side-role text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
                     </a>

@@ -43,6 +43,30 @@ class ProfileTest extends TestCase
         ]);
     }
 
+    /** A582 · кабинет не повторяет публичную карточку; одна ссылка на неё; своё имя не перетирается TSOY ID; без устаревшей плашки «Скоро». */
+    public function test_cabinet_and_profile_do_not_duplicate(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user);
+
+        $cabinet = $this->get('/account')->assertOk();
+        $this->assertSame(1, substr_count($cabinet->getContent(), 'href="'.route('profile.show', $user->username).'"'), 'в кабинете одна ссылка на публичную карточку');
+        $cabinet->assertDontSee('Мой профиль')->assertDontSee('Публичный профиль</a>', false);
+
+        $settings = $this->get('/account/settings')->assertOk()->assertSee('Имя на сайте')->assertDontSee('Скоро — вход через');
+        $this->assertSame(1, substr_count($settings->getContent(), 'href="'.route('profile.show', $user->username).'"'), 'в настройках одна ссылка на публичную карточку');
+        // Без TSOY ID почта и пароль развёрнуты
+        $this->assertMatchesRegularExpression('/<details class="group"\s+open/', $settings->getContent());
+
+        $user->forceFill(['claim_sources' => ['name' => 'tsoy-id']])->save();
+        $this->put('/account/settings/profile', ['name' => 'Аня', 'username' => $user->username])->assertSessionHasNoErrors();
+        $user->refresh();
+        $this->assertSame('Аня', $user->name);
+        $this->assertNull($user->fromProvider('name'), 'своё имя — дальше TSOY ID его не перетирает');
+        \App\Support\Profile\OidcClaims::apply($user, ['sub' => 'tsoy-7', 'name' => 'Анна Ким']);
+        $this->assertSame('Аня', $user->refresh()->name);
+    }
+
     public function test_users_get_unique_usernames(): void
     {
         $a = $this->user();

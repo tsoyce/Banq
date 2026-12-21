@@ -7,7 +7,7 @@
 
     <section class="offers space-y-3">{{-- A36 --}}
         <div class="flex items-end justify-between gap-3 px-1">
-            <div><p class="kicker">02 / Вклады</p><h2 class="font-display font-bold text-xl mt-1">Избранные вклады <span class="muted tabular">{{ $deposits->count() }}</span></h2></div>
+            <div><p class="kicker">01 / Вклады</p><h2 class="font-display font-bold text-xl mt-1">Избранные вклады <span class="muted tabular">{{ $deposits->count() }}</span></h2></div>
             @if ($deposits->count() > 1)
                 <button type="button" class="btn btn-ghost !py-2 text-sm" x-data
                         @click="$store.compare.set(@js($deposits->take(4)->map(fn ($o) => ['id' => $o->product->id, 'code' => \Illuminate\Support\Str::limit($o->bank()->code, 4, ''), 'color' => $o->bank()->brand_color ?? '#8b5cf6', 'name' => $o->bank()->displayName()])->values())); location.href = $store.compare.url()">
@@ -69,7 +69,7 @@
     @endif
 
     <section class="space-y-3">
-        <div class="px-1"><p class="kicker">03 / Банки</p><h2 class="font-display font-bold text-xl mt-1">Избранные банки <span class="muted tabular">{{ $banks->count() }}</span></h2></div>
+        <div class="px-1"><p class="kicker">02 / Банки</p><h2 class="font-display font-bold text-xl mt-1">Избранные банки <span class="muted tabular">{{ $banks->count() }}</span></h2></div>
         @if ($banks->isEmpty())
             <div class="card empty" data-reveal>
                 <span class="icon-tile">@include('partials.icon', ['i' => 'bank'])</span>
