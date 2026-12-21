@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Countries;
 use App\Support\Profile\ProfileFields;
+use App\Support\Sso\SsoReauth;
 use App\Support\Username;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -135,7 +136,7 @@ class SettingsController extends Controller
         $user = $request->user();
         $data = $request->validateWithBag('email', [
             'email' => ['required', 'email', 'max:160', Rule::unique('users', 'email')->ignore($user->id)],
-            'current_password' => ['required', 'current_password'],
+            'current_password' => SsoReauth::passwordRule($request), // A583 · или подтверждение через TSOY ID
         ], ['email.unique' => 'Этот email уже зарегистрирован.', 'current_password.current_password' => 'Неверный пароль.']);
 
         if (Str::lower($data['email']) !== Str::lower($user->email)) {
@@ -148,7 +149,7 @@ class SettingsController extends Controller
     public function password(Request $request): RedirectResponse
     {
         $data = $request->validateWithBag('password', [
-            'current_password' => ['required', 'current_password'],
+            'current_password' => SsoReauth::passwordRule($request), // A583 · без пароля сайта — задать его после TSOY ID
             'password' => ['required', 'confirmed', Password::min(8), 'different:current_password'],
         ], ['current_password.current_password' => 'Неверный текущий пароль.', 'password.different' => 'Новый пароль совпадает с текущим.']);
 
@@ -174,7 +175,7 @@ class SettingsController extends Controller
         $user = $request->user();
         abort_if($user->role === 'admin', 403, 'Администратора удаляют из базы вручную.');
         $request->validateWithBag('delete', [
-            'current_password' => ['required', 'current_password'],
+            'current_password' => SsoReauth::passwordRule($request), // A583
             'confirm' => ['accepted'],
         ], ['current_password.current_password' => 'Неверный пароль.', 'confirm.accepted' => 'Подтвердите удаление.']);
 

@@ -8,6 +8,9 @@
     $ssoId = $user->identities->firstWhere('provider', \App\Support\Profile\OidcClaims::TSOY_ID);
     $ssoName = \App\Support\Sso\SsoConfig::name();
     $nameFrom = $user->fromProvider('name');
+    // A583 · с TSOY ID пароль сайта можно заменить подтверждением там; $reauth — подтверждено в последние 10 минут
+    $reauth = $ssoId && \App\Support\Sso\SsoReauth::fresh(request());
+    $confirmUrl = fn (string $to) => route('sso.login', ['confirm' => 1, 'to' => $to]);
 @endphp
 <div class="space-y-6">
     @include('account._shell', ['tab' => 'settings'])
@@ -99,7 +102,7 @@
         @endif
 
         {{-- С TSOY ID входят через него: почта и пароль этого сайта нужны редко — свёрнуты --}}
-        <details class="group" @if (! $ssoId || $errors->email->any() || $errors->password->any()) open @endif>
+        <details class="group" @if (! $ssoId || $reauth || $errors->email->any() || $errors->password->any()) open @endif>
             <summary class="{{ $ssoId ? 'flex' : 'hidden' }} items-center gap-2 cursor-pointer font-semibold text-sm list-none [&::-webkit-details-marker]:hidden">
                 @include('partials.icon', ['i' => 'down', 'c' => 'w-4 h-4 transition group-open:rotate-180']) Почта и пароль этого сайта</summary>
             <div class="grid md:grid-cols-2 gap-4 lg:gap-6 {{ $ssoId ? 'mt-4' : '' }}">
@@ -108,7 +111,7 @@
                     @csrf @method('PUT')
                     <h3 class="font-semibold flex items-center gap-2">@include('partials.icon', ['i' => 'mail', 'c' => 'w-4 h-4 muted']) Почта</h3>
                     <label class="field"><span>Email</span><input name="email" type="email" class="input" value="{{ old('email', $user->email) }}" required autocomplete="email"></label>
-                    <label class="field"><span>Текущий пароль</span><input name="current_password" type="password" class="input" required autocomplete="current-password"></label>
+                    @include('account._current-password', ['to' => '/account/settings#login'])
                     @if ($errors->email->any())<ul class="error space-y-1">@foreach ($errors->email->all() as $e)<li>{{ $e }}</li>@endforeach</ul>@endif
                     <button class="btn btn-ghost mt-auto">Сменить почту</button>
                 </form>
@@ -117,7 +120,7 @@
                 <form method="POST" action="{{ route('account.settings.password') }}" class="rounded-[var(--radius-sm)] border border-[var(--line)] p-5 flex flex-col gap-4">
                     @csrf @method('PUT')
                     <h3 class="font-semibold flex items-center gap-2">@include('partials.icon', ['i' => 'lock', 'c' => 'w-4 h-4 muted']) Пароль</h3>
-                    <label class="field"><span>Текущий пароль</span><input name="current_password" type="password" class="input" required autocomplete="current-password"></label>
+                    @include('account._current-password', ['to' => '/account/settings#login'])
                     <div class="grid sm:grid-cols-2 gap-4">
                         <label class="field"><span>Новый пароль</span><input name="password" type="password" class="input" required minlength="8" autocomplete="new-password"></label>
                         <label class="field"><span>Ещё раз</span><input name="password_confirmation" type="password" class="input" required autocomplete="new-password"></label>
@@ -144,7 +147,7 @@
 
     {{-- 05 · Удаление — тонкой полосой в самом низу --}}
     @if ($user->role !== 'admin')
-        <form method="POST" action="{{ route('account.destroy') }}" class="card p-6 lg:px-8 space-y-4" data-reveal x-data="{ open: {{ $errors->delete->any() ? 'true' : 'false' }} }">
+        <form id="delete" method="POST" action="{{ route('account.destroy') }}" class="card p-6 lg:px-8 space-y-4 scroll-mt-28" data-reveal x-data="{ open: {{ $errors->delete->any() || ($reauth && request()->boolean('delete')) ? 'true' : 'false' }} }">
             @csrf @method('DELETE')
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
@@ -155,7 +158,7 @@
             </div>
             <div x-show="open" x-cloak class="grid sm:grid-cols-[1fr_auto] items-end gap-4">
                 <div class="space-y-3">
-                    <label class="field max-w-sm"><span>Пароль</span><input name="current_password" type="password" class="input" autocomplete="current-password"></label>
+                    <div class="max-w-sm">@include('account._current-password', ['to' => '/account/settings?delete=1#delete'])</div>
                     <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" value="1" class="mt-0.5 accent-[var(--bad)]"> Понимаю, что всё удалится навсегда</label>
                     @if ($errors->delete->any())<ul class="error space-y-1">@foreach ($errors->delete->all() as $e)<li>{{ $e }}</li>@endforeach</ul>@endif
                 </div>
