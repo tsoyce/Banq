@@ -74,7 +74,7 @@ app/
 ├─ Models/Loan · Enums/LoanKind (A80: 8 видов, аудитория по умолчанию, сумма/срок калькулятора, fromLabel)
 ├─ Services/Loans/ LoanCatalog (scoped), LoanFilters (URL ⇄ фильтры + сумма/срок), LoanScore (оценка 1–5 к программам того же вида), LoanOffer (+ платёж, переплата), LoanMath (аннуитет, дифф., график)  A81
 ├─ Http/Controllers/LoanController (каталог, страница кредита)  A84 · Services/Exchange/Entities/LoanEntity  A82 · Compare/Types/LoanCompare  A86
-├─ views: loans/{index,_results,_offer,show}, blog/embeds/loan · css/loans.css  A84 A87
+├─ views: loans/{index,_results,_offer,show} · css/loans.css  A84 A87 (вставка в статью — общие blog/embeds, A578)
 ├─ Services/Compare/ CompareRegistry (TYPES, SOON, forRequest), CompareType (items, head, rows, url, stored),
 │                    Types/{Deposit,Card,Package,Bank,PaymentSystem}Compare   A53 универсальное сравнение; LoanCompare — A86
 │                    CompareExtras (authorRows, perkRows) A440 — авторские рейтинги и плюшки строками в любом виде
@@ -87,7 +87,7 @@ app/
 ├─ Models/PostSection ............. A130 раздел журнала (первый уровень над рубриками); cached() (A275: в кеше post_sections.v2 — массивы атрибутов, модели — раз за запрос в контейнере post_sections.memo), findCached(), url() → /blog/{slug}; Post::saving — раздел из рубрики
 ├─ database/data/kz/*.json ........... пакеты обмена с первоисточниками: cards-2026-11 (A105), deposits/cards-2026-12 (A340–A342), -12b (A343–A345), -12c (A346–A348); uz/deposits-2026-12 (A370–A371); ru/deposits-2026-12 (A390–A391); ru/cards-2026-12, kz/data-2026-12d (A420–A423), источники-файлы ставят миграции
 ├─ database/data/journal-sections.php  A131 разделы перенесённых с WordPress публикаций (адрес → раздел), читает миграция
-├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы), YoutubeThumbs (превью видео в public/uploads/yt, A285)  A37
+├─ Support/Blog/ HtmlSanitizer (белый список тегов/атрибутов), PostRenderer (оглавление, якоря, живые вставки, таблицы), EmbedCard (A578 · данные живой карточки любого вида: лицо, цифры, чипы → views blog/embeds/{row,card,compare,_visual}), YoutubeThumbs (превью видео в public/uploads/yt, A285)  A37
 │                Gallery — галереи <figure data-gallery=grid|grid-2|grid-3|masonry|slider>, старые галереи WP → этот формат  A52
 ├─ Http/Controllers/BlogController (лента, рубрика, тег, статья, реакции, комментарии, RSS)  A37
 ├─ Http/Controllers/Admin/BlogController (загрузка картинок, поиск связей, превью вставки)  A37
@@ -218,6 +218,7 @@ docs/PERFORMANCE.md ................. A295 методология произво
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/components/flag  A46/A405 <x-flag>: code|currency, round, c, fallback, tip (компонент — переменные страницы не утекают)
+resources/views/components/add-menu  A578 <x-add-menu :admin>: «Добавить» в шапке сайта и админки — щелчок = новая публикация, наведение/касание = меню из Navigation::quickActions (short, group); Alpine addMenu (app.js)
 tests/ .............................. Unit: парсер Excel · Feature: установка, админка, импорт, каталог вкладов (A14), банки и рейтинги (A18),
                                        обмен данными + API (A22 A23: DataExchangeTest), ресурсы админки и страны на витрине (A24: AdminResourceTest)
 public/uploads/avatars/ ............. A28 фото пользователей (в git не попадают)
@@ -302,7 +303,7 @@ HTTP запрос
   A177: навигация — только разделы (_sections); рубрики WP не выводятся (адреса работают), теги в шапке; fresh/week — «пульс» шапки
   A132 /blog/{slug} ──► BlogController::entry ──► PostSection::findCached (раздел: лента раздела, рубрики ?c=, у market_news — NewsItem::feed) | публикация ──► show
   Уровни: раздел (post_sections) → рубрика (post_categories, section_id — раздел по умолчанию) → теги; меню — Navigation::item('news')['children'] (A134)
-  /blog/{slug} ──► PostRenderer ──► HtmlSanitizer-чистый body + embeds (BankDirectory, DepositCatalog::bestRate, Card, ServicePackage)
+  /blog/{slug} ──► PostRenderer ──► HtmlSanitizer-чистый body + embeds (EmbedCard: 9 видов, строка/карточка, compare 2–4 — A578)
   Админка posts ──► PostResource::saving (санитайзер, обложка, статус) / saved ──► Tag::idsFor, Post::syncLinks
   Связи: postables (post_id, postable_type, postable_id, is_primary). Каскад Post::cascade():
     card → банк, пакеты, платёжные системы, уровни · deposit → банк · package → банк, карты · card_tier → система
