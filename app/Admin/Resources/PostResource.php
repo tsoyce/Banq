@@ -204,8 +204,15 @@ class PostResource extends Resource
         $m->tags()->sync(Tag::idsFor(preg_split('/[,;\n]+/u', (string) $request->input('tags', ''))));
 
         // Связи: отмеченные в редакторе + продукты, вставленные в текст карточками
-        preg_match_all('/data-embed="([a-z_]+)" data-slug="([A-Za-z0-9_-]+)"|data-slug="([A-Za-z0-9_-]+)" data-embed="([a-z_]+)"/', (string) $m->body, $mm, PREG_SET_ORDER);
-        $embedded = array_map(fn ($x) => ($x[1] ?: $x[4]).':'.($x[2] ?: $x[3]), $mm);
+        // A578 · атрибуты в любом порядке; у сравнения — каждый продукт из data-items
+        preg_match_all('/<div\s[^>]*data-embed="[^"]*"[^>]*>/', (string) $m->body, $tags);
+        $embedded = [];
+        foreach ($tags[0] as $tag) {
+            $at = fn (string $n) => preg_match('/'.$n.'="([^"]*)"/', $tag, $x) ? $x[1] : '';
+            $at('data-embed') === 'compare'
+                ? array_push($embedded, ...array_filter(explode(',', $at('data-items'))))
+                : $embedded[] = $at('data-embed').':'.$at('data-slug');
+        }
         $embedded = array_filter($embedded, fn ($k) => isset(Post::LINK_TYPES[strtok($k, ':')])); // A43 · видео YouTube — не связь
         $m->syncLinks([...(array) $request->input('links', []), ...$embedded]);
     }

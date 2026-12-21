@@ -42,8 +42,13 @@ class BlogController extends Controller
                 $items->push($this->item(strtok($key, ':'), $m));
             }
         }
-        if (mb_strlen($q) < 2) {
+        // A578 · без запроса, но с видом — витрина вида: что есть в каталоге, без угадывания названия
+        $browse = $only && mb_strlen($q) < 2 && $request->boolean('browse');
+        if (mb_strlen($q) < 2 && ! $browse) {
             return response()->json(['items' => $items->values()]);
+        }
+        if ($browse) {
+            $like = '%';
         }
 
         $sources = [
@@ -61,7 +66,7 @@ class BlogController extends Controller
             if ($only && $only !== $type) {
                 continue;
             }
-            foreach ($query()->limit(6)->get() as $m) {
+            foreach ($query()->limit($only ? 24 : 6)->get() as $m) { // A578 · по одному виду — больше: раньше «не все продукты» были за шестым
                 $items->push($this->item($type, $m));
             }
         }
@@ -80,7 +85,9 @@ class BlogController extends Controller
     /** Превью вставки продукта в редакторе — та же карточка, что на сайте. */
     public function embed(Request $request, PostRenderer $renderer): Response
     {
-        $html = $renderer->embed((string) $request->query('type'), (string) $request->query('slug'));
+        $html = $request->query('type') === 'compare' // A578 · сравнение и вид карточки
+            ? $renderer->compare(array_filter(explode(',', (string) $request->query('items'))))
+            : $renderer->embed((string) $request->query('type'), (string) $request->query('slug'), (string) $request->query('view', 'row'));
 
         return response($html ?: '<div class="embed-missing">Продукт скрыт или удалён — на сайте вставка не покажется</div>');
     }
@@ -109,7 +116,7 @@ class BlogController extends Controller
         };
 
         return ['key' => $type.':'.$m->slug, 'type' => $type, 'label' => Post::LINK_LABELS[$type], 'title' => $title, 'sub' => $sub, 'url' => $url ? $this->path($url) : null, 'linkable' => true,
-            'embeddable' => ! in_array($type, ['card_tier', 'perk', 'author_rating'], true), 'cascade' => collect(Post::cascade($type, $m))->map(fn ($x) => Post::LINK_LABELS[$x[0]].': '.($x[0] === 'bank' || $x[0] === 'payment_system' ? $x[1]->displayName() : $x[1]->name))->unique()->values()];
+            'embeddable' => true /* A578 · живой карточкой вставляется любой вид */, 'cascade' => collect(Post::cascade($type, $m))->map(fn ($x) => Post::LINK_LABELS[$x[0]].': '.($x[0] === 'bank' || $x[0] === 'payment_system' ? $x[1]->displayName() : $x[1]->name))->unique()->values()];
     }
 
     /** A575 · Адрес без домена: ссылка переживёт переезд сайта и считается внутренней. */

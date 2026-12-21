@@ -400,6 +400,48 @@
     .embed-go { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--card-2); transition: transform 0.3s var(--ease-out); }
     .embed:hover .embed-go { transform: translateX(3px); background: var(--ink); color: var(--ink-text); }
     @media (max-width: 520px) { .embed-go { display: none; } .embed-figure b { font-size: 1.05rem; } }
+    /* A578 · лицо-картинка (уровень карты, плюшка), большая карточка и сравнение */
+    .embed-img { width: 58px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--card-2); overflow: hidden; }
+    .embed-img img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0 !important; margin: 0 !important; }
+    .embed-card {
+        display: grid; gap: 1rem; margin: 1.5em 0; padding: 1.25rem; border-radius: var(--radius); background: var(--card); max-width: 34rem;
+        box-shadow: inset 0 0 0 1px var(--line), 0 18px 44px -26px rgb(0 0 0 / 0.45); color: var(--text); text-decoration: none !important; transition: transform 0.2s var(--ease-out), box-shadow 0.2s;
+    }
+    .embed-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand-1) 40%, transparent), 0 22px 48px -24px rgb(0 0 0 / 0.5); }
+    .embed-card-head { display: flex; align-items: center; gap: 0.9rem; min-width: 0; }
+    .embed-card-head .embed-mark { width: 56px !important; height: 56px !important; }
+    .embed-card-head .embed-plastic { width: 84px; height: 54px; border-radius: 9px; }
+    .embed-card-head .embed-img { width: 84px; height: 56px; }
+    .embed-card-title { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.02em; }
+    .embed-card-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 1px; border-radius: var(--radius-sm); overflow: hidden; background: var(--line); }
+    .embed-card-figs > span { display: grid; gap: 0.15rem; padding: 0.7rem 0.85rem; background: var(--card-2); }
+    .embed-card-figs b { font-family: var(--font-display); font-size: 1.35rem; letter-spacing: -0.03em; line-height: 1.1; }
+    .embed-card-figs .is-hl b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .embed-card-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .embed-card-chips > span { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--card-2); font-size: 0.78rem; color: var(--muted); }
+    .embed-card-cta { justify-self: start; display: inline-flex; gap: 0.4rem; padding: 0.6rem 1.1rem; border-radius: 999px; background: var(--ink); color: var(--ink-text); font-weight: 700; font-size: 0.9rem; }
+    .embed-card:hover .embed-card-cta span { transform: translateX(3px); }
+    .embed-card-cta span { transition: transform 0.2s var(--ease-out); }
+    .embed-compare { margin: 1.5em 0; }
+    .embed-compare table { min-width: 100%; }
+    .embed-compare thead th { vertical-align: bottom; text-transform: none; letter-spacing: 0; font-size: 0.9rem; background: transparent; color: var(--text); }
+    .embed-compare tbody th { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; background: transparent; }
+    .prose-banq .embed-compare a.embed-compare-head { display: grid; gap: 0.5rem; justify-items: start; text-decoration: none; color: var(--text); min-width: 9rem; }
+    .embed-compare-head b { font-weight: 700; line-height: 1.25; }
+    .embed-compare-head .embed-main { display: grid; }
+    .embed-compare-head .embed-sub { white-space: normal; }
+    .embed-compare td.is-hl { font-weight: 700; }
+    .embed-compare td { font-family: var(--font-display); font-size: 1.05rem; }
+    .prose-banq .embed-compare-go a { font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+    @media (max-width: 639px) { /* A578 · на телефоне подписи строк стоят на месте, продукты листаются пальцем */
+        .embed-compare tbody th, .embed-compare thead th:first-child { position: sticky; left: 0; z-index: 1; width: 6.5rem; min-width: 6.5rem; white-space: normal; font-size: 0.68rem; background: var(--card); box-shadow: 1px 0 0 var(--line); }
+        .prose-banq .embed-compare a.embed-compare-head { min-width: 8rem; }
+    }
+    @media (max-width: 520px) {
+        .embed-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+        .embed-card-figs { grid-template-columns: 1fr 1fr; }
+        .embed-card-figs > span:last-child:nth-child(odd) { grid-column: 1 / -1; } /* три цифры — третья во всю ширину, без пустой клетки */
+    }
     .embed-missing { padding: 0.8rem 1rem; border-radius: var(--radius-sm); background: var(--card-2); color: var(--muted); font-size: 0.85rem; }
 
     /* Редактор публикаций — resources/css/editor.css (A575) */

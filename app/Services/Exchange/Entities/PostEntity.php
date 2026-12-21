@@ -38,7 +38,7 @@ class PostEntity extends Entity
 
     public function description(): string
     {
-        return 'Статьи и новости блога. Ключ — slug. body — HTML (h2–h4, p, ul/ol, blockquote, table, img, aside data-tone, div data-embed="bank|deposit|card|package|payment_system|loan" data-slug) '
+        return 'Статьи и новости блога. Ключ — slug. body — HTML (h2–h4, p, ul/ol, blockquote, table, img, aside data-tone, div data-embed="bank|deposit|card|package|payment_system|card_tier|loan|perk|author_rating|youtube" data-slug [data-view=card], сравнение — div data-embed="compare" data-items="вид:slug,…" 2–4) '
             .'или body_markdown — Markdown. status: draft | published; published_at в будущем — отложенная публикация. links: ["bank:halyk", "deposit:…"]. country: код страны или пусто — для всех.';
     }
 
