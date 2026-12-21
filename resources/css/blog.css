@@ -244,6 +244,15 @@
     .prose-banq li > p { margin: 0; }
     .prose-banq blockquote { position: relative; padding: 0.2em 0 0.2em 1.3em; font-family: var(--font-display); font-size: 1.28em; line-height: 1.4; letter-spacing: -0.02em; font-weight: 600; }
     .prose-banq blockquote::before { content: ''; position: absolute; left: 0; top: 0.25em; bottom: 0.25em; width: 4px; border-radius: 4px; background: var(--grad); }
+    /* A576 · спойлер «вопрос — ответ» из редактора */
+    .prose-banq details { margin: 1.25em 0; border-radius: var(--radius-sm); background: var(--card-2); }
+    .prose-banq details > summary { display: flex; align-items: center; gap: 0.75em; padding: 0.9em 1.1em; cursor: pointer; list-style: none; font-weight: 700; }
+    .prose-banq details > summary::-webkit-details-marker { display: none; }
+    .prose-banq details > summary::after { content: ''; flex: none; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.2s var(--ease-out); }
+    .prose-banq details[open] > summary::after { transform: rotate(-135deg); }
+    .prose-banq details > :not(summary) { margin-inline: 1.1em; }
+    .prose-banq details > :last-child { margin-bottom: 0; padding-bottom: 1em; }
+    .prose-banq details > summary + * { margin-top: 0; }
     .prose-banq blockquote p { margin: 0; }
     .prose-banq hr { border: 0; height: 1px; background: var(--line); margin: 2.2em 0; max-width: none; position: relative; overflow: visible; }
     .prose-banq hr::after { content: '✦'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 0.8em; background: var(--card); color: var(--faint); font-size: 0.8rem; }

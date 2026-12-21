@@ -13,7 +13,7 @@ import CharacterCount from '@tiptap/extension-character-count';
 import Highlight from '@tiptap/extension-highlight';
 import Subscript from '@tiptap/extension-subscript';
 import Superscript from '@tiptap/extension-superscript';
-import { NodeSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { CellSelection, TableMap } from '@tiptap/pm/tables';
 
 const csrf = () => document.querySelector('meta[name=csrf-token]')?.content;
@@ -239,6 +239,53 @@ const HeadingId = Extension.create({
     },
 });
 
+// A576 · Выравнивание абзаца и заголовка: style="text-align: center|right" (санитайзер оставляет только его)
+const TextAlign = Extension.create({
+    name: 'textAlign',
+    addGlobalAttributes() {
+        return [{ types: ['paragraph', 'heading'], attributes: { textAlign: {
+            default: null,
+            parseHTML: (el) => (['center', 'right'].includes(el.style.textAlign) ? el.style.textAlign : null),
+            renderHTML: (a) => (a.textAlign ? { style: `text-align: ${a.textAlign}` } : {}),
+        } } }];
+    },
+});
+
+// A576 · Спойлер / вопрос-ответ: <details><summary>Вопрос</summary><p>Ответ</p></details>.
+// В редакторе всегда раскрыт (div вместо details: иначе щелчок по вопросу сворачивал бы текст под курсором).
+const DetailsSummary = Node.create({
+    name: 'detailsSummary',
+    content: 'inline*',
+    defining: true,
+    parseHTML() { return [{ tag: 'summary' }]; },
+    renderHTML() { return ['summary', 0]; },
+    addKeyboardShortcuts() {
+        return {
+            // Enter в вопросе — к ответу, а не второй вопрос
+            Enter: ({ editor }) => {
+                const $f = editor.state.selection.$from;
+                if ($f.parent.type.name !== this.name) return false;
+                return editor.chain().setTextSelection($f.after() + 1).run();
+            },
+        };
+    },
+});
+const Details = Node.create({
+    name: 'details',
+    group: 'block',
+    content: 'detailsSummary block+',
+    defining: true,
+    parseHTML() { return [{ tag: 'details' }]; },
+    renderHTML() { return ['details', 0]; },
+    addNodeView() {
+        return () => {
+            const dom = document.createElement('div');
+            dom.className = 'ed-details';
+            return { dom, contentDOM: dom };
+        };
+    },
+});
+
 // A575 · id ролика из любой ссылки YouTube (watch, youtu.be, shorts, embed) или голый id
 const youtubeId = (s) => {
     s = String(s || '').trim();
@@ -260,10 +307,12 @@ export default function registerEditor(Alpine) {
         bar: null,             // A575 · панель над блоком: { kind: table | image | figureImage | embed | gallery, x, y }
         slash: null,           // A575 · меню «/»: { q, from, to, x, y, list }
         slashI: 0,
-        plusY: null,           // A575 · кнопка «+» у пустой строки
+        plusY: null, plusX: 0, // A575 · кнопка «+» у пустой строки
         linkUrl: '', linkHref: '', linkResults: [], linkI: 0,
         imgAlt: '', gridR: 3, gridC: 3, ytUrl: '',
         cellAlign: null, headerOn: false,
+        cm: null,              // A576 · меню правой кнопки: { x, y, groups }
+        outline: [],           // A576 · структура: заголовки статьи
         uploading: false,
         title: cfg.title || '', lead: cfg.lead || '', slug: cfg.slug || '', seoTitle: cfg.seoTitle || '', seoDescription: cfg.seoDescription || '',
         cover: cfg.cover || '', coverPreview: cfg.coverUrl || '', coverDrag: false,
@@ -283,7 +332,7 @@ export default function registerEditor(Alpine) {
                         link: { openOnClick: false, autolink: true, defaultProtocol: 'https', HTMLAttributes: { rel: null, target: null } },
                         codeBlock: { HTMLAttributes: {} },
                     }),
-                    HeadingId,
+                    HeadingId, TextAlign, Details, DetailsSummary, // A576
                     Image.configure({ inline: false, allowBase64: false }),
                     TableKit.configure({ table: { resizable: true, cellMinWidth: 60 } }), // A575 · границы колонок тянутся мышью
                     Highlight, Subscript, Superscript,
@@ -291,7 +340,8 @@ export default function registerEditor(Alpine) {
                     Gallery((file) => self.upload(file)), FigureImage, // A52
                     Placeholder.configure({
                         placeholder: ({ node, editor: ed }) => node.type.name === 'heading' ? 'Заголовок раздела'
-                            : ed.isEmpty ? 'Начните писать. «/» — вставить блок' : '«/» — вставить блок',
+                            : node.type.name === 'detailsSummary' ? 'Вопрос или заголовок спойлера'
+                    : ed.isEmpty ? (matchMedia('(pointer: coarse)').matches ? 'Начните писать. «/» — вставить блок' : 'Начните писать. «/» — вставить блок, правый щелчок — инструменты') : '«/» — вставить блок',
                         showOnlyCurrent: true,
                     }),
                     CharacterCount,
@@ -355,6 +405,12 @@ export default function registerEditor(Alpine) {
             // A575 · панели над блоками живут, пока фокус в листе; при прокрутке таблица тянет свою панель за собой
             ['scroll', 'resize'].forEach((t) => window.addEventListener(t, () => this.place(), { passive: true }));
             document.addEventListener('focusin', () => this.place());
+            // A576 · правый щелчок — инструменты того, на чём щёлкнули (Shift + правый щелчок — меню браузера с орфографией)
+            editor.view.dom.addEventListener('contextmenu', (e) => this.openMenu(e));
+            // в режиме «только текст» лист прокручивается внутри формы, а не окна
+            this.$el.addEventListener('scroll', () => { this.place(); this.cm = null; }, { passive: true });
+            window.addEventListener('scroll', () => { this.cm = null; }, { passive: true });
+            window.addEventListener('resize', () => { this.cm = null; });
         },
 
         destroy() { editor?.destroy(); },
@@ -396,6 +452,7 @@ export default function registerEditor(Alpine) {
         grow(el) { if (!el) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; },
         toast(text) { window.dispatchEvent(new CustomEvent('toast', { detail: { text } })); },
         closeAll() {
+            if (this.cm) { this.cm = null; return; }
             const had = this.menu || this.pop || this.slash || this.bubble?.kind === 'edit';
             if (this.slash) this._slashOff = this.slash.from;
             this.menu = null; this.pop = null; this.slash = null;
@@ -476,8 +533,10 @@ export default function registerEditor(Alpine) {
         },
         placePlus(sel, editing, paper) {
             const $f = sel.$from;
-            this.plusY = editing && sel.empty && !this.slash && $f.depth === 1 && $f.parent.type.name === 'paragraph' && !$f.parent.content.size
-                ? editor.view.coordsAtPos(sel.from).top - paper.top : null;
+            const on = editing && sel.empty && !this.slash && $f.depth === 1 && $f.parent.type.name === 'paragraph' && !$f.parent.content.size;
+            const c = on ? editor.view.coordsAtPos(sel.from) : null;
+            this.plusY = c ? c.top - paper.top : null;
+            this.plusX = c ? Math.max(4, c.left - paper.left - 44) : 0; // A576 · у строки: в «только тексте» колонка по центру
         },
         firstRowIsHeader($f) {
             for (let d = $f.depth; d > 0; d--) {
@@ -509,6 +568,11 @@ export default function registerEditor(Alpine) {
         keydown(e) {
             const mod = e.metaKey || e.ctrlKey;
             if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); this.openLink(); return true; } // ⌘K в тексте — ссылка, а не поиск админки
+            // A576 · блоки: Alt+Shift+↑/↓ — переставить, Ctrl+Shift+D — повторить
+            if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { this.moveBlock(e.key === 'ArrowUp' ? -1 : 1); return true; }
+            if (mod && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); this.dupBlock(); return true; }
+            const al = { KeyL: 'left', KeyE: 'center', KeyR: 'right' }[e.code]; // Ctrl+Shift+L / E / R — выравнивание, как в Word
+            if (mod && e.shiftKey && al) { e.preventDefault(); this.inTable() ? this.cellAlignSet(al) : this.alignSet(al); return true; }
             if (!this.slash) return false;
             const n = this.slash.list.length;
             if (e.key === 'ArrowDown') { this.slashI = (this.slashI + 1) % n; return true; }
@@ -532,6 +596,12 @@ export default function registerEditor(Alpine) {
             else if (id === 'code') c.toggleCodeBlock();
             else if (id === 'hr') c.setHorizontalRule();
             else if (['info', 'tip', 'warn', 'money'].includes(id)) c.setCallout(id);
+            else if (id === 'details') {
+                c.insertContent({ type: 'details', content: [{ type: 'detailsSummary' }, { type: 'paragraph' }] }).run();
+                const $f = editor.state.selection.$from; // курсор — в вопрос
+                for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'details') return editor.chain().setTextSelection($f.start(d) + 1).run();
+                return;
+            }
             c.run();
         },
         openPop(kind) {
@@ -561,6 +631,231 @@ export default function registerEditor(Alpine) {
                 view.focus();
                 return;
             }
+        },
+
+        // ── A576 · Правый щелчок ────────────────────────────
+        openMenu(e) {
+            if (e.shiftKey || matchMedia('(pointer: coarse)').matches || e.target.closest('input, textarea')) return; // на телефоне — системное меню выделения
+            const { view, state } = editor;
+            const hit = view.posAtCoords({ left: e.clientX, top: e.clientY });
+            if (!hit) return;
+            e.preventDefault();
+            const sel = state.selection;
+            const atom = hit.inside >= 0 ? state.doc.nodeAt(hit.inside) : null;
+            if (atom && ['image', 'figureImage', 'gallery', 'embed'].includes(atom.type.name)) {
+                if (!(sel instanceof NodeSelection && sel.from === hit.inside)) editor.commands.setNodeSelection(hit.inside);
+            } else if (sel instanceof CellSelection) {
+                if (!e.target.closest('.selectedCell')) editor.commands.setTextSelection(hit.pos); // щелчок мимо выделенных ячеек — курсор туда
+            } else if (sel instanceof NodeSelection || sel.empty || hit.pos < sel.from || hit.pos > sel.to) {
+                editor.commands.setTextSelection(hit.pos); // щелчок внутри выделения его не сбрасывает: формат ляжет на выделенное
+            }
+            view.focus();
+            this.menu = null; this.pop = null; this.slash = null;
+            if (this.bubble?.kind === 'edit') this.bubble = null;
+            this.layout(); // состояние таблицы (шапка, выравнивание) — для только что поставленного курсора
+            this.cm = { x: e.clientX, y: e.clientY, groups: this.menuGroups() };
+            this.$nextTick(() => { // не уезжает за край окна
+                const r = this._paper.querySelector('.ed-cm')?.getBoundingClientRect();
+                if (!r || !this.cm) return;
+                this.cm.x = Math.max(8, Math.min(this.cm.x, innerWidth - r.width - 8));
+                this.cm.y = Math.max(8, Math.min(this.cm.y, innerHeight - r.height - 8));
+            });
+        },
+        menuGroups() {
+            const sel = editor.state.selection;
+            const kind = sel instanceof NodeSelection ? sel.node.type.name : null;
+            const table = !kind && this.inTable();
+            const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
+            const k = (s) => s.replace('Mod+', mac ? '⌘' : 'Ctrl+').replace('Alt+', mac ? '⌥' : 'Alt+').replace('Shift+', mac ? '⇧' : 'Shift+');
+            const it = (id, label, icon, extra = {}) => ({ id, label, icon, on: !!extra.on, bad: !!extra.bad, disabled: !!extra.disabled, kbd: extra.kbd ? k(extra.kbd) : '' }); // Alpine :disabled=undefined ставит disabled
+            const g = [];
+            const top = this.topBlock();
+            const idx = top ? editor.state.doc.resolve(top.pos).index(0) : 0;
+            const blockOps = it('below', 'Вставить блок ниже', 'plus', { kbd: '/' });
+            const move = [
+                it('up', 'Выше', 'move-up', { kbd: 'Alt+Shift+↑', disabled: !top || idx === 0 }),
+                it('down', 'Ниже', 'move-down', { kbd: 'Alt+Shift+↓', disabled: !top || idx >= editor.state.doc.childCount - 1 }),
+                it('dup', 'Повторить', 'copy', { kbd: 'Mod+Shift+D' }),
+            ];
+
+            if (kind === 'image' || kind === 'figureImage') {
+                g.push({ title: 'Картинка', items: [
+                    it('alt', 'Описание для поиска и незрячих', 'eye'),
+                    it('caption', 'Подпись под картинкой', 'caption', { on: kind === 'figureImage' }),
+                    it('replace', 'Заменить файл', 'upload'),
+                    it('open', 'Открыть в новой вкладке', 'external'),
+                ] });
+            } else if (kind === 'gallery') {
+                g.push({ title: 'Галерея', row: 'text', items: [['grid', 'Авто'], ['grid-2', '2'], ['grid-3', '3'], ['masonry', 'Мозаика'], ['slider', 'Слайдер']]
+                    .map(([v, t]) => it('layout:' + v, t, null, { on: sel.node.attrs.layout === v })) });
+                g.push({ items: [it('gadd', 'Добавить картинки', 'image')] });
+            } else if (kind === 'embed') {
+                g.push({ title: sel.node.attrs.type === 'youtube' ? 'Видео' : 'Живая карточка', items: [] });
+            } else {
+                g.push({ row: 'icon', items: [
+                    it('bold', 'Жирный', 'bold', { on: this.is('bold'), kbd: 'Mod+B' }),
+                    it('italic', 'Курсив', 'italic', { on: this.is('italic'), kbd: 'Mod+I' }),
+                    it('underline', 'Подчёркнутый', 'underline', { on: this.is('underline'), kbd: 'Mod+U' }),
+                    it('strike', 'Зачёркнутый', 'strike', { on: this.is('strike') }),
+                    it('highlight', 'Маркер', 'highlight', { on: this.is('highlight') }),
+                    it('code', 'Код в строке', 'code', { on: this.is('code') }),
+                    it('sup', 'Верхний индекс', 'sup', { on: this.is('superscript') }),
+                    it('sub', 'Нижний индекс', 'sub', { on: this.is('subscript') }),
+                    it('link', 'Ссылка', 'link', { on: this.is('link'), kbd: 'Mod+K' }),
+                    it('clear', 'Убрать оформление', 'eraser'),
+                ] });
+                const al = table ? this.cellAlign : this.textAlign();
+                const align = [it('align:left', 'По левому краю', 'align-left', { on: !al || al === 'left' }), it('align:center', 'По центру', 'align-center', { on: al === 'center' }), it('align:right', 'По правому краю', 'align-right', { on: al === 'right' })];
+                if (table) {
+                    g.push({ title: 'Таблица', items: [
+                        it('row-up', 'Строка выше', 'row-up'), it('row-down', 'Строка ниже', 'row-down'),
+                        it('col-left', 'Столбец слева', 'col-left'), it('col-right', 'Столбец справа', 'col-right'),
+                    ], cols: 2 });
+                    g.push({ row: 'icon', items: [
+                        ...align,
+                        it('head-row', 'Шапка: первая строка', 'head-row', { on: this.headerOn }),
+                        it('head-col', 'Шапка: первый столбец', 'col-head'),
+                        it('merge', 'Объединить или разделить ячейки', 'merge', { disabled: !this.can((c) => c.mergeOrSplit()) }),
+                        it('even', 'Столбцы поровну', 'cols-even'),
+                        it('select-table', 'Выделить всю таблицу', 'select-all'),
+                    ] });
+                    g.push({ items: [
+                        it('row-del', 'Удалить строку', 'row-del', { bad: true }), it('col-del', 'Удалить столбец', 'col-del', { bad: true }),
+                    ], cols: 2 });
+                } else {
+                    const b = (id, t, on) => it('block:' + id, t, null, { on });
+                    g.push({ title: 'Блок', row: 'text', items: [
+                        b('p', 'Текст', this.is('paragraph') && !this.is('detailsSummary')), b('h2', 'H2', this.is('heading', { level: 2 })), b('h3', 'H3', this.is('heading', { level: 3 })), b('h4', 'H4', this.is('heading', { level: 4 })),
+                        b('ul', '•', this.is('bulletList')), b('ol', '1.', this.is('orderedList')), b('quote', '“', this.is('blockquote')),
+                    ] });
+                    g.push({ row: 'icon', items: align });
+                }
+                const empty = sel.empty && !(sel instanceof CellSelection);
+                g.push({ items: [
+                    it('cut', 'Вырезать', 'scissors', { kbd: 'Mod+X', disabled: empty }),
+                    it('copy', 'Копировать', 'copy', { kbd: 'Mod+C', disabled: empty }),
+                    it('paste', 'Вставить', 'paste', { kbd: 'Mod+V' }),
+                ] });
+            }
+            g.push({ title: table ? 'Таблица целиком' : (kind ? '' : 'Абзац'), items: [blockOps, ...move, it('del', table ? 'Удалить таблицу' : kind ? 'Удалить' : 'Удалить абзац', 'trash', { bad: true })] });
+            return g.filter((x) => x.items.length);
+        },
+        async cmDo(item) {
+            if (item.disabled) return;
+            const id = item.id;
+            this.cm = null;
+            const run = (fn) => fn(editor.chain().focus()).run();
+            const marks = { bold: 'toggleBold', italic: 'toggleItalic', underline: 'toggleUnderline', strike: 'toggleStrike', highlight: 'toggleHighlight', code: 'toggleCode', sup: 'toggleSuperscript', sub: 'toggleSubscript' };
+            const table = { 'row-up': 'addRowBefore', 'row-down': 'addRowAfter', 'col-left': 'addColumnBefore', 'col-right': 'addColumnAfter', 'row-del': 'deleteRow', 'col-del': 'deleteColumn', 'head-row': 'toggleHeaderRow', 'head-col': 'toggleHeaderColumn', merge: 'mergeOrSplit' };
+            if (marks[id]) return run((c) => c[marks[id]]());
+            if (table[id]) return run((c) => c[table[id]]());
+            if (id.startsWith('align:')) return this.inTable() ? this.cellAlignSet(id.slice(6)) : this.alignSet(id.slice(6));
+            if (id.startsWith('block:')) return this.insertBlock(id.slice(6));
+            if (id.startsWith('layout:')) return run((c) => c.updateAttributes('gallery', { layout: id.slice(7) }));
+            switch (id) {
+                case 'link': return this.openLink();
+                case 'clear': return run((c) => c.unsetAllMarks());
+                case 'even': return this.evenColumns();
+                case 'select-table': return this.selectTable();
+                case 'cut': case 'copy': editor.view.focus(); return document.execCommand(id);
+                case 'paste': return this.pasteClipboard();
+                case 'below': return this.insertBelow();
+                case 'up': return this.moveBlock(-1);
+                case 'down': return this.moveBlock(1);
+                case 'dup': return this.dupBlock();
+                case 'del': return this.delBlock();
+                case 'alt': return this.$nextTick(() => this._paper.querySelector('.ed-alt')?.focus());
+                case 'caption': return this.toggleCaption();
+                case 'replace': return this.$refs.replaceFile.click();
+                case 'open': return window.open(editor.state.selection.node.attrs.src, '_blank', 'noopener');
+                case 'gadd': return editor.view.nodeDOM(editor.state.selection.from)?.querySelector('input[type=file]')?.click();
+            }
+        },
+        async pasteClipboard() {
+            try {
+                for (const item of await navigator.clipboard.read()) {
+                    if (item.types.includes('text/html')) return editor.chain().focus().insertContent(await (await item.getType('text/html')).text()).run();
+                }
+                const text = await navigator.clipboard.readText();
+                if (text) editor.chain().focus().insertContent(text).run();
+            } catch {
+                this.toast(`Браузер не дал прочитать буфер. Вставьте клавишами ${/Mac/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'}`);
+            }
+        },
+
+        // ── A576 · Блок целиком: переставить, повторить, удалить ──
+        topBlock() {
+            const sel = editor.state.selection;
+            if (sel instanceof NodeSelection && sel.$from.depth === 0) return { pos: sel.from, node: sel.node };
+            const $f = sel.$from;
+            return $f.depth < 1 ? null : { pos: $f.before(1), node: $f.node(1) };
+        },
+        moveBlock(dir) {
+            const b = this.topBlock();
+            if (!b) return;
+            const { state, view } = editor;
+            const sib = state.doc.maybeChild(state.doc.resolve(b.pos).index(0) + dir);
+            if (!sib) return;
+            const sel = state.selection;
+            const at = dir < 0 ? b.pos - sib.nodeSize : b.pos + sib.nodeSize;
+            const tr = state.tr.delete(b.pos, b.pos + b.node.nodeSize).insert(at, b.node);
+            const d = at - b.pos;
+            tr.setSelection(sel instanceof NodeSelection ? NodeSelection.create(tr.doc, sel.from + d) : TextSelection.create(tr.doc, sel.$head.pos + d));
+            view.dispatch(tr.scrollIntoView());
+            view.focus();
+        },
+        dupBlock() {
+            const b = this.topBlock();
+            if (!b) return;
+            const { state, view } = editor;
+            const copy = b.node.type.name === 'heading' ? b.node.type.create({ ...b.node.attrs, id: null }, b.node.content, b.node.marks) : b.node; // у копии заголовка — свой якорь
+            view.dispatch(state.tr.insert(b.pos + b.node.nodeSize, copy).scrollIntoView());
+            view.focus();
+        },
+        delBlock() {
+            const b = this.topBlock();
+            if (b) editor.chain().focus().deleteRange({ from: b.pos, to: b.pos + b.node.nodeSize }).run();
+        },
+        insertBelow() {
+            const b = this.topBlock();
+            if (!b) return;
+            const at = b.pos + b.node.nodeSize;
+            editor.chain().focus().insertContentAt(at, { type: 'paragraph' }).setTextSelection(at + 1).insertContent('/').run(); // сразу меню «/»
+        },
+        textAlign() { this.tick; return editor?.getAttributes('paragraph').textAlign || editor?.getAttributes('heading').textAlign || null; },
+        alignSet(a) {
+            editor.chain().focus().command(({ tr, state }) => {
+                const { from, to } = state.selection;
+                state.doc.nodesBetween(from, to, (n, pos) => {
+                    if (['paragraph', 'heading'].includes(n.type.name)) tr.setNodeMarkup(pos, undefined, { ...n.attrs, textAlign: a === 'left' ? null : a });
+                });
+                return true;
+            }).run();
+        },
+        // столбцы поровну: снять ширины, которые натянули мышью
+        evenColumns() {
+            const { state, view } = editor;
+            const $f = state.selection.$from;
+            for (let d = $f.depth; d > 0; d--) {
+                if ($f.node(d).type.name !== 'table') continue;
+                const tr = state.tr;
+                $f.node(d).descendants((n, p) => {
+                    if (n.attrs?.colwidth) tr.setNodeMarkup($f.start(d) + p, undefined, { ...n.attrs, colwidth: null });
+                });
+                view.dispatch(tr);
+                return view.focus();
+            }
+        },
+        // A576 · структура статьи: заголовки по порядку, щелчок — туда
+        openOutline() {
+            const out = [];
+            editor.state.doc.descendants((n, pos) => { if (n.type.name === 'heading') out.push({ pos, level: n.attrs.level, text: n.textContent.trim() }); });
+            this.outline = out;
+            this.menu = this.menu === 'outline' ? null : 'outline';
+        },
+        goTo(pos) {
+            editor.chain().focus().setTextSelection(pos + 1).scrollIntoView().run();
+            this.menu = null;
         },
 
         // ── A575 · Ссылки: адрес, поиск по сайту, разделы статьи ──
@@ -746,6 +1041,8 @@ export default function registerEditor(Alpine) {
             const own = new Set(this.links.map((k) => this.linkItems[k]).filter(Boolean).map((i) => `${i.label}: ${i.title}`));
             return [...new Set(this.links.flatMap((k) => this.linkItems[k]?.cascade || []))].filter((x) => !own.has(x));
         },
+
+        cfgIcon(i) { return cfg.icons?.[i] || ''; },
 
         slugify(s) {
             const map = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', ә: 'a', ғ: 'g', қ: 'k', ң: 'n', ө: 'o', ұ: 'u', ү: 'u', һ: 'h', і: 'i' };
