@@ -36,6 +36,8 @@
         ['warn', 'Врезка: внимание', '', 'tone:var(--warn):!', 'callout врезка warn'],
         ['money', 'Врезка: про деньги', '', 'tone:var(--brand-2):'.currency_symbol(), 'callout врезка money деньги'],
         ['details', 'Спойлер', 'вопрос и ответ, на сайте свёрнут', 'spoiler', 'спойлер вопрос ответ faq details аккордеон свернуть'], // A576
+        ['columns', 'Колонки', 'две или три рядом, на телефоне — друг под другом', 'cols-even', 'колонки столбцы columns рядом'], // A577
+        ['button', 'Кнопка', 'ссылка заметной кнопкой', 'link', 'кнопка button cta ссылка призыв'],
         ['hr', 'Разделитель', '', 'hr', 'линия hr divider'],
         ['code', 'Код', '', 'code', 'code'],
     ];
@@ -106,7 +108,7 @@
             </div>
 
             {{-- Тулбар: только частое. Остальное — в «Вставить», в меню «/» и в панелях у выделения, таблицы, картинки --}}
-            <div class="ed-toolbar" x-ref="toolbar" role="toolbar" aria-label="Форматирование" @click.outside="['block', 'insert'].includes(menu) && (menu = null)">{{-- A576 · было и 'keys': щелчок по «Клавишам» внизу листа — «снаружи» тулбара, меню закрывалось сразу после открытия --}}
+            <div class="ed-toolbar" x-ref="toolbar" :class="htmlMode && 'is-off'" role="toolbar" aria-label="Форматирование" @click.outside="['block', 'insert'].includes(menu) && (menu = null)">{{-- A576 · было и 'keys': щелчок по «Клавишам» внизу листа — «снаружи» тулбара, меню закрывалось сразу после открытия --}}
                 <div class="ed-dd">
                     <button type="button" class="ed-btn ed-btn-text" @click="menu = menu === 'block' ? null : 'block'" :aria-expanded="menu === 'block'"><span x-text="blockLabel()">Текст</span>{!! $ico('down', 'w-3.5 h-3.5') !!}</button>
                     <div class="ed-menu" x-show="menu === 'block'" x-cloak x-transition.origin.top.left>
@@ -148,15 +150,18 @@
                 <input type="file" accept="image/*" class="hidden" x-ref="replaceFile" @change="replaceImage($event.target.files[0]); $event.target.value = ''">
             </div>
 
-            <div class="ed-body" x-ref="body"></div>
+            <div class="ed-body" x-ref="body" x-show="!htmlMode"></div>
+            <div class="ed-body" x-show="htmlMode" x-cloak><textarea class="ed-html" x-model="htmlText" spellcheck="false" aria-label="HTML-код" @input="markDirty(); grow($el)"></textarea></div>
             <input type="hidden" name="body" x-ref="input" value="{{ $v('body') }}">
 
             <div class="ed-foot">
                 <span class="tabular"><b x-text="words">0</b> слов</span>
                 <span class="tabular max-sm:hidden"><b x-text="chars">0</b> знаков</span>
                 <span class="tabular"><b x-text="minutes">1</b> мин чтения</span>
+                {{-- A577 · правка HTML-кода, как «Редактор кода» в WordPress --}}
+                <button type="button" class="ed-btn ed-btn-text ml-auto" :class="htmlMode && 'is-on'" @click="toggleHtml()" title="Править HTML-код" aria-label="HTML-код">{!! $ico('code') !!}<span class="max-sm:hidden">HTML</span></button>
                 {{-- A576 · структура: заголовки по порядку, щелчок — к разделу --}}
-                <div class="ed-dd ml-auto" @click.outside="menu === 'outline' && (menu = null)">
+                <div class="ed-dd" @click.outside="menu === 'outline' && (menu = null)">
                     <button type="button" class="ed-btn ed-btn-text" :class="menu === 'outline' && 'is-on'" @click="openOutline()" title="Структура: разделы статьи" aria-label="Структура">{!! $ico('outline') !!}<span class="max-sm:hidden">Структура</span></button>
                     <div class="ed-menu ed-keys ed-outline" x-show="menu === 'outline'" x-cloak x-transition.origin.bottom.right>
                         <p class="ed-pop-title">Структура</p>
@@ -240,6 +245,7 @@
                 </div>
                 <div x-show="bubble?.kind === 'link'" class="ed-row" @mousedown.prevent>
                     <a :href="linkHref" target="_blank" rel="noopener" class="ed-href" x-text="linkHref" title="Открыть в новой вкладке"></a>
+                    <button type="button" class="ed-btn ed-btn-text" :class="isButton() && 'is-on'" @click="toggleButton()" title="Показать ссылку кнопкой" aria-label="Ссылка-кнопка">Кнопка</button>
                     <button type="button" class="ed-btn" @click="openLink()" title="Изменить" aria-label="Изменить ссылку">{!! $ico('pen') !!}</button>
                     <button type="button" class="ed-btn" @click="unlink()" title="Убрать ссылку" aria-label="Убрать ссылку">{!! $ico('unlink') !!}</button>
                 </div>
@@ -261,14 +267,15 @@
             {{-- A576 · Меню правой кнопки: инструменты того, на чём щёлкнули --}}
             <div class="ed-float ed-cm" x-show="cm" x-cloak :style="cm && `left: ${cm.x}px; top: ${cm.y}px`" role="menu" aria-label="Инструменты" @mousedown.prevent @click.outside="cm = null" @contextmenu.prevent>
                 <template x-for="(g, gi) in cm?.groups || []" :key="gi">
-                    <div class="ed-cm-group" :class="{ 'is-row': g.row, 'is-text': g.row === 'text', 'is-cols': g.cols }">
+                    <div class="ed-cm-group" :class="{ 'is-row': g.row, 'is-text': g.row === 'text', 'is-swatch': g.row === 'swatch', 'is-cols': g.cols }">
                         <p class="ed-cm-title" x-show="g.title" x-text="g.title"></p>
                         <div class="ed-cm-items">
                             <template x-for="it in g.items" :key="it.id">
-                                <button type="button" role="menuitem" @click="cmDo(it)" :disabled="it.disabled" :class="{ 'is-on': it.on, 'is-bad': it.bad }" :title="g.row === 'icon' ? it.label + (it.kbd ? ' · ' + it.kbd : '') : null" :aria-label="it.label">
+                                <button type="button" role="menuitem" @click="cmDo(it)" :disabled="it.disabled" :class="{ 'is-on': it.on, 'is-bad': it.bad }" :title="['icon', 'swatch'].includes(g.row) ? it.label + (it.kbd ? ' · ' + it.kbd : '') : null" :aria-label="it.label">
                                     <span class="ed-cm-ic" x-show="it.icon" x-html="cfgIcon(it.icon)"></span>
+                                    <span class="ed-sw" x-show="it.sw" :class="it.mk && 'is-mark'" :data-sw="it.sw"></span>
                                     <span class="ed-cm-label" x-text="it.label"></span>
-                                    <kbd x-show="it.kbd && g.row !== 'icon'" x-text="it.kbd"></kbd>
+                                    <kbd x-show="it.kbd && !g.row" x-text="it.kbd"></kbd>
                                 </button>
                             </template>
                         </div>
@@ -302,6 +309,13 @@
                 <div x-show="bar?.kind === 'image' || bar?.kind === 'figureImage'" class="ed-row">
                     <input x-model="imgAlt" @input="setAlt()" @keydown.enter.prevent="run(c => c)" class="ed-alt" placeholder="Что на картинке" aria-label="Описание картинки" maxlength="200">
                     <button type="button" class="ed-btn ed-btn-text" :class="bar?.kind === 'figureImage' && 'is-on'" @mousedown.prevent @click="toggleCaption()" title="Подпись под картинкой" aria-label="Подпись">{!! $ico('caption') !!}<span class="max-sm:hidden">Подпись</span></button>
+                    <span class="sep"></span>
+                    <button type="button" class="ed-btn ed-btn-text" :class="!bar?.size && 'is-on'" @mousedown.prevent @click="imgLayout('size:')" title="Во всю колонку" aria-label="Во всю колонку">1/1</button>
+                    <button type="button" class="ed-btn ed-btn-text" :class="bar?.size === 'm' && 'is-on'" @mousedown.prevent @click="imgLayout('size:m')" title="Половина колонки" aria-label="Половина">1/2</button>
+                    <button type="button" class="ed-btn ed-btn-text" :class="bar?.size === 's' && 'is-on'" @mousedown.prevent @click="imgLayout('size:s')" title="Треть колонки" aria-label="Треть">1/3</button>
+                    <button type="button" class="ed-btn max-sm:hidden" :class="bar?.align === 'left' && 'is-on'" @mousedown.prevent @click="imgLayout(bar?.align === 'left' ? 'float:' : 'float:left')" title="Слева, текст обтекает" aria-label="Обтекание слева">{!! $ico('align-left') !!}</button>
+                    <button type="button" class="ed-btn max-sm:hidden" :class="bar?.align === 'right' && 'is-on'" @mousedown.prevent @click="imgLayout(bar?.align === 'right' ? 'float:' : 'float:right')" title="Справа, текст обтекает" aria-label="Обтекание справа">{!! $ico('align-right') !!}</button>
+                    <span class="sep"></span>
                     <button type="button" class="ed-btn" @mousedown.prevent @click="$refs.replaceFile.click()" :disabled="uploading" title="Заменить картинку" aria-label="Заменить картинку">{!! $ico('upload') !!}</button>
                     <button type="button" class="ed-btn is-bad" @mousedown.prevent @click="removeNode()" title="Удалить" aria-label="Удалить картинку">{!! $ico('trash') !!}</button>
                 </div>

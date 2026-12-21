@@ -52,7 +52,7 @@
     "src": "node_modules/@fontsource-variable/onest/files/onest-vietnamese-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-GDuhCNZZ.css",
+    "file": "assets/app-DTZqENJA.css",
     "name": "app",
     "names": [
       "app.css"
@@ -76,7 +76,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BJjeI-0c.js",
+    "file": "assets/app-CnHmi4L-.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -87,7 +87,7 @@
     ]
   },
   "resources/js/editor.js": {
-    "file": "assets/editor-SdmSaEfC.js",
+    "file": "assets/editor-Dv8EeJXn.js",
     "name": "editor",
     "src": "resources/js/editor.js",
     "isDynamicEntry": true

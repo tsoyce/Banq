@@ -119,4 +119,28 @@ class EditorTest extends TestCase
             ->assertSee('ed-cm', false)->assertSee('Структура')->assertSee('Спойлер')
             ->assertDontSee('title="Написать публикацию"', false); // в самом редакторе кнопка «Написать» не нужна
     }
+
+    /** A577 · картинка: размер и обтекание; цвет текста и маркера из палитры; ссылка-кнопка; колонки 2–3 */
+    public function test_sanitizer_keeps_wordpress_level_blocks(): void
+    {
+        $html = app(HtmlSanitizer::class)->clean(
+            '<img src="/a.png" data-size="m" data-align="left"><img src="/b.png" data-size="xl" data-align="center">'
+            .'<p><span data-color="red">red</span> <span data-color="#f00" style="color:red">x</span> <mark data-color="green">m</mark>'
+            .' <a href="/deposits" data-button="">Вклады</a> <a href="/x" data-button="evil">y</a></p>'
+            .'<div data-columns="9"><div data-column="" class="z"><p>A</p></div><p>лишнее</p><div data-column><p>B</p></div></div>'
+            .'<div data-column><p>колонка вне колонок</p></div>');
+
+        $this->assertStringContainsString('data-size="m" data-align="left"', $html);
+        $this->assertStringNotContainsString('xl', $html);
+        $this->assertStringNotContainsString('center', $html);
+        $this->assertStringContainsString('<span data-color="red">red</span>', $html);
+        $this->assertStringContainsString('<span>x</span>', $html);
+        $this->assertStringContainsString('<mark data-color="green">m</mark>', $html);
+        $this->assertStringContainsString('<a href="/deposits" data-button="">Вклады</a>', $html);
+        $this->assertStringContainsString('<a href="/x">y</a>', $html);
+        $this->assertStringContainsString('<div data-columns="2"><div data-column=""><p>A</p></div><div data-column=""><p>B</p></div></div>', $html);
+        $this->assertStringNotContainsString('лишнее', $html);
+        $this->assertStringContainsString('<p>колонка вне колонок</p>', $html);
+        $this->assertStringNotContainsString('<div data-column=""><p>колонка', $html);
+    }
 }
