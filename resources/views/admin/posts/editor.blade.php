@@ -35,6 +35,7 @@
         ['tip', 'Врезка: совет', '', 'tone:var(--ok):✓', 'callout врезка tip'],
         ['warn', 'Врезка: внимание', '', 'tone:var(--warn):!', 'callout врезка warn'],
         ['money', 'Врезка: про деньги', '', 'tone:var(--brand-2):'.currency_symbol(), 'callout врезка money деньги'],
+        ['details', 'Спойлер', 'вопрос и ответ, на сайте свёрнут', 'spoiler', 'спойлер вопрос ответ faq details аккордеон свернуть'], // A576
         ['hr', 'Разделитель', '', 'hr', 'линия hr divider'],
         ['code', 'Код', '', 'code', 'code'],
     ];
@@ -46,6 +47,10 @@
         return view('partials.icon', ['i' => $icon, 'c' => 'w-4 h-4'])->render();
     };
     $ico = fn (string $i, string $c = 'w-4 h-4') => view('partials.icon', ['i' => $i, 'c' => $c])->render();
+    // A576 · значки для меню правой кнопки (собирается в JS)
+    $cmIcons = collect(['plus', 'move-up', 'move-down', 'copy', 'trash', 'eye', 'caption', 'upload', 'external', 'image', 'bold', 'italic', 'underline', 'strike', 'highlight', 'code', 'sup', 'sub', 'link', 'eraser',
+        'align-left', 'align-center', 'align-right', 'row-up', 'row-down', 'col-left', 'col-right', 'head-row', 'col-head', 'merge', 'cols-even', 'select-all', 'row-del', 'col-del', 'scissors', 'paste'])
+        ->mapWithKeys(fn ($i) => [$i => $ico($i)])->all();
 @endphp
 <form method="POST" enctype="multipart/form-data" novalidate x-ref="form" data-post-editor
       action="{{ $isNew ? route('admin.resource.store', $key) : route('admin.resource.update', [$key, $model->id]) }}"
@@ -55,6 +60,7 @@
           'links' => array_values((array) $links),
           'draftKey' => 'banq.'.($isPage ? 'page' : 'post').'.'.($model?->id ?? 'new'), 'updatedAt' => $model?->updated_at?->timestamp ?? 0,
           'uploadUrl' => route('admin.blog.upload'), 'lookupUrl' => route('admin.blog.lookup'), 'embedUrl' => route('admin.blog.embed'),
+          'icons' => $cmIcons,
           'blocks' => array_map(fn ($b) => ['id' => $b[0], 'keys' => mb_strtolower($b[1].' '.$b[4])], $blocks),
       ]))"
       :class="focus && 'ed-focus'" class="ed">
@@ -100,7 +106,7 @@
             </div>
 
             {{-- Тулбар: только частое. Остальное — в «Вставить», в меню «/» и в панелях у выделения, таблицы, картинки --}}
-            <div class="ed-toolbar" x-ref="toolbar" role="toolbar" aria-label="Форматирование" @click.outside="['block', 'insert', 'keys'].includes(menu) && (menu = null)">
+            <div class="ed-toolbar" x-ref="toolbar" role="toolbar" aria-label="Форматирование" @click.outside="['block', 'insert'].includes(menu) && (menu = null)">{{-- A576 · было и 'keys': щелчок по «Клавишам» внизу листа — «снаружи» тулбара, меню закрывалось сразу после открытия --}}
                 <div class="ed-dd">
                     <button type="button" class="ed-btn ed-btn-text" @click="menu = menu === 'block' ? null : 'block'" :aria-expanded="menu === 'block'"><span x-text="blockLabel()">Текст</span>{!! $ico('down', 'w-3.5 h-3.5') !!}</button>
                     <div class="ed-menu" x-show="menu === 'block'" x-cloak x-transition.origin.top.left>
@@ -149,16 +155,32 @@
                 <span class="tabular"><b x-text="words">0</b> слов</span>
                 <span class="tabular max-sm:hidden"><b x-text="chars">0</b> знаков</span>
                 <span class="tabular"><b x-text="minutes">1</b> мин чтения</span>
-                <div class="ed-dd ml-auto" @click.outside="menu === 'keys' && (menu = null)">
-                    <button type="button" class="ed-btn" @click="menu = menu === 'keys' ? null : 'keys'" title="Клавиши" aria-label="Клавиши">{!! $ico('keyboard') !!}</button>
+                {{-- A576 · структура: заголовки по порядку, щелчок — к разделу --}}
+                <div class="ed-dd ml-auto" @click.outside="menu === 'outline' && (menu = null)">
+                    <button type="button" class="ed-btn ed-btn-text" :class="menu === 'outline' && 'is-on'" @click="openOutline()" title="Структура: разделы статьи" aria-label="Структура">{!! $ico('outline') !!}<span class="max-sm:hidden">Структура</span></button>
+                    <div class="ed-menu ed-keys ed-outline" x-show="menu === 'outline'" x-cloak x-transition.origin.bottom.right>
+                        <p class="ed-pop-title">Структура</p>
+                        <template x-for="h in outline" :key="h.pos">
+                            <button type="button" @click="goTo(h.pos)" :style="`padding-left: ${(h.level - 2) * 16 + 8}px`" :class="!h.text && 'is-empty'"><b class="ed-k" x-text="'H' + h.level"></b><span class="truncate" x-text="h.text || 'Пустой заголовок'"></span></button>
+                        </template>
+                        <p class="ed-pop-hint" x-show="!outline.length">Заголовков нет. Разделы (H2) попадают в оглавление статьи: «/» → Раздел.</p>
+                    </div>
+                </div>
+                <div class="ed-dd" @click.outside="menu === 'keys' && (menu = null)">
+                    <button type="button" class="ed-btn" :class="menu === 'keys' && 'is-on'" @click="menu = menu === 'keys' ? null : 'keys'" title="Клавиши" aria-label="Клавиши">{!! $ico('keyboard') !!}</button>
                     <div class="ed-menu ed-keys" x-show="menu === 'keys'" x-cloak x-transition.origin.bottom.right>
                         <dl>
                             <dt><kbd>/</kbd></dt><dd>вставить блок</dd>
+                            <dt>Правый щелчок</dt><dd>инструменты текста, таблицы, картинки</dd>
+                            <dt><kbd>Shift</kbd> + правый</dt><dd>меню браузера, орфография</dd>
                             <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>ссылка</dd>
                             <dt><kbd>Ctrl</kbd> <kbd>B</kbd> · <kbd>I</kbd> · <kbd>U</kbd></dt><dd>жирный, курсив, подчёркнутый</dd>
                             <dt><kbd>##</kbd> <kbd>###</kbd></dt><dd>раздел, подраздел</dd>
                             <dt><kbd>-</kbd> · <kbd>1.</kbd> · <kbd>&gt;</kbd></dt><dd>список, нумерованный, цитата</dd>
                             <dt><kbd>Tab</kbd></dt><dd>в таблице: следующая ячейка, в конце — новая строка</dd>
+                            <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>переставить абзац, таблицу, картинку</dd>
+                            <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>D</kbd></dt><dd>повторить блок</dd>
+                            <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>L</kbd> · <kbd>E</kbd> · <kbd>R</kbd></dt><dd>влево, по центру, вправо</dd>
                             <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>сохранить</dd>
                         </dl>
                     </div>
@@ -167,7 +189,7 @@
 
             {{-- ===== A575 · Плавающие панели листа ===== --}}
             {{-- «+» у пустой строки: открывает то же меню, что и «/» --}}
-            <button type="button" class="ed-plus" x-show="plusY !== null && !focus" x-cloak :style="`top: ${plusY}px`" @mousedown.prevent @click="plus()" title="Вставить блок" aria-label="Вставить блок">{!! $ico('plus') !!}</button>
+            <button type="button" class="ed-plus" x-show="plusY !== null" x-cloak :style="`top: ${plusY}px; left: ${plusX}px`" @mousedown.prevent @click="plus()" title="Вставить блок" aria-label="Вставить блок">{!! $ico('plus') !!}</button>
 
             {{-- Меню «/» --}}
             <div class="ed-float ed-slash" x-show="slash" x-cloak :class="slash && !slash.below && 'is-up'" :style="slash && `left: ${slash.x}px; top: ${slash.y}px`" role="listbox" aria-label="Вставить блок" @mousedown.prevent>
@@ -203,7 +225,7 @@
             </div>
 
             {{-- Панель у выделения: формат; у ссылки: адрес; правка ссылки с поиском по сайту --}}
-            <div class="ed-float ed-bubble" x-show="bubble && !menu" x-cloak :class="bubble && (bubble.kind === 'format' ? (bubble.below ? 'is-center' : 'is-center is-up') : '')" :style="bubble && `left: ${bubble.x}px; top: ${bubble.y}px`"
+            <div class="ed-float ed-bubble" x-show="bubble && !menu && !cm" x-cloak :class="bubble && (bubble.kind === 'format' ? (bubble.below ? 'is-center' : 'is-center is-up') : '')" :style="bubble && `left: ${bubble.x}px; top: ${bubble.y}px`"
                  @click.outside="bubble?.kind === 'edit' && (bubble = null)">
                 <div x-show="bubble?.kind === 'format'" class="ed-row" @mousedown.prevent>
                     <button type="button" class="ed-btn" :class="is('bold') && 'is-on'" @click="run(c => c.toggleBold())" title="Жирный" aria-label="Жирный">{!! $ico('bold') !!}</button>
@@ -211,6 +233,8 @@
                     <button type="button" class="ed-btn" :class="is('underline') && 'is-on'" @click="run(c => c.toggleUnderline())" title="Подчёркнутый" aria-label="Подчёркнутый">{!! $ico('underline') !!}</button>
                     <button type="button" class="ed-btn" :class="is('strike') && 'is-on'" @click="run(c => c.toggleStrike())" title="Зачёркнутый" aria-label="Зачёркнутый">{!! $ico('strike') !!}</button>
                     <button type="button" class="ed-btn" :class="is('highlight') && 'is-on'" @click="run(c => c.toggleHighlight())" title="Маркер" aria-label="Маркер">{!! $ico('highlight') !!}</button>
+                    <button type="button" class="ed-btn" :class="is('code') && 'is-on'" @click="run(c => c.toggleCode())" title="Код в строке" aria-label="Код в строке">{!! $ico('code') !!}</button>
+                    <button type="button" class="ed-btn" @click="run(c => c.unsetAllMarks())" title="Убрать оформление" aria-label="Убрать оформление">{!! $ico('eraser') !!}</button>
                     <span class="sep"></span>
                     <button type="button" class="ed-btn ed-btn-text" :class="is('link') && 'is-on'" @click="openLink()" title="Ссылка · Ctrl+K" aria-label="Ссылка">{!! $ico('link') !!}<span>Ссылка</span></button>
                 </div>
@@ -233,8 +257,27 @@
                 </div>
             </div>
 
+
+            {{-- A576 · Меню правой кнопки: инструменты того, на чём щёлкнули --}}
+            <div class="ed-float ed-cm" x-show="cm" x-cloak :style="cm && `left: ${cm.x}px; top: ${cm.y}px`" role="menu" aria-label="Инструменты" @mousedown.prevent @click.outside="cm = null" @contextmenu.prevent>
+                <template x-for="(g, gi) in cm?.groups || []" :key="gi">
+                    <div class="ed-cm-group" :class="{ 'is-row': g.row, 'is-text': g.row === 'text', 'is-cols': g.cols }">
+                        <p class="ed-cm-title" x-show="g.title" x-text="g.title"></p>
+                        <div class="ed-cm-items">
+                            <template x-for="it in g.items" :key="it.id">
+                                <button type="button" role="menuitem" @click="cmDo(it)" :disabled="it.disabled" :class="{ 'is-on': it.on, 'is-bad': it.bad }" :title="g.row === 'icon' ? it.label + (it.kbd ? ' · ' + it.kbd : '') : null" :aria-label="it.label">
+                                    <span class="ed-cm-ic" x-show="it.icon" x-html="cfgIcon(it.icon)"></span>
+                                    <span class="ed-cm-label" x-text="it.label"></span>
+                                    <kbd x-show="it.kbd && g.row !== 'icon'" x-text="it.kbd"></kbd>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
             {{-- Панель над блоком: таблица, картинка, вставка --}}
-            <div class="ed-float ed-ctx" x-show="bar && !menu && !pop && !slash" x-cloak :style="bar && `left: ${bar.x}px; top: ${bar.y}px; max-width: ${bar.mw}px`">
+            <div class="ed-float ed-ctx" x-show="bar && !menu && !pop && !slash && !cm" x-cloak :style="bar && `left: ${bar.x}px; top: ${bar.y}px; max-width: ${bar.mw}px`">
                 <div x-show="bar?.kind === 'table'" class="ed-row" @mousedown.prevent>
                     <span class="ed-ctx-label">Строка</span>
                     <button type="button" class="ed-btn" @click="run(c => c.addRowBefore())" title="Строка выше" aria-label="Строка выше">{!! $ico('row-up') !!}</button>

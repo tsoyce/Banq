@@ -13,7 +13,8 @@ class HtmlSanitizer
 {
     /** Тег → разрешённые атрибуты. */
     private const ALLOWED = [
-        'p' => [], 'br' => [], 'hr' => [], 'h2' => ['id'], 'h3' => ['id'], 'h4' => ['id'],
+        'p' => ['style'], 'br' => [], 'hr' => [], 'h2' => ['id', 'style'], 'h3' => ['id', 'style'], 'h4' => ['id', 'style'], // A576 · style — только выравнивание
+        'details' => [], 'summary' => [], // A576 · спойлер «вопрос — ответ»
         'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'del' => [], 'mark' => [], 'sup' => [], 'sub' => [], 'code' => ['class'],
         'a' => ['href', 'title', 'target', 'rel'], 'ul' => [], 'ol' => ['start'], 'li' => [], 'blockquote' => [], 'pre' => [],
         'figure' => ['data-gallery'], 'figcaption' => [], 'img' => ['src', 'alt', 'width', 'height', 'title'],
@@ -169,6 +170,9 @@ class HtmlSanitizer
             }
             // A575 · из стилей ячейки остаётся одно выравнивание — остальное могло прийти вставкой из Word
             $this->keepStyle($el, '/(?:^|;)\s*text-align\s*:\s*(left|center|right)\s*(?:;|$)/i', 'text-align: %s');
+        }
+        if (in_array($tag, ['p', 'h2', 'h3', 'h4'], true)) { // A576 · выравнивание абзаца и заголовка; left — по умолчанию, его не храним
+            $this->keepStyle($el, '/(?:^|;)\s*text-align\s*:\s*(center|right)\s*(?:;|$)/i', 'text-align: %s');
         }
         if ($tag === 'col') { // A575 · <col style="width: 120px"> из перетаскивания границы колонки
             $this->keepStyle($el, '/(?:^|;)\s*width\s*:\s*(\d{1,4})px\s*(?:;|$)/i', 'width: %spx');

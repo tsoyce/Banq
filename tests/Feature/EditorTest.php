@@ -93,4 +93,30 @@ class EditorTest extends TestCase
 
         $this->actingAs($this->admin())->get('/admin/pages/create')->assertOk()->assertSee('ed-slash', false);
     }
+
+    /** A576 · выравнивание абзаца и заголовка — только center/right; спойлер details/summary проходит санитайзер */
+    public function test_sanitizer_keeps_text_align_and_details(): void
+    {
+        $html = app(HtmlSanitizer::class)->clean(
+            '<p style="text-align: center; color: red">a</p><p style="text-align: left">b</p><h2 style="text-align:right" id="x">c</h2>'
+            .'<details open onclick="x()"><summary>Вопрос?</summary><p>Ответ.</p></details>');
+
+        $this->assertStringContainsString('<p style="text-align: center">a</p>', $html);
+        $this->assertStringContainsString('<p>b</p>', $html);
+        $this->assertStringContainsString('<h2 style="text-align: right" id="x">c</h2>', $html);
+        $this->assertStringContainsString('<details><summary>Вопрос?</summary><p>Ответ.</p></details>', $html);
+    }
+
+    /** A576 · в редактор — одним щелчком с сайта и из админки; меню правой кнопки и структура на месте */
+    public function test_write_button_on_site_and_editor_tools(): void
+    {
+        $this->importDemo();
+        $create = route('admin.resource.create', 'posts');
+        $this->actingAs($this->admin())->get('/')->assertOk()->assertSee('href="'.$create.'" class="btn btn-ghost !p-2.5" aria-label="Написать публикацию"', false); // значок в шапке, не только пункт меню аватара
+        $this->actingAs($this->admin())->get('/admin')->assertOk()->assertSee('href="'.$create.'"', false);
+
+        $this->actingAs($this->admin())->get('/admin/posts/create')->assertOk()
+            ->assertSee('ed-cm', false)->assertSee('Структура')->assertSee('Спойлер')
+            ->assertDontSee('title="Написать публикацию"', false); // в самом редакторе кнопка «Написать» не нужна
+    }
 }
