@@ -52,6 +52,13 @@ class SettingsController extends Controller
             }
         }
 
+        // A582 · своё имя на сайте — дальше имя из TSOY ID его не перетирает (как фото, A380)
+        if ($data['name'] !== $user->name && $user->fromProvider('name')) {
+            $sources = $user->claim_sources ?? [];
+            unset($sources['name']);
+            $user->claim_sources = $sources;
+        }
+
         if ($request->hasFile('avatar')) {
             $this->removeAvatar($user);
             $file = $request->file('avatar');

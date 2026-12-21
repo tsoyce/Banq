@@ -72,10 +72,10 @@ class PersonalDataTest extends TestCase
         $this->actingAs($this->user(['email' => 'b@example.kz', 'name' => 'Боря']))->get('/u/'.$user->username)
             ->assertSee('Анна Ким')->assertSee('+7 701 123 45 67')->assertDontSee('Женский');
 
-        // Город скрыт — не виден на карточке, но остаётся в кабинете владельца
+        // Город скрыт — не виден на карточке, но остаётся в настройках владельца (A582: шапка кабинета короче)
         $user->update(['privacy' => ['location' => 'private'] + $user->privacy]);
         $this->get('/u/'.$user->username)->assertDontSee('Алматы');
-        $this->actingAs($user)->get('/account')->assertSee('Алматы');
+        $this->actingAs($user)->get('/account/settings')->assertSee('value="Алматы"', false);
         $this->assertArrayNotHasKey('phone_number', $user->toArray(), 'телефон и дата рождения не попадают в JSON');
     }
 

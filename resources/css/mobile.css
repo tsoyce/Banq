@@ -73,4 +73,11 @@
 @media (max-width: 639px) {
     .site-header .act-icon { width: 40px; height: 40px; padding: 0; gap: 0; }
     .site-header .act-icon .lbl { display: none; }
+    /* A582 · «Как видят другие» в шапке кабинета — тоже значок */
+    .acct-eye { width: 40px; height: 40px; padding: 0; gap: 0; }
+    .acct-eye .lbl { display: none; }
+    /* A582 · вкладки кабинета: подпись только у открытой, остальные — значки (пять вкладок влезают без прокрутки) */
+    .acct-tabs { justify-content: space-between; }
+    .acct-tabs > a:not(.is-active) { padding-inline: 0.7rem; }
+    .acct-tabs > a:not(.is-active) .lbl { display: none; }
 }
