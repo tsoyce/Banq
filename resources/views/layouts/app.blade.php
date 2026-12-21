@@ -48,6 +48,9 @@
             @auth
                 @php($me = auth()->user())
                 @if ($me->isStaff())
+                    <a href="{{ route('admin.resource.create', 'posts') }}" class="btn btn-ghost !p-2.5" aria-label="Написать публикацию" title="Написать публикацию">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A576 · с сайта в редактор — один щелчок --}}
+                @endif
+                @if ($me->isStaff())
                     <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost !p-2.5 hidden xl:inline-flex" aria-label="Админка" title="Админка">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A500: значок вместо подписи --}}
                 @endif
                 {{-- A28 · меню пользователя: кабинет, профиль, избранное, настройки, выход --}}
@@ -60,6 +63,7 @@
                             <p class="font-semibold truncate">{{ $me->name }}</p>
                             <p class="text-xs muted truncate">{{ $me->email }}</p>
                         </div>
+                        @if ($me->isStaff())<a href="{{ route('admin.resource.create', 'posts') }}" role="menuitem">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px] muted']) Написать публикацию</a>@endif
                         <a href="{{ route('account.index') }}" role="menuitem">@include('partials.icon', ['i' => 'grid', 'c' => 'w-[18px] h-[18px] muted']) Личный кабинет</a>
                         @if ($me->username)<a href="{{ route('profile.show', $me->username) }}" role="menuitem">@include('partials.icon', ['i' => 'user', 'c' => 'w-[18px] h-[18px] muted']) Мой профиль</a>@endif
                         <a href="{{ route('account.reviews') }}" role="menuitem">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px] muted']) Мои отзывы</a>

@@ -2,7 +2,15 @@
    Лист без лишнего: липкая полоса с «Опубликовать», тихий тулбар, панели появляются там, где работает автор —
    у выделения, над таблицей и картинкой, меню «/» у строки. Боковые настройки сворачиваются. Было — в blog.css (A37). */
 @layer components {
-    .ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; --ed-x: 1.25rem; }
+    .ed {
+        display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; --ed-x: 1.25rem;
+        /* A576 · контраст: --line (#ececee) на белом листе почти не виден — у редактора свои, заметные линии и значки */
+        --ed-line: color-mix(in oklab, var(--text) 16%, var(--card));
+        --ed-grid: color-mix(in oklab, var(--text) 24%, var(--card));
+        --ed-ink: color-mix(in oklab, var(--text) 82%, var(--card));
+        --ed-hover: color-mix(in oklab, var(--text) 8%, var(--card));
+        --ed-ph: color-mix(in oklab, var(--text) 42%, var(--card));
+    }
     @media (min-width: 640px) { .ed { --ed-x: 3rem; } }
     @media (min-width: 1536px) { .ed { --ed-x: 4rem; } }
 
@@ -14,7 +22,7 @@
     }
     /* липкая шапка админки на странице редактора уезжает: две липкие полосы друг на друге путались, а «назад» есть в нашей */
     .admin-main:has(.ed-bar) .admin-top { position: static; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-    .ed-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; color: var(--muted); transition: background 0.15s, color 0.15s; }
+    .ed-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; color: var(--ed-ink); transition: background 0.15s, color 0.15s; }
     .ed-icon:hover, .ed-icon.is-on { background: var(--card); color: var(--text); }
     .ed-bar .chip { flex: none; }
     .ed-main { padding: 0.6rem 1.1rem; font-size: 0.9rem; flex: none; }
@@ -34,42 +42,53 @@
     /* ── Лист ── */
     .ed-shell { display: grid; gap: 1.5rem; align-items: start; }
     @media (min-width: 1280px) { .ed-shell { grid-template-columns: minmax(0, 1fr) 320px; } }
-    .ed-focus .ed-shell { grid-template-columns: minmax(0, 1fr); max-width: 940px; width: 100%; margin-inline: auto; }
+    /* A576 · «Только текст» — на весь экран: меню админки, крошки и настройки уходят, лист растёт, колонка текста — по центру.
+       Было: лист сужался до 940 px и становился меньше, чем с настройками. */
+    .ed.ed-focus {
+        position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; align-content: start;
+        padding: 8px clamp(12px, 3vw, 40px) 48px; background: var(--bg);
+    }
+    /* колонка текста 860 px по центру листа: заголовок, тулбар, текст и подвал на одной оси (проценты — от ширины листа) */
+    .ed-focus .ed-paper { --ed-x: max(1.25rem, calc((100% - 860px) / 2)); }
+    html:has(.ed-focus) { overflow: hidden; }
+    .ed-focus .ed-shell { grid-template-columns: minmax(0, 1fr); max-width: 1280px; width: 100%; margin-inline: auto; }
+    .ed-focus .ed-body .ProseMirror > * { max-width: none; }
+    .ed-focus .ed-body .ProseMirror { min-height: calc(100dvh - 360px); }
     .ed-paper { position: relative; overflow: visible; padding: 0; }
     .ed-head { display: grid; gap: 0.75rem; padding: 3rem var(--ed-x) 0.5rem; }
     @media (max-width: 639px) { .ed-head { padding-top: 1.75rem; } }
     .ed-title { width: 100%; background: transparent; outline: none; resize: none; overflow: hidden; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.045em; line-height: 1.05; font-size: clamp(2rem, 1.4rem + 2vw, 3.2rem); }
     .ed-lead { width: 100%; background: transparent; outline: none; resize: none; overflow: hidden; color: var(--muted); font-size: 1.15rem; line-height: 1.5; }
-    .ed-title::placeholder, .ed-lead::placeholder { color: var(--faint); }
+    .ed-title::placeholder, .ed-lead::placeholder { color: var(--ed-ph); }
 
     /* ── Тулбар: тихий, без рамки; стекло — только когда прилип ── */
     .ed-toolbar {
         position: sticky; top: 72px; z-index: 30; /* под полосой (64 px) */ display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
         margin: 1.25rem calc(var(--ed-x) - 8px) 0; padding: 4px; border-radius: 14px;
         background: color-mix(in oklab, var(--card) 95%, transparent); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
-        box-shadow: 0 0 0 1px color-mix(in oklab, var(--line) 70%, transparent);
+        box-shadow: 0 0 0 1px var(--ed-line), 0 6px 16px -12px rgb(0 0 0 / 0.25);
     }
     @media (max-width: 639px) { .ed-toolbar { top: 64px; margin-inline: 8px; gap: 0; } .ed-toolbar > .sep, .ed-toolbar .ed-img { display: none; } }
-    .ed-toolbar .sep, .ed-row .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; flex: none; }
+    .ed-toolbar .sep, .ed-row .sep { width: 1px; height: 20px; background: var(--ed-line); margin: 0 4px; flex: none; }
     .ed-dd { position: relative; }
     @media (max-width: 639px) {
         /* на телефоне выпадашки — во всю ширину тулбара, иначе уезжают за край */
         .ed-toolbar .ed-dd { position: static; }
         .ed-toolbar .ed-menu { left: 0; right: 0; min-width: 0; width: auto; }
     }
-    .ed-btn { display: inline-grid; place-items: center; grid-auto-flow: column; gap: 0.35rem; min-width: 32px; height: 32px; padding: 0 0.4rem; border-radius: 9px; font-size: 0.82rem; font-weight: 600; color: var(--muted); flex: none; transition: background 0.15s, color 0.15s, transform 0.15s; }
-    .ed-btn:hover { background: var(--card-2); color: var(--text); }
+    .ed-btn { display: inline-grid; place-items: center; grid-auto-flow: column; gap: 0.35rem; min-width: 32px; height: 32px; padding: 0 0.4rem; border-radius: 9px; font-size: 0.82rem; font-weight: 600; color: var(--ed-ink); flex: none; transition: background 0.15s, color 0.15s, transform 0.15s; }
+    .ed-btn:hover { background: var(--ed-hover); color: var(--text); }
     .ed-btn:active { transform: scale(0.93); }
     .ed-btn.is-on { background: var(--ink); color: var(--ink-text); }
     .ed-btn.is-bad:hover { color: var(--bad); background: color-mix(in oklab, var(--bad) 10%, transparent); }
-    .ed-btn[disabled] { opacity: 0.35; pointer-events: none; }
+    .ed-btn[disabled] { opacity: 0.3; pointer-events: none; }
     .ed-btn-text { padding: 0 0.6rem; }
     .ed-k { width: 1.75rem; font-family: var(--font-mono); font-size: 0.78rem; text-align: center; color: var(--muted); }
 
     /* ── Выпадающие списки и всплывающие панели ── */
     .ed-menu, .ed-float {
         border-radius: 14px; background: var(--card);
-        box-shadow: 0 0 0 1px var(--line), 0 20px 48px -20px rgb(0 0 0 / 0.45);
+        box-shadow: 0 0 0 1px var(--ed-line), 0 20px 48px -16px rgb(0 0 0 / 0.4);
     }
     .ed-menu { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; min-width: 240px; padding: 6px; max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain; }
     .ed-menu.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 500px; }
@@ -77,7 +96,7 @@
     .ed-menu button, .ed-float button:not(.ed-btn):not(.btn), .ed-results button {
         display: flex; align-items: center; gap: 0.7rem; width: 100%; padding: 0.4rem 0.5rem; border-radius: 10px; text-align: left; font-size: 0.88rem; line-height: 1.3;
     }
-    .ed-menu button:hover, .ed-menu button.is-active, .ed-float button.is-active, .ed-results button:hover { background: var(--card-2); }
+    .ed-menu button:hover, .ed-menu button.is-active, .ed-float button.is-active, .ed-results button:hover { background: var(--ed-hover); }
     .ed-menu .hint, .ed-float .hint { display: block; font-size: 0.74rem; color: var(--muted); }
     .ed-ic { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--card-2); color: var(--text); }
     .ed-menu button:hover .ed-ic, .ed-float button.is-active .ed-ic { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
@@ -103,7 +122,7 @@
     .ed-grid button.is-on { background: color-mix(in oklab, var(--brand-1) 40%, var(--card)); box-shadow: inset 0 0 0 1px var(--brand-1); }
 
     /* панель над таблицей, картинкой, вставкой */
-    .ed-ctx-label { padding: 0 6px 0 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+    .ed-ctx-label { padding: 0 6px 0 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
     @media (max-width: 639px) { .ed-ctx-label { display: none; } }
     .ed-alt { width: 220px; max-width: 46vw; height: 32px; padding: 0 0.7rem; border-radius: 9px; background: var(--card-2); font-size: 0.85rem; outline: none; }
     .ed-alt:focus { box-shadow: inset 0 0 0 2px var(--brand-1); }
@@ -116,8 +135,8 @@
 
     /* «+» у пустой строки */
     .ed-plus {
-        position: absolute; left: calc(var(--ed-x) - 40px); z-index: 20; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -1px;
-        border-radius: 50%; color: var(--faint); box-shadow: inset 0 0 0 1px var(--line); transition: color 0.15s, box-shadow 0.15s, transform 0.15s;
+        position: absolute; z-index: 20; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -1px;
+        border-radius: 50%; color: var(--muted); background: var(--card); box-shadow: inset 0 0 0 1px var(--ed-grid); transition: color 0.15s, box-shadow 0.15s, transform 0.15s;
     }
     .ed-plus:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--text); transform: rotate(90deg); }
     @media (max-width: 639px) { .ed-plus { display: none !important; } }
@@ -126,9 +145,10 @@
     .ed-body { padding: 1.5rem var(--ed-x) 0; }
     .ed-body .ProseMirror { outline: none; min-height: 420px; padding-bottom: 4rem; }
     .ed-body .ProseMirror > * { max-width: 70ch; }
+    .ed-body .ProseMirror > .ed-details { max-width: 70ch; }
     .ed-body .ProseMirror > :first-child { margin-top: 0; }
     .ed-body .ProseMirror > .tableWrapper { max-width: none; }
-    .ed-body .ProseMirror .is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--faint); pointer-events: none; }
+    .ed-body .ProseMirror .is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: var(--ed-ph); pointer-events: none; }
     .ed-body .ProseMirror-selectednode { outline: 2px solid var(--brand-1); outline-offset: 3px; border-radius: var(--radius-sm); }
     .ed-body .ProseMirror img { cursor: default; }
     .ed-body .ProseMirror a { cursor: text; }
@@ -136,15 +156,17 @@
     /* таблица в редакторе: видна сетка, ширина колонок тянется за границу */
     .ed-body .tableWrapper { margin: 3.5rem 0 1.5rem; padding-bottom: 2px; } /* сверху — место для панели таблицы, чтобы она не закрывала текст */
     .ed-body .ProseMirror table { table-layout: fixed; }
-    .ed-body .ProseMirror td, .ed-body .ProseMirror th { border: 1px solid var(--line); min-width: 0; }
-    .ed-body .ProseMirror tr:first-child > * { border-top: 1px solid var(--line); }
-    .ed-body .ProseMirror .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--brand-1) 16%, transparent); pointer-events: none; }
+    .ed-body .ProseMirror td, .ed-body .ProseMirror th { border: 1px solid var(--ed-grid); min-width: 0; }
+    .ed-body .ProseMirror tr:first-child > * { border-top: 1px solid var(--ed-grid); }
+    .ed-body .ProseMirror th { background: color-mix(in oklab, var(--text) 7%, var(--card)); color: var(--text); }
+    .ed-body .ProseMirror td:hover, .ed-body .ProseMirror th:hover { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--brand-1) 45%, transparent); }
+    .ed-body .ProseMirror .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--brand-1) 24%, transparent); pointer-events: none; }
     .ed-body .ProseMirror .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: -2px; width: 4px; z-index: 2; background: var(--brand-1); pointer-events: none; }
     .ed-body .ProseMirror.resize-cursor { cursor: col-resize; }
 
-    .ed-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; padding: 0.5rem calc(var(--ed-x) - 8px) 0.5rem var(--ed-x); border-top: 1px solid var(--line); font-size: 0.78rem; color: var(--muted); }
+    .ed-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; padding: 0.5rem calc(var(--ed-x) - 8px) 0.5rem var(--ed-x); border-top: 1px solid var(--ed-line); font-size: 0.78rem; color: var(--muted); }
     .ed-foot b { color: var(--text); font-weight: 600; }
-    .ed-keys { top: auto; bottom: calc(100% + 8px); left: auto; right: 0; width: 360px; max-width: calc(100vw - 48px); padding: 12px 14px; }
+    .ed-keys { top: auto; bottom: calc(100% + 8px); left: auto; right: 0; width: 420px; max-width: calc(100vw - 48px); padding: 12px 14px; }
     .ed-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: 0.82rem; }
     .ed-keys dt { white-space: nowrap; color: var(--muted); }
     .ed-keys kbd { display: inline-block; min-width: 1.5em; padding: 0.05rem 0.35rem; border-radius: 6px; background: var(--card-2); box-shadow: inset 0 -1px 0 var(--line); font-family: var(--font-mono); font-size: 0.75rem; text-align: center; color: var(--text); }
@@ -214,6 +236,46 @@
     .ed-seo .d { color: var(--muted); font-size: 0.84rem; line-height: 1.45; }
     .ed-count { font-variant-numeric: tabular-nums; }
     .ed-count.is-over { color: var(--bad); }
+}
+
+
+/* A576 · Меню правой кнопки */
+@layer components {
+    .ed-float.ed-cm { position: fixed; z-index: 80; width: 336px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+    .ed-cm-group + .ed-cm-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ed-line); }
+    .ed-cm-title { padding: 4px 8px 4px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .ed-cm-items { display: grid; }
+    .ed-cm-group.is-cols .ed-cm-items { grid-template-columns: 1fr 1fr; gap: 0 2px; }
+    .ed-float.ed-cm button { display: flex; align-items: center; gap: 0.6rem; width: 100%; height: 32px; padding: 0 0.5rem; border-radius: 8px; font-size: 0.86rem; color: var(--text); text-align: left; white-space: nowrap; }
+    .ed-float.ed-cm button:hover { background: var(--ed-hover); }
+    .ed-float.ed-cm button.is-bad { color: var(--bad); }
+    .ed-float.ed-cm button.is-bad:hover { background: color-mix(in oklab, var(--bad) 10%, var(--card)); }
+    .ed-float.ed-cm button[disabled] { opacity: 0.3; pointer-events: none; }
+    .ed-cm-ic { display: grid; place-items: center; width: 18px; flex: none; color: var(--ed-ink); }
+    .ed-cm-label { overflow: hidden; text-overflow: ellipsis; }
+    .ed-cm kbd { margin-left: auto; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
+    .ed-cm button.is-on:not(.is-row *) { font-weight: 600; }
+    .ed-cm button.is-on .ed-cm-ic { color: var(--brand-1); }
+    /* ряды значков: формат, выравнивание, шапка; ряд слов: тип блока, вид галереи */
+    .ed-cm-group.is-row .ed-cm-items { display: flex; flex-wrap: wrap; gap: 2px; }
+    .ed-float.ed-cm .is-row button { width: 30px; justify-content: center; padding: 0; }
+    .ed-float.ed-cm .is-row.is-text button { width: auto; min-width: 32px; padding: 0 0.55rem; font-weight: 600; }
+    .ed-cm-group.is-row:not(.is-text) .ed-cm-label { display: none; }
+    .ed-float.ed-cm .is-row button.is-on { background: var(--ink); color: var(--ink-text); }
+    .ed-float.ed-cm .is-row button.is-on .ed-cm-ic { color: inherit; }
+
+    /* A576 · Спойлер в редакторе всегда раскрыт */
+    .ed-details { margin: 1.25rem 0; padding: 0.75rem 1rem; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--ed-grid); }
+    .ed-details > summary { display: block; list-style: none; font-weight: 700; padding-left: 1.4rem; position: relative; }
+    .ed-details > summary::before { content: ''; position: absolute; left: 0.2rem; top: 0.55em; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+    .ed-details > :not(summary) { margin-left: 1.4rem; }
+    .ed-details > summary + * { margin-top: 0.5rem; }
+    .ed-details > :last-child { margin-bottom: 0; }
+
+    /* структура статьи */
+    .ed-outline { width: 320px; max-height: min(60vh, 420px); overflow-y: auto; padding: 8px; }
+    .ed-outline button { gap: 0.4rem; }
+    .ed-outline button.is-empty span { color: var(--muted); font-style: italic; }
 }
 
 @media (prefers-reduced-motion: reduce) { .ed-float { animation: none; } .ed-plus { transition: none; } }

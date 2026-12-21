@@ -129,6 +129,9 @@
                 @endif
                 <button type="button" class="admin-top-btn hidden md:inline-flex" @click="$dispatch('palette')" title="Поиск и переход">@include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4']) <kbd class="mono text-[11px] faint">⌘K</kbd></button>
                 @include('partials.theme-toggle')
+                @unless (request()->routeIs('admin.resource.create', 'admin.resource.edit') && in_array(request()->route('key'), ['posts', 'pages'], true))
+                    <a href="{{ route('admin.resource.create', 'posts') }}" class="admin-top-btn" title="Написать публикацию">@include('partials.icon', ['i' => 'pen', 'c' => 'w-4 h-4']) <span class="hidden sm:inline">Написать</span></a>{{-- A576 · из любого места админки — сразу в редактор --}}
+                @endunless
                 <a href="{{ url('/') }}" class="admin-top-btn" title="Открыть сайт" target="_blank" rel="noopener">@include('partials.icon', ['i' => 'external', 'c' => 'w-4 h-4']) <span class="hidden sm:inline">Сайт</span></a>
             </div>
         </header>
