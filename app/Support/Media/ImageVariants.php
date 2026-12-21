@@ -206,7 +206,9 @@ class ImageVariants
                 $this->saveManifest($map); // долгий первый проход не теряет сделанное, если процесс прервут
             }
         }
-        if ($done || $removed) {
+        // A569 · Индекс для страниц (images.php) появился в A568, когда копии уже были: без новых картинок проход
+        // ничего не сохранял, и на живом сайте srcset не появлялся. Нет индекса — пишем его из манифеста.
+        if ($done || $removed || ! is_file($this->indexFile())) {
             $this->saveManifest($map);
         }
 
