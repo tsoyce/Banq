@@ -237,4 +237,16 @@ class ImageVariantsTest extends TestCase
         $this->assertFileDoesNotExist($this->root.'/images.php');
         $this->assertSame([], $this->images()->attributes('/'.$rel, '100vw'));
     }
+
+    public function test_index_appears_for_copies_made_before_it(): void
+    {
+        // A569 · копии сделаны до A568: манифест есть, индекса нет — следующий проход его пишет
+        $rel = $this->photo('uploads/blog/a.jpg', 700, 400);
+        $this->images()->run();
+        unlink($this->root.'/images.php');
+
+        $this->assertSame(0, $this->images()->run()['done']);
+        $this->assertFileExists($this->root.'/images.php');
+        $this->assertStringContainsString('/img/640/', $this->images()->attributes('/'.$rel, '100vw')['srcset'] ?? '');
+    }
 }
