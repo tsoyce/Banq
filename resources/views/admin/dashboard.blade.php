@@ -50,9 +50,12 @@
     @endforeach
 </div>
 
-<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">{{-- A399 · grid-cols-1: длинный заголовок правки распирал колонку до 600px на телефоне --}}
+{{-- A580 · Две независимые колонки: раньше два ряда сетки — высокая «Требует внимания» оставляла под «Последними правками»
+     пустую дыру, а «Страны» уезжали вниз. На телефоне колонки распадаются (contents), порядок задаёт order. --}}
+<div class="dash-cols">
+<div class="dash-col">
     {{-- Последние правки публикаций --}}
-    <section class="card p-4">
+    <section class="card p-4 order-1">
         <div class="flex items-center justify-between px-3 py-2">
             <h2 class="font-display font-bold text-xl">Последние правки</h2>
             <a href="{{ route('admin.resource.index', 'posts') }}" class="muted text-sm hover:underline">все публикации →</a>
@@ -74,23 +77,7 @@
         </ul>
     </section>
 
-    {{-- Требует внимания: модерация и пробелы в данных --}}
-    <section class="card p-5">
-        <h2 class="font-display font-bold text-xl mb-2">Требует внимания</h2>
-        <div class="divide-y divide-[var(--line)]">
-            @foreach ($attention as $a)
-                <a href="{{ $a['url'] }}" class="flex items-center gap-3 py-2.5 hover:bg-[var(--card-2)] -mx-2 px-2 rounded-lg">
-                    @include('partials.icon', ['i' => $a['icon'], 'c' => 'w-4 h-4 shrink-0 '.($a['n'] ? 'text-[var(--warn)]' : 'faint')])
-                    <span class="text-sm flex-1 {{ $a['n'] ? '' : 'faint' }}">{{ $a['label'] }}</span>
-                    <span class="chip !py-0 tabular {{ $a['n'] ? '!text-[var(--warn)]' : 'faint' }}">{{ $a['n'] ?: '✓' }}</span>
-                </a>
-            @endforeach
-        </div>
-    </section>
-</div>
-
-<div class="grid grid-cols-1 xl:grid-cols-[1.4fr_1fr] gap-4 items-start">{{-- A399 · grid-cols-1: длинный заголовок правки распирал колонку до 600px на телефоне --}}
-    <section class="card p-4 overflow-x-auto">
+    <section class="card p-4 overflow-x-auto order-3">
         <div class="flex items-center justify-between px-3 py-2">
             <h2 class="font-display font-bold text-xl">Страны</h2>
             <a href="{{ route('admin.resource.create', 'countries') }}" class="btn btn-ghost !py-1.5 text-sm">@include('partials.icon', ['i' => 'plus', 'c' => 'w-4 h-4']) Страна</a>
@@ -107,15 +94,29 @@
                     <td class="tabular"><a class="hover:underline" href="{{ route('admin.resource.index', ['deposits', 'country' => $c->id]) }}">{{ $row['products'] }}</a></td>
                     <td class="tabular"><a class="hover:underline" href="{{ route('admin.resource.index', ['rates', 'country' => $c->id, 'state' => 'current']) }}">{{ $row['rates'] }}</a></td>
                     <td class="tabular"><a class="hover:underline" href="{{ route('admin.resource.index', ['posts', 'country' => $c->id]) }}">{{ $row['posts'] }}</a></td>
-                    <td class="text-right"><a href="{{ route('admin.resource.edit', ['countries', $c->id]) }}" class="btn btn-ghost !py-1.5 text-sm">Изменить</a></td>
+                    <td class="text-right"><a href="{{ route('admin.resource.edit', ['countries', $c->id]) }}" class="btn btn-ghost !p-2" title="Изменить" aria-label="Изменить: {{ $c->name }}">@include('partials.icon', ['i' => 'pen', 'c' => 'w-4 h-4'])</a></td>{{-- A580 · значок: в узкой колонке «Изменить» уезжало за край --}}
                 </tr>
             @endforeach
             </tbody>
         </table>
     </section>
+</div>
 
-    <div class="grid gap-4">
-        <section class="card p-4 overflow-x-auto">
+<div class="dash-col">
+    {{-- Требует внимания: модерация и пробелы в данных --}}
+    <section class="card p-5 order-2">
+        <h2 class="font-display font-bold text-xl mb-2">Требует внимания</h2>
+        <div class="divide-y divide-[var(--line)]">
+            @foreach ($attention as $a)
+                <a href="{{ $a['url'] }}" class="flex items-center gap-3 py-2.5 hover:bg-[var(--card-2)] -mx-2 px-2 rounded-lg">
+                    @include('partials.icon', ['i' => $a['icon'], 'c' => 'w-4 h-4 shrink-0 '.($a['n'] ? 'text-[var(--warn)]' : 'faint')])
+                    <span class="text-sm flex-1 {{ $a['n'] ? '' : 'faint' }}">{{ $a['label'] }}</span>
+                    <span class="chip !py-0 tabular {{ $a['n'] ? '!text-[var(--warn)]' : 'faint' }}">{{ $a['n'] ?: '✓' }}</span>
+                </a>
+            @endforeach
+        </div>
+    </section>
+        <section class="card p-4 overflow-x-auto order-4">
             <div class="flex items-center justify-between px-3 py-2">
                 <h2 class="font-display font-bold text-xl">Последние импорты</h2>
                 <a href="{{ route('admin.exchange.index', ['tab' => 'history']) }}" class="muted text-sm hover:underline">вся история →</a>
@@ -134,7 +135,7 @@
                 @endforelse
             </ul>
         </section>
-        <section class="card p-6 space-y-2 text-sm">
+        <section class="card p-6 space-y-2 text-sm order-5">
             <h2 class="font-display font-bold text-xl mb-1">Система</h2>
             <p class="muted">Версия: <a href="{{ route('admin.changelog') }}" class="font-bold text-[var(--text)] hover:underline">v{{ banq_version() }}</a> · годы жизни: <b class="text-[var(--text)]">{{ project_years() }}</b></p>
             <p class="muted">Установлено: <b class="text-[var(--text)]">{{ isset($install['installed_at']) ? \Illuminate\Support\Carbon::parse($install['installed_at'])->translatedFormat('j F Y, H:i') : '—' }}</b></p>

@@ -40,7 +40,7 @@ class TariffsTest extends TestCase
         $this->actingAs($admin)->get('/admin/tariffs')->assertRedirect('/admin/tariffs/cards');
         $this->actingAs($admin)->get('/admin/tariffs/cards')->assertOk()
             ->assertSee('Тарифы')->assertSee('Обслуживание')->assertSee('Кэшбэк и остаток')
-            ->assertSee('admin-group-items', false)->assertSee('/admin/tariffs', false);
+            ->assertSee('admin-group-in', false)->assertSee('/admin/tariffs', false);
         foreach (['packages', 'deposits', 'loans'] as $k) {
             $this->actingAs($admin)->get("/admin/tariffs/{$k}")->assertOk();
         }
