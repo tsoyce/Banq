@@ -15,12 +15,15 @@ class HtmlSanitizer
     private const ALLOWED = [
         'p' => ['style'], 'br' => [], 'hr' => [], 'h2' => ['id', 'style'], 'h3' => ['id', 'style'], 'h4' => ['id', 'style'], // A576 · style — только выравнивание
         'details' => [], 'summary' => [], // A576 · спойлер «вопрос — ответ»
-        'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'del' => [], 'mark' => [], 'sup' => [], 'sub' => [], 'code' => ['class'],
-        'a' => ['href', 'title', 'target', 'rel'], 'ul' => [], 'ol' => ['start'], 'li' => [], 'blockquote' => [], 'pre' => [],
-        'figure' => ['data-gallery'], 'figcaption' => [], 'img' => ['src', 'alt', 'width', 'height', 'title'],
+        'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'del' => [], 'mark' => ['data-color'], 'sup' => [], 'sub' => [], 'code' => ['class'],
+        'a' => ['href', 'title', 'target', 'rel', 'data-button'], 'ul' => [], 'ol' => ['start'], 'li' => [], 'blockquote' => [], 'pre' => [],
+        'figure' => ['data-gallery', 'data-size', 'data-align'], 'figcaption' => [], 'img' => ['src', 'alt', 'width', 'height', 'title', 'data-size', 'data-align'], // A577 · размер и обтекание картинки
         'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan', 'colwidth', 'style'], 'td' => ['colspan', 'rowspan', 'colwidth', 'style'], 'colgroup' => [], 'col' => ['style'], // A575 · ширина колонок и выравнивание из редактора
-        'aside' => ['data-tone'], 'div' => ['data-embed', 'data-slug'], 'span' => [],
+        'aside' => ['data-tone'], 'div' => ['data-embed', 'data-slug', 'data-columns', 'data-column'], 'span' => ['data-color'], // A577 · колонки, цвет текста
     ];
+
+    /** A577 · Палитра цвета текста и маркера (те же имена — в editor.js COLORS и в blog.css). */
+    private const COLORS = ['brand', 'green', 'orange', 'red', 'gray'];
 
     /** Теги, которые удаляются вместе с содержимым. */
     private const DROP = ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'noscript', 'template', 'svg', 'math', 'head', 'title', 'meta', 'link'];
@@ -89,6 +92,30 @@ class HtmlSanitizer
 
             $this->filterAttributes($child, $tag);
 
+            // A577 · колонки остаются: <div data-columns> только с <div data-column> внутри, колонка — только внутри колонок; число колонок считается заново
+            if ($tag === 'div' && $child->hasAttribute('data-columns')) {
+                foreach (iterator_to_array($child->childNodes) as $c) {
+                    if (! ($c instanceof \DOMElement && strtolower($c->tagName) === 'div' && $c->hasAttribute('data-column'))) {
+                        $child->removeChild($c);
+                    }
+                }
+                $n = $child->childNodes->length;
+                if ($n >= 2 && $n <= 3) {
+                    $child->setAttribute('data-columns', (string) $n);
+                    foreach (iterator_to_array($child->childNodes) as $c) {
+                        foreach (iterator_to_array($c->attributes) as $at) {
+                            if ($at->name !== 'data-column') {
+                                $c->removeAttribute($at->name);
+                            }
+                        }
+                        $c->removeAttribute('data-column');
+                        $c->setAttribute('data-column', ''); // единый вид: data-column="" 
+                        $this->walk($c);
+                    }
+
+                    continue;
+                }
+            }
             if ($tag === 'div' && ! $child->hasAttribute('data-embed')) {
                 $this->walk($child);
                 $this->unwrap($child);
@@ -153,6 +180,13 @@ class HtmlSanitizer
             if (! in_array($el->getAttribute('data-embed'), self::EMBEDS, true) || ! preg_match('/^[a-z0-9_-]{1,191}$/i', $el->getAttribute('data-slug'))) {
                 $el->removeAttribute('data-embed');
                 $el->removeAttribute('data-slug');
+            }
+        }
+        // A577 · значения из редактора — только из своих списков: размер s|m, обтекание left|right, цвет из палитры (число колонок — в walk)
+        $only = ['data-size' => ['s', 'm'], 'data-align' => ['left', 'right'], 'data-color' => self::COLORS, 'data-column' => [''], 'data-button' => ['']];
+        foreach ($only as $attr => $values) {
+            if ($el->hasAttribute($attr) && ! in_array($el->getAttribute($attr), $values, true)) {
+                $el->removeAttribute($attr);
             }
         }
         if ($tag === 'figure' && $el->hasAttribute('data-gallery')) { // A52

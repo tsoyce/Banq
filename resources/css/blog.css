@@ -244,6 +244,34 @@
     .prose-banq li > p { margin: 0; }
     .prose-banq blockquote { position: relative; padding: 0.2em 0 0.2em 1.3em; font-family: var(--font-display); font-size: 1.28em; line-height: 1.4; letter-spacing: -0.02em; font-weight: 600; }
     .prose-banq blockquote::before { content: ''; position: absolute; left: 0; top: 0.25em; bottom: 0.25em; width: 4px; border-radius: 4px; background: var(--grad); }
+    /* A577 · из редактора: размер и обтекание картинки, цвет текста и маркера, ссылка-кнопка, колонки */
+    .prose-banq img[data-size], .prose-banq figure[data-size] { display: block; margin-inline: auto; }
+    .prose-banq [data-size='m'] { width: 50%; }
+    .prose-banq [data-size='s'] { width: 33.333%; }
+    .prose-banq figure[data-size] > img { width: 100%; }
+    .prose-banq [data-align='left'] { float: left; margin: 0.35em 1.5em 0.8em 0; }
+    .prose-banq [data-align='right'] { float: right; margin: 0.35em 0 0.8em 1.5em; }
+    .prose-banq h2, .prose-banq h3, .prose-banq hr, .prose-banq .prose-table { clear: both; }
+    @media (max-width: 639px) { .prose-banq [data-size] { width: 100%; float: none; margin-inline: 0; } }
+    .prose-banq span[data-color='brand'] { color: var(--brand-1); }
+    .prose-banq span[data-color='green'] { color: var(--ok); }
+    .prose-banq span[data-color='orange'] { color: var(--warn); }
+    .prose-banq span[data-color='red'] { color: var(--bad); }
+    .prose-banq span[data-color='gray'] { color: var(--muted); }
+    .prose-banq mark[data-color] { background: linear-gradient(180deg, transparent 55%, color-mix(in oklab, var(--mk) 38%, transparent) 55%); }
+    .prose-banq mark[data-color='brand'] { --mk: var(--brand-1); }
+    .prose-banq mark[data-color='green'] { --mk: var(--ok); }
+    .prose-banq mark[data-color='orange'] { --mk: var(--warn); }
+    .prose-banq mark[data-color='red'] { --mk: var(--bad); }
+    .prose-banq mark[data-color='gray'] { --mk: var(--faint); }
+    .prose-banq a[data-button]:not(.embed):not(.h-anchor) { display: inline-flex; align-items: center; gap: 0.4em; padding: 0.7em 1.4em; border-radius: 999px; background: var(--grad); color: #fff; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px -12px color-mix(in oklab, var(--brand-1) 70%, transparent); transition: transform 0.15s, box-shadow 0.15s; }
+    .prose-banq a[data-button]:not(.embed):not(.h-anchor):hover { color: #fff; transform: translateY(-1px); box-shadow: 0 14px 28px -12px color-mix(in oklab, var(--brand-1) 80%, transparent); }
+    .prose-banq [data-columns] { display: grid; gap: 1.25rem 2rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 1.5em 0; max-width: none; }
+    .prose-banq [data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .prose-banq [data-column] { min-width: 0; }
+    .prose-banq [data-column] > :first-child { margin-top: 0; }
+    .prose-banq [data-column] > :last-child { margin-bottom: 0; }
+    @media (max-width: 639px) { .prose-banq [data-columns], .prose-banq [data-columns='3'] { grid-template-columns: minmax(0, 1fr); } }
     /* A576 · спойлер «вопрос — ответ» из редактора */
     .prose-banq details { margin: 1.25em 0; border-radius: var(--radius-sm); background: var(--card-2); }
     .prose-banq details > summary { display: flex; align-items: center; gap: 0.75em; padding: 0.9em 1.1em; cursor: pointer; list-style: none; font-weight: 700; }
