@@ -30,6 +30,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^img/\d+/((?:uploads|images)/.+\.(?:jpe?g|png))$ $1 [NC]
 
+    # A585 · Файл прошлой сборки после выкладки: deploy.sh хранит их двое суток в build-prev
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^build/assets/([\w.-]+)$ build-prev/$1
+
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
@@ -48,7 +52,7 @@
 <IfModule mod_headers.c>
     # A276 · Файлы сборки Vite с отпечатком в имени (app-uLnDfm2B.css) не меняются никогда — браузер держит их год
     # и не переспрашивает сервер при каждом переходе.
-    <If "%{REQUEST_URI} =~ m#^/build/assets/#">
+    <If "%{REQUEST_URI} =~ m#^/build(/assets|-prev)/#">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </If>
     # A566 · Картинки: браузер держит их 30 дней, не переспрашивая сервер (у загрузок в имени случайный хвост — новая

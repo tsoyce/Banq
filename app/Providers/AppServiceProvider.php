@@ -71,7 +71,9 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\RateLimiter::for('blog-reactions', fn ($r) => \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by('react:'.($r->user()?->id ?: $r->ip())));
 
         // A563 · любое сохранение или удаление модели — новая версия кеша страниц гостей (правки видны сразу)
-        \Illuminate\Support\Facades\Event::listen(['eloquent.saved: *', 'eloquent.deleted: *'], fn () => \App\Http\Middleware\GuestPageCache::bump());
+        // A584 · кроме служебных отметок, которых гость не видит (GuestPageCache::SILENT)
+        \Illuminate\Support\Facades\Event::listen('eloquent.saved: *', fn (string $e, array $m) => \App\Http\Middleware\GuestPageCache::modelChanged($m[0]));
+        \Illuminate\Support\Facades\Event::listen('eloquent.deleted: *', fn (string $e, array $m) => \App\Http\Middleware\GuestPageCache::modelChanged($m[0], deleted: true));
 
         // A13 · Бегущая строка в шапке витрины. A40: типы контента и порядок — из админки (App\Services\Ticker\Ticker)
         View::composer('layouts.app', function ($view) {

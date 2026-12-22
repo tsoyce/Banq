@@ -33,6 +33,14 @@ abstract class TestCase extends BaseTestCase
         return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
     }
 
+    /** A587 · actingAs — другой человек в другом браузере: отпечаток пароля прошлого в сессии не остаётся. */
+    public function be($user, $guard = null)
+    {
+        $this->app['session']->forget('password_hash_'.($guard ?? config('auth.defaults.guard')));
+
+        return parent::be($user, $guard);
+    }
+
     /**
      * A293 · Кеш Laravel 13 не восстанавливает объекты (cache.serializable_classes = false): модель или коллекция,
      * положенная в файловый кеш, при чтении превращается в __PHP_Incomplete_Class — кеш тихо промахивается

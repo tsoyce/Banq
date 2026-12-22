@@ -172,6 +172,14 @@ Artisan::command('banq:images {--budget=50 : секунд на проход} {--
 
 Schedule::command('banq:images')->everyFiveMinutes()->withoutOverlapping(10);
 
+// A584 · Файловый кеш Laravel просроченные записи не удаляет — только перезаписывает. Удаляем раз в час.
+Artisan::command('banq:cache-prune', function (App\Support\CachePruner $pruner) {
+    $r = $pruner->prune();
+    $this->info("Удалено просроченных: {$r['removed']} (".round($r['freed'] / 1048576, 1)." МБ), осталось файлов: {$r['kept']} (".round($r['size'] / 1048576, 1).' МБ)');
+})->purpose('Удалить просроченные файлы кеша');
+
+Schedule::command('banq:cache-prune')->hourlyAt(23)->withoutOverlapping();
+
 // A373 · «Ставки в избранном»: письмо тем, у кого вклад в избранном и включено уведомление. Отметка — с прошлой проверки;
 // первый запуск только ставит отметку, чтобы не разослать всю историю.
 Artisan::command('banq:rate-alerts', function (App\Services\Deposits\RateChanges $rates) {

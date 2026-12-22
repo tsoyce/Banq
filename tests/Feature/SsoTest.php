@@ -132,6 +132,55 @@ class SsoTest extends TestCase
         $this->assertSame('u-3', $old->identities()->sole()->subject);
     }
 
+    /** A586 · Почта на сайте не подтверждена: при привязке TSOY ID пароль сайта перестаёт работать. */
+    public function test_password_set_before_linking_stops_working(): void
+    {
+        $make = fn (string $email, array $more = []) => User::factory()->unverified()->create($more + ['email' => $email, 'role' => 'user', 'password' => 'site-pass-0']);
+        $claims = fn (string $sub, string $email) => ['sub' => $sub, 'email' => $email, 'email_verified' => true, 'roles' => ['editor'], 'access_level' => 60];
+
+        $reader = $make('reader@example.com', ['remember_token' => 'old-token']);
+        $this->signIn($claims('u-50', 'reader@example.com'));
+        $this->assertAuthenticatedAs($reader);
+        $reader->refresh();
+        $this->assertSame('editor', $reader->role);
+        $this->assertFalse(Hash::check('site-pass-0', $reader->password));
+        $this->assertNotSame('old-token', $reader->remember_token);
+        $this->assertNotNull($reader->email_verified_at);
+        auth()->logout();
+        $this->post('/login', ['email' => 'reader@example.com', 'password' => 'site-pass-0'])->assertSessionHasErrors('email');
+
+        // подтверждённая почта и сотрудник с ролью, выданной на сайте, пароль сохраняют
+        foreach (['own@example.com' => ['email_verified_at' => now()], 'staff@example.com' => ['role' => 'admin']] as $email => $more) {
+            $u = $make($email, $more);
+            $this->signIn($claims('sub-'.$email, $email));
+            $this->assertAuthenticatedAs($u);
+            $this->assertTrue(Hash::check('site-pass-0', $u->fresh()->password), $email);
+            auth()->logout();
+        }
+    }
+
+    /** A586 · Уже привязанные записи: миграция меняет пароль только тем, кто завёл запись до TSOY ID и не сотрудник по решению сайта. */
+    public function test_migration_resets_passwords_of_already_linked_accounts(): void
+    {
+        $make = function (string $sub, array $more, int $daysBefore) {
+            $u = User::factory()->create(['password' => 'site-pass-1', 'created_at' => now()->subDays($daysBefore)]);
+            $u->forceFill($more)->save();
+            $u->identities()->create(['provider' => 'tsoy-id', 'subject' => $sub]);
+
+            return $u;
+        };
+        $kept = fn (User $u) => Hash::check('site-pass-1', $u->fresh()->password);
+        $reader = $make('m-1', ['role' => 'user'], 5);
+        $bySso = $make('m-2', ['role' => 'admin', 'claim_sources' => ['role' => 'tsoy-id']], 5);
+        $owner = $make('m-3', ['role' => 'admin'], 5);
+        $born = $make('m-4', ['role' => 'user'], 0);
+        $alone = User::factory()->create(['password' => 'site-pass-1', 'created_at' => now()->subDays(5)]);
+
+        (require database_path('migrations/2026_12_22_010000_reset_passwords_of_accounts_claimed_by_sso.php'))->up();
+
+        $this->assertSame([false, false, true, true, true], array_map($kept, [$reader, $bySso, $owner, $born, $alone]));
+    }
+
     public function test_person_without_email_is_created(): void
     {
         $this->signIn(['sub' => 'u-4', 'preferred_username' => 'ivanov']);

@@ -25,7 +25,7 @@ app/
 │  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
 │  ├─ Middleware/CountryPrefix.php .. A374 глобальный: /kz/deposits → /deposits со страной kz (атрибут country_prefix)
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (префикс A374 → ?country= → cookie → настройка)
-│  ├─ Middleware/GuestPageCache.php . A563 web, между ResolveCountry и Typography: готовый HTML страниц витрины для гостей (ROUTES, без параметров, без флеша и своих объявлений) на banq.page_cache.ttl; ключ — версия + страна + путь; CSRF-метка; Post::countView на выдаче; версия растёт на eloquent.saved/deleted (AppServiceProvider)
+│  ├─ Middleware/GuestPageCache.php . A563 web, между ResolveCountry и Typography: готовый HTML страниц витрины для гостей (ROUTES, без параметров, без флеша и своих объявлений) на banq.page_cache.ttl; ключ — страна + путь, версия и отпечаток сборки внутри записи (A584); CSRF-метка; Post::countView на выдаче; версия растёт на eloquent.saved/deleted, кроме SILENT (AppServiceProvider)
 │  ├─ Middleware/Typography.php ..... A36 неразрывные пробелы в HTML-ответах (web, после ResolveCountry) → Support/Typograph
 │  ├─ Middleware/BotThrottle.php ..... A400 глобальный, сразу после CanonicalHost: краулер на адресе с параметрами (кроме ?page=) → 429 после BANQ_BOTS_PER_MINUTE (20) показов в минуту с IP
 │  ├─ Middleware/PerfWatch.php ....... A291 первым в цепочке: медленный показ (BANQ_PERF_SLOW_MS / BANQ_PERF_SLOW_QUERIES) → лог perf (storage/logs/perf-*.log); A554 заголовок Server-Timing (boot, app, db)
@@ -199,6 +199,7 @@ public/uploads/branding/ ............ логотип и фавикон из ад
 public/flags/{4x3,1x1}/*.svg ........ A46 библиотека флагов flag-icons 7.5 (MIT, LICENSE.txt рядом), 271 код: страны ISO + eu, un, gb-sct…
 public/img/ ......................... A566 WebP-копии картинок (banq:images), в git не попадают; удалить папку = сайт отдаёт оригиналы
 storage/app/images.json ............. A566 справочник копий: путь → время и размер оригинала, ширина, высота, копии
+public/build-prev/ .................. A585 файлы прошлых сборок за двое суток (deploy.sh), в git не попадают; отдаёт .htaccess по адресу /build/assets/…
 storage/app/images.php .............. A568 сжатый справочник для страниц (путь → ширина, высота, ширины копий), PHP-массив — держит opcache; пишет banq:images
 public/uploads/flags/ ............... A46 свои флаги из админки «Сайт → Флаги» (в git не попадают)
 app/Support/Flags.php ............... A46 флаги: url/img/name, forCurrency (USD→us, EUR→eu), свои флаги (настройка flags.custom), проверка загрузки (SVG без скриптов)
@@ -215,6 +216,7 @@ app/Console/Commands/PerfCommand.php  A292 banq:perf {uri*} --runs --top — з�
 tests/Feature/PerformanceBudgetTest . A294 бюджет SQL ключевых страниц (файловый кеш, второй показ — с чистыми scoped-сервисами, A555), журнал медленных показов, banq:perf
 tests/TestCase.php .................. A293 guardCacheWrites: объект в кеше роняет любой тест
 docs/PERFORMANCE.md ................. A295 методология производительности: правила, бюджет, замер, когда расширять сервер
+app/Support/CachePruner.php ......... A584 удаление просроченных файлов файлового кеша (banq:cache-prune)
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/components/flag  A46/A405 <x-flag>: code|currency, round, c, fallback, tip (компонент — переменные страницы не утекают)
@@ -589,6 +591,7 @@ HTTP запрос
 | `php artisan banq:export [entities*] [--format] [--country] [--bank=*] [--current] [--output]` | A22 экспорт |
 | `php artisan banq:schema [entity]`, `php artisan banq:token {name} [--write] [--days]` | A22 схема формата, A23 токен API |
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
+| `php artisan banq:cache-prune` | A584 удалить просроченные файлы кеша; в расписании — раз в час |
 | `php artisan banq:images [--budget=50] [--purge]` | A566 WebP-копии картинок из `public/uploads` и `public/images`; в расписании — каждые 5 минут, не дольше 50 с за проход; `--purge` — удалить все копии |
 | `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 
