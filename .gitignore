@@ -17,6 +17,7 @@
 /public/uploads/*
 !/public/uploads/.gitkeep
 /public/img/
+/public/build-prev/
 /database/*.sqlite
 /public/fonts-manifest.dev.json
 /public/hot

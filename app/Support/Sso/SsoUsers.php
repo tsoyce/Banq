@@ -47,7 +47,7 @@ final class SsoUsers
 
         $email = isset($claims['email']) ? Str::lower(trim((string) $claims['email'])) : '';
         if ($email !== '' && ($claims['email_verified'] ?? false) === true && ($user = self::unlinkedByEmail($email))) {
-            return $user;
+            return self::claimByEmail($user);
         }
 
         $owner = SsoConfig::owner();
@@ -160,6 +160,22 @@ final class SsoUsers
             in_array('editor', $roles, true) || $level >= 60 => 'editor',
             default => 'user',
         };
+    }
+
+    /**
+     * A586 · Почту на сайте не подтверждали, а в TSOY ID подтвердили: дальше вход — через TSOY ID, пароль сайта
+     * заменяется случайным, прежние сессии и «запомнить меня» закрываются (AuthenticateSession, A587).
+     * Новый пароль задают в настройках через TSOY ID (A583).
+     * Роль, выданную на сайте руками, владелец дал уже знакомому человеку — у сотрудника пароль остаётся
+     * (аварийный вход /login/staff, A392).
+     */
+    private static function claimByEmail(User $user): User
+    {
+        if ($user->email_verified_at === null && ! $user->isStaff()) {
+            $user->forceFill(['password' => Str::random(40), 'remember_token' => Str::random(60)])->save();
+        }
+
+        return $user;
     }
 
     private static function unlinkedByEmail(string $email): ?User

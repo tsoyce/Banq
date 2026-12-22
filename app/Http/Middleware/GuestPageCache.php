@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Services\Ads\AdServer;
 use App\Support\CurrentCountry;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,8 +21,12 @@ use Symfony\Component\HttpFoundation\Response;
  * Не кешируется: вошедший пользователь, адрес с параметрами (фильтры, страницы), не GET, ответ не 200 или не HTML,
  * сообщение в сессии (статус, ошибки формы), страница со своим объявлением (частота и учёт показов — на посетителя).
  * CSRF-токен в HTML заменяется меткой и на выдаче подставляется токен текущей сессии. Просмотр публикации
- * засчитывается и при выдаче из кеша (Post::countView). Любое сохранение или удаление модели меняет версию —
- * правки из админки видны сразу.
+ * засчитывается и при выдаче из кеша (Post::countView). Сохранение или удаление модели меняет версию — правки из
+ * админки видны сразу.
+ *
+ * A584 · Версия и отпечаток сборки лежат внутри записи, а не в ключе: у адреса один файл, новая версия перезаписывает
+ * прежнюю. Раньше каждая версия заводила новый набор файлов, и старые не удалялись никогда. Отпечаток сборки — чтобы
+ * после выкладки не отдать страницу со ссылкой на уже удалённый CSS. Модели из SILENT версию не меняют.
  */
 class GuestPageCache
 {
@@ -29,6 +34,23 @@ class GuestPageCache
 
     /** Атрибут запроса: id публикации, просмотр которой надо засчитать и при выдаче из кеша. */
     public const VIEW = 'page_cache.view';
+
+    /**
+     * A584 · Чего гость на странице не видит. true — вся модель, список — только эти колонки: опрос источника новостей
+     * пишет отметки каждые несколько минут и без новых материалов кеш сбрасывать не должен.
+     */
+    private const SILENT = [
+        \App\Models\NewsSource::class => ['etag', 'last_modified', 'fails', 'last_error', 'last_status', 'last_new', 'last_fetched_at', 'updated_at'],
+        \App\Models\User::class => ['remember_token', 'password', 'claims_synced_at', 'updated_at'],
+        \App\Models\HarvestSource::class => true,
+        \App\Models\Harvest::class => true,
+        \App\Models\Import::class => true,
+        \App\Models\DataChange::class => true,
+        \App\Models\ApiToken::class => true,
+        \App\Models\UserIdentity::class => true,
+        \App\Models\SavedComparison::class => true,
+        \App\Models\Favorite::class => true,
+    ];
 
     private const TOKEN = '@@banq-csrf@@';
 
@@ -50,8 +72,9 @@ class GuestPageCache
         }
 
         $key = $this->key($request);
+        $stamp = $this->stamp(); // до сборки: правка во время сборки сделает запись устаревшей
         $hit = Cache::get($key);
-        if (is_array($hit) && isset($hit['html'])) {
+        if (is_array($hit) && isset($hit['html']) && ($hit['stamp'] ?? null) === $stamp) {
             if ($hit['view'] ?? null) {
                 Post::countView($request, (int) $hit['view']);
             }
@@ -69,6 +92,7 @@ class GuestPageCache
             Cache::put($key, [
                 'html' => str_replace($request->session()->token(), self::TOKEN, $html),
                 'type' => $type,
+                'stamp' => $stamp,
                 'view' => $request->attributes->get(self::VIEW),
             ], $ttl);
             $request->attributes->set('page_cache', 'miss');
@@ -83,6 +107,21 @@ class GuestPageCache
         if (! Cache::add(self::VERSION, 2, now()->addYear())) {
             Cache::increment(self::VERSION);
         }
+    }
+
+    /** A584 · Слушатель eloquent.saved и eloquent.deleted: сбрасывать, только если меняется видимое на сайте. */
+    public static function modelChanged(Model $model, bool $deleted = false): void
+    {
+        $silent = self::SILENT[$model::class] ?? [];
+        if ($silent === true) {
+            return;
+        }
+        // saved приходит до syncOriginal — getDirty() ещё хранит изменённое; без изменений связи могли смениться рядом
+        $dirty = array_keys($model->getDirty());
+        if (! $deleted && $silent && array_diff($dirty, $silent) === []) {
+            return;
+        }
+        self::bump();
     }
 
     private function cacheable(Request $request): bool
@@ -105,6 +144,11 @@ class GuestPageCache
 
     private function key(Request $request): string
     {
-        return 'page.'.(int) Cache::get(self::VERSION, 1).'.'.(app(CurrentCountry::class)->id() ?? 0).'.'.sha1($request->getPathInfo());
+        return 'page.'.(app(CurrentCountry::class)->id() ?? 0).'.'.sha1($request->getPathInfo());
+    }
+
+    private function stamp(): string
+    {
+        return (int) Cache::get(self::VERSION, 1).'.'.(int) @filemtime(public_path('build/manifest.json'));
     }
 }

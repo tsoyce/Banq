@@ -24,6 +24,21 @@ if [ "${DEPLOY_SKIP_PULL:-0}" != "1" ]; then
     git pull --ff-only
 fi
 
+# A585 · Файлы прошлых сборок. Выкладка удаляет app-….css, а у посетителя (и в кеше страниц) ещё страница со ссылкой на
+# него — сайт показывался без стилей. Удалённые за двое суток достаём из git в public/build-prev, отдаёт их .htaccess.
+# Не вышло — выкладку не останавливаем.
+echo "→ файлы прошлых сборок"
+mkdir -p public/build-prev
+find public/build-prev -type f -mtime +2 -delete 2>/dev/null || true
+for c in $(git log --since="2 days ago" --no-renames --diff-filter=D --format=%H -- public/build/assets 2>/dev/null || true); do
+    while IFS= read -r f; do
+        old="public/build-prev/${f##*/}"
+        [ -n "$f" ] && [ ! -f "$f" ] && [ ! -f "$old" ] || continue
+        git show "$c^:$f" > "$old.tmp" 2>/dev/null && mv -f "$old.tmp" "$old" || rm -f "$old.tmp"
+    done < <(git diff --name-only --no-renames --diff-filter=D "$c^" "$c" -- public/build/assets 2>/dev/null || true)
+done
+chmod -R ug+rwX,o+rX public/build-prev || true
+
 # A151 · composer install переписывает vendor/ и bootstrap/cache/packages.php под работающим сайтом — запросы в эти
 # секунды падали («packages.php: No such file», «Class "view" does not exist», 503). Запускаем его, только если
 # composer.lock изменился (отпечаток — vendor/.banq-lock) или vendor/ нет. COMPOSER_FORCE=1 — поставить заново.

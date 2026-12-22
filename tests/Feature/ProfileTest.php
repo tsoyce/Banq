@@ -223,4 +223,34 @@ class ProfileTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'password' => 'secret123']);
         $this->actingAs($admin)->delete('/account', ['current_password' => 'secret123', 'confirm' => '1'])->assertForbidden();
     }
+
+    /** A587 · Смена пароля на одном устройстве закрывает открытую сессию на другом, а своя остаётся. */
+    public function test_password_change_signs_out_other_open_sessions(): void
+    {
+        $user = User::factory()->create(['password' => 'password1', 'role' => 'user']);
+        $cookie = config('session.cookie');
+        $open = function () use ($cookie) {
+            $this->flushSession();
+            auth()->forgetGuards();
+            $this->withCookie($cookie, '')->post('/login', ['email' => auth()->getProvider()->getModel()::query()->sole()->email, 'password' => 'password1'])->assertRedirect();
+
+            return session()->getId();
+        };
+        $as = function (string $id) use ($cookie) {
+            auth()->forgetGuards();
+
+            return $this->withCookie($cookie, $id);
+        };
+        [$phone, $laptop] = [$open(), $open()];
+        $this->assertNotSame($phone, $laptop);
+        $as($phone)->get('/account/settings')->assertOk();
+        $as($laptop)->get('/account/settings')->assertOk();
+
+        $as($laptop)->put('/account/settings/password', ['current_password' => 'password1', 'password' => 'password2', 'password_confirmation' => 'password2'])
+            ->assertSessionHasNoErrors();
+        $laptop = session()->getId();
+        $as($laptop)->get('/account/settings')->assertOk();
+        $as($phone)->get('/account/settings')->assertRedirect('/login');
+        $this->assertTrue(Hash::check('password2', $user->fresh()->password));
+    }
 }

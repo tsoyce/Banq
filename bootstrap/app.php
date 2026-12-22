@@ -33,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(TrailingSlash::class); // A44 · /адрес/ → один 301 (вместо .htaccess, который за nginx уводил на http)
         $middleware->redirectGuestsTo('/login');
         $middleware->validateCsrfTokens(except: ['ads/e', 'sso/backchannel']); // A51 · учёт показов: метки подписаны HMAC, сессия не нужна; A285 · события SSO подписаны RS256
+        // A587 · Сессия помнит отпечаток пароля: сменили пароль — остальные устройства выходят. Без этого
+        // Auth::logoutOtherDevices в настройках гасил только «запомнить меня», а открытые сессии жили дальше
+        $middleware->authenticateSessions();
         // A21 · Текущая страна витрины (после расшифровки cookie)
         $middleware->web(append: [ResolveCountry::class, \App\Http\Middleware\GuestPageCache::class, Typography::class, SsoSession::class]); // A563 · кеш страниц гостей: после страны, до типографа (в кеше — готовый HTML) // A36 · неразрывные пробелы в HTML; A286 · отозванные SSO сессии
     })
