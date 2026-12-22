@@ -27,6 +27,9 @@ use Symfony\Component\HttpFoundation\Response;
  * A584 · Версия и отпечаток сборки лежат внутри записи, а не в ключе: у адреса один файл, новая версия перезаписывает
  * прежнюю. Раньше каждая версия заводила новый набор файлов, и старые не удалялись никогда. Отпечаток сборки — чтобы
  * после выкладки не отдать страницу со ссылкой на уже удалённый CSS. Модели из SILENT версию не меняют.
+ *
+ * A598 · Плюс время release.json — его deploy.sh пишет последним. Страница, собранная посреди выкладки (новые стили,
+ * старый код), раньше жила до конца своего срока.
  */
 class GuestPageCache
 {
@@ -149,6 +152,7 @@ class GuestPageCache
 
     private function stamp(): string
     {
-        return (int) Cache::get(self::VERSION, 1).'.'.(int) @filemtime(public_path('build/manifest.json'));
+        return (int) Cache::get(self::VERSION, 1).'.'.(int) @filemtime(public_path('build/manifest.json'))
+            .'.'.(int) @filemtime(storage_path('app/release.json'));
     }
 }

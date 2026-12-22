@@ -94,10 +94,12 @@ class RemoteCopies
     /** Чужие адреса, которые сейчас видны на сайте. @return array<string, true> */
     private function urls(): array
     {
-        $lists = [NewsItem::query()->published()->where('published_at', '>=', now()->subDays(self::NEWS_DAYS))->orderByDesc('published_at')->where('image_url', 'like', 'http%')->pluck('image_url')];
+        // A598 · Каталог — первым: он мал, а новостей за 60 дней сотни, и карты ждали бы за ними несколько часов
+        $lists = [];
         foreach ([[CardTier::class, 'badge'], [Card::class, 'image'], [Bank::class, 'logo'], [PaymentSystem::class, 'logo'], [PaymentSystem::class, 'logo_alt'], [Perk::class, 'logo']] as [$model, $field]) {
             $lists[] = $model::query()->withoutGlobalScopes()->where($field, 'like', 'http%')->distinct()->pluck($field);
         }
+        $lists[] = NewsItem::query()->published()->where('published_at', '>=', now()->subDays(self::NEWS_DAYS))->orderByDesc('published_at')->where('image_url', 'like', 'http%')->pluck('image_url');
         $own = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'localhost';
 
         return collect($lists)->flatten()->filter(fn ($u) => RemoteImage::isExternal($u, $own))->mapWithKeys(fn ($u) => [$u => true])->all();
