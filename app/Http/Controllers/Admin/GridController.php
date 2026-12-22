@@ -75,6 +75,7 @@ class GridController extends Controller
             $report = $this->exchange->import([$e->key() => array_values($data['rows'])], new ImportOptions(
                 dryRun: $dry, country: app(AdminScope::class)->clampCode($data['country'] ?? null), source: 'admin', userId: $request->user()->id,
                 filename: 'таблица · '.$e->label(), format: 'grid', allowDelete: true,
+                countryIds: app(AdminScope::class)->allowed(), // A590
             ));
         } catch (Throwable $ex) {
             return response()->json(['message' => $ex->getMessage()], 422);

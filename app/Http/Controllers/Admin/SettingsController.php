@@ -3,23 +3,28 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\SafeSvg;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** A05 · Технические настройки сайта: название, логотип, фавикон, подвал, копирайт, годы жизни. */
 class SettingsController extends Controller
 {
-    public function edit(Settings $settings): View
+    public function edit(Request $request, Settings $settings): View
     {
+        $this->authorizeAdmin($request);
+
         return view('admin.settings.edit', ['s' => $settings->all(), 'years' => $settings->years()]);
     }
 
     public function update(Request $request, Settings $settings): RedirectResponse
     {
+        $this->authorizeAdmin($request);
         $data = $request->validate([
             'site_name' => ['required', 'string', 'max:80'],
             'site_tagline' => ['nullable', 'string', 'max:160'],
@@ -64,7 +69,10 @@ class SettingsController extends Controller
             if ($request->boolean("remove_{$field}")) {
                 $values["site.{$field}"] = null;
             }
-            if ($request->file($field)) {
+            if ($file = $request->file($field)) {
+                if (strtolower($file->getClientOriginalExtension()) === 'svg' && ! SafeSvg::check((string) file_get_contents($file->getRealPath()))) { // A591
+                    throw ValidationException::withMessages([$field => 'В SVG есть скрипт или внешние ссылки — такой файл не принимаем.']);
+                }
                 $values["site.{$field}"] = $this->store($request->file($field), $field);
             }
         }
@@ -72,6 +80,12 @@ class SettingsController extends Controller
         $settings->set($values);
 
         return back()->with('status', 'Настройки сохранены');
+    }
+
+    /** A590 · Название, логотип и страна по умолчанию — на весь сайт: меняет администратор, а не редактор. */
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless($request->user()?->role === 'admin', 403, 'Настройки сайта меняет только администратор.');
     }
 
     private function store(UploadedFile $file, string $prefix): string

@@ -22,6 +22,11 @@ class DepositProductEntity extends Entity
         return 'deposit_products';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'bank.country_id';
+    }
+
     public function label(): string
     {
         return 'Вклады';

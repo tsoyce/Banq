@@ -20,6 +20,11 @@ class BankEntity extends Entity
         return 'banks';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'country_id';
+    }
+
     public function label(): string
     {
         return 'Банки';

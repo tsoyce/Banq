@@ -23,6 +23,16 @@ class PerkEntity extends Entity
         return 'perks';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'country_id';
+    }
+
+    public function countryNullable(): bool
+    {
+        return true;
+    }
+
     public function label(): string
     {
         return 'Плюшки';

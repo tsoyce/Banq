@@ -64,7 +64,7 @@ class ExchangeController extends Controller
         try {
             $format = $data['format'] ?? $this->exchange->detect($content, $file?->getClientOriginalName());
             $bundle = $this->exchange->parse($content, $format, $data['entity'] ?? null, $filename);
-            $report = $this->exchange->import($bundle, new ImportOptions(mode: $data['mode'], dryRun: true, country: $data['country'] ?? null));
+            $report = $this->exchange->import($bundle, new ImportOptions(mode: $data['mode'], dryRun: true, country: $data['country'] ?? null, countryIds: app(AdminScope::class)->allowed()));
         } catch (Throwable $e) {
             return back()->withErrors(['file' => 'Не удалось разобрать данные: '.$e->getMessage()])->withInput();
         }
@@ -93,6 +93,7 @@ class ExchangeController extends Controller
         $report = $this->exchange->import($bundle, new ImportOptions(
             mode: $pending['mode'], country: $pending['country'], source: 'admin', userId: $request->user()->id,
             filename: $pending['filename'], format: $pending['format'],
+            countryIds: app(AdminScope::class)->allowed(), // A590
         ));
         Import::whereKey($report->importId)->update(['path' => $path]);
 

@@ -31,6 +31,16 @@ class PostEntity extends Entity
         return 'posts';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'country_id';
+    }
+
+    public function countryNullable(): bool
+    {
+        return true;
+    }
+
     public function label(): string
     {
         return 'Публикации';

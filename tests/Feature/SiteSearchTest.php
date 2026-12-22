@@ -134,6 +134,7 @@ class SiteSearchTest extends TestCase
         $this->assertArrayHasKey('deposits', $res['groups']);
         $checked = 0;
         foreach (DB::getQueryLog() as $q) {
+            $q['query'] = str_replace('`', '"', $q['query']); // A592 · MariaDB берёт имена в обратные кавычки
             if (! preg_match('/from "(\w+)".* order by (.+?)(?: limit|$)/i', $q['query'], $m)) {
                 continue;
             }

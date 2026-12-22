@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Database\Backup;
 use App\Services\Database\DatabaseSwitcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /** A34 · Админка → База данных: что подключено, проверка, переключение SQLite ⇄ MySQL с переносом, откат. Только admin. */
@@ -22,6 +24,7 @@ class DatabaseController extends Controller
         return view('admin.database.index', [
             'current' => $this->switcher->current(),
             'backups' => $this->switcher->backups(),
+            'copies' => app(Backup::class)->all(), // A588
         ]);
     }
 
@@ -65,6 +68,35 @@ class DatabaseController extends Controller
 
         return redirect()->route('admin.database.index')
             ->with('status', 'Настройки базы возвращены из копии: '.($vals['DB_CONNECTION'] === 'mysql' ? 'MySQL '.($vals['DB_DATABASE'] ?? '') : 'SQLite').'.');
+    }
+
+    /** A588 · Сделать копию сейчас. */
+    public function backup(Request $request, Backup $backup): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+        set_time_limit(300);
+        try {
+            $r = $backup->run();
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['database' => 'Копия не сделана: '.$e->getMessage()]);
+        }
+
+        return back()->with('status', 'Копия готова: '.number_format($r['db']['rows'], 0, ',', ' ').' строк, картинок '.$r['files']['total'].'.');
+    }
+
+    /** A588 · Скачать копию базы — чтобы хранить её и вне сервера. */
+    public function download(Request $request, Backup $backup, string $file): BinaryFileResponse
+    {
+        $this->authorizeAdmin($request);
+        try {
+            $path = $backup->path($file);
+        } catch (Throwable) {
+            abort(404);
+        }
+
+        return response()->download($path, 'tsoy-in-'.$file, ['Content-Type' => 'application/gzip', 'Cache-Control' => 'no-store']);
     }
 
     private function authorizeAdmin(Request $request): void

@@ -9,6 +9,7 @@ namespace App\Services\Exchange;
  *  - country: страна по умолчанию для строк без поля country (код ISO, например KZ);
  *  - source: откуда пришло — admin | cli | api | grid;
  *  - allowDelete: A39 — разрешены ли строки с _delete (табличный редактор, API с правом delete, CLI --allow-delete).
+ *  - countryIds: A590 — страны сотрудника (AdminScope::allowed()); запись чужой страны — ошибка строки. null — без ограничений.
  */
 final class ImportOptions
 {
@@ -24,6 +25,7 @@ final class ImportOptions
         public readonly ?string $filename = null,
         public readonly ?string $format = null,
         public readonly bool $allowDelete = false,
+        public readonly ?array $countryIds = null,
     ) {}
 
     public static function fromArray(array $a): self

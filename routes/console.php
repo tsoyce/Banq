@@ -180,33 +180,32 @@ Artisan::command('banq:cache-prune', function (App\Support\CachePruner $pruner) 
 
 Schedule::command('banq:cache-prune')->hourlyAt(23)->withoutOverlapping();
 
+// A588 · Копия базы и загруженных картинок каждую ночь (App\Services\Database\Backup), «Сайт → База данных» → «Копии»
+Artisan::command('banq:backup {--check= : только проверить готовую копию базы (имя файла)}', function (App\Services\Database\Backup $backup) {
+    if ($file = $this->option('check')) {
+        $r = $backup->verify($file);
+        $this->info("Копия цела: таблиц {$r['tables']}, строк {$r['rows']}");
+
+        return 0;
+    }
+    $r = $backup->run();
+    $this->info("База: {$r['db']['file']} (таблиц {$r['db']['tables']}, строк {$r['db']['rows']}); картинок добавлено: {$r['files']['added']}, всего {$r['files']['total']}; удалено старых копий: {$r['removed']}");
+
+    return 0;
+})->purpose('Сделать копию базы и загруженных картинок');
+
+Schedule::command('banq:backup')->dailyAt('02:40')->withoutOverlapping();
+
 // A373 · «Ставки в избранном»: письмо тем, у кого вклад в избранном и включено уведомление. Отметка — с прошлой проверки;
 // первый запуск только ставит отметку, чтобы не разослать всю историю.
-Artisan::command('banq:rate-alerts', function (App\Services\Deposits\RateChanges $rates) {
-    $mark = App\Models\Setting::query()->firstWhere('key', 'rate_alerts.checked_at');
-    $now = now();
-    $save = fn () => App\Models\Setting::query()->updateOrCreate(['key' => 'rate_alerts.checked_at'], ['value' => $now->toIso8601String(), 'group' => 'system']);
-    if (! $mark) {
-        $save();
+// A589: сбой одного адреса не мешает остальным — App\Services\Deposits\RateAlerts.
+Artisan::command('banq:rate-alerts', function (App\Services\Deposits\RateAlerts $alerts) {
+    $r = $alerts->run();
+    if ($r === null) {
         $this->info('Отметка поставлена, письма — со следующего запуска');
 
         return;
     }
-    $changes = $rates->since(Illuminate\Support\Carbon::parse($mark->value), null, $now)->groupBy(fn ($c) => $c['product']->id);
-    $sent = 0;
-    if ($changes->isNotEmpty()) {
-        App\Models\User::query()->whereHas('favorites', fn ($q) => $q->where('favoritable_type', 'deposit')->whereIn('favoritable_id', $changes->keys()))
-            ->with(['favorites' => fn ($q) => $q->where('favoritable_type', 'deposit')])->get()
-            ->filter(fn ($u) => $u->wants('rate_changes'))
-            ->each(function ($u) use ($changes, &$sent) {
-                $mine = $u->favorites->pluck('favoritable_id')->flatMap(fn ($id) => $changes->get($id, []))->values();
-                if ($mine->isNotEmpty()) {
-                    $u->notify(new App\Notifications\RateChangesDigest($mine));
-                    $sent++;
-                }
-            });
-    }
-    $save();
-    $this->info('Изменений ставок: '.$changes->flatten(1)->count().', писем: '.$sent);
+    $this->info("Изменений ставок: {$r['changes']}, писем: {$r['sent']}".($r['failed'] ? ", не ушло: {$r['failed']} (повторим завтра)" : ''));
 })->purpose('Письма об изменении ставок по избранным вкладам');
 Schedule::command('banq:rate-alerts')->dailyAt('06:30')->withoutOverlapping();

@@ -3,6 +3,7 @@
 namespace App\Services\Exchange;
 
 use App\Models\Country;
+use Illuminate\Database\Eloquent\Model;
 
 /** A22 · Состояние прогона: параметры, отчёт, страна по умолчанию, id импорта (для deposit_rates.import_id). */
 final class ImportContext
@@ -35,5 +36,23 @@ final class ImportContext
         }
 
         return $this->defaultCountry ?? throw new RowError('нет ни одной страны — сначала импортируй countries');
+    }
+
+    /**
+     * A590 · Сотрудник с ограничением по странам не создаёт, не меняет и не удаляет записи чужой страны через таблицу,
+     * файл или сбор данных. Правило то же, что у карточек (AdminScope::permits). Вызывать до записи — и на прежних
+     * значениях (чужую не увести к себе), и на новых (свою не отдать в чужую страну).
+     */
+    public function guard(?Model $m, Entity $entity): void
+    {
+        $path = $entity->countryPath();
+        if ($m === null || $path === null || $this->options->countryIds === null) {
+            return;
+        }
+        // связи могли загрузиться до смены bank_id — читаем заново
+        $id = data_get((clone $m)->unsetRelations(), $path);
+        if ($id === null ? ! $entity->countryNullable() : ! in_array((int) $id, $this->options->countryIds, true)) {
+            throw new RowError('запись другой страны — у тебя нет к ней доступа');
+        }
     }
 }

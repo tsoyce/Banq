@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // A03 · Первым делом — проверка установки (см. App\Http\Middleware\EnsureInstalled)
         $middleware->prepend(EnsureInstalled::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class); // A591
         $middleware->prepend(PerfWatch::class); // A291 · первым: время и SQL всего показа → storage/logs/perf-*.log
         $middleware->prepend(BotThrottle::class); // A400 · краулер на адресе с фильтрами → потолок частоты, 429 до сессии и базы
         $middleware->prepend(CanonicalHost::class); // A317 · старый домен → 301 на APP_URL ещё до установки и замеров

@@ -16,6 +16,11 @@ class CountryEntity extends Entity
         return 'countries';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'id';
+    }
+
     public function label(): string
     {
         return 'Страны';

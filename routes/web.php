@@ -271,6 +271,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     Route::post('/database/test', [Admin\DatabaseController::class, 'test'])->middleware('throttle:20,1')->name('database.test');
     Route::post('/database/switch', [Admin\DatabaseController::class, 'switch'])->middleware('throttle:5,1')->name('database.switch');
     Route::post('/database/restore', [Admin\DatabaseController::class, 'restore'])->middleware('throttle:5,1')->name('database.restore');
+    Route::post('/database/backup', [Admin\DatabaseController::class, 'backup'])->middleware('throttle:4,1')->name('database.backup'); // A588
+    Route::get('/database/backup/{file}', [Admin\DatabaseController::class, 'download'])->name('database.backup.download');
 
     // A37 · Редактор публикаций: загрузка картинок, поиск связей и вставок, превью вставки
     Route::post('/blog/upload', [Admin\BlogController::class, 'upload'])->middleware('throttle:60,1')->name('blog.upload');
