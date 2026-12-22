@@ -100,6 +100,21 @@ class RemoteCopiesTest extends TestCase
         $this->assertSame($good, app(RemoteCopies::class)->src($good));
     }
 
+    /** A598 · Картинки каталога не ждут за сотнями новостей. */
+    public function test_catalogue_pictures_go_before_news(): void
+    {
+        $asked = [];
+        Http::fake(function ($request) use (&$asked) {
+            $asked[] = $request->url();
+
+            return Http::response('', 404);
+        });
+        $this->news('https://news.example/n.png');
+        \App\Models\CardTier::query()->limit(1)->update(['badge' => 'https://cards.example/b.png']);
+        $this->run_();
+        $this->assertSame(['https://cards.example/b.png', 'https://news.example/n.png'], $asked);
+    }
+
     public function test_redirect_into_private_network_is_refused(): void
     {
         $seen = null;

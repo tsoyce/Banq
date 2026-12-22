@@ -132,6 +132,25 @@ class GuestPageCacheTest extends TestCase
         }
     }
 
+    /** A598 · Собранное посреди выкладки не остаётся в кеше: release.json пишется последним. */
+    public function test_finished_deploy_drops_cached_pages(): void
+    {
+        $file = storage_path('app/release.json');
+        $old = is_file($file) ? [file_get_contents($file), filemtime($file)] : null;
+        try {
+            file_put_contents($file, '{"sha":"a"}');
+            touch($file, time() - 500);
+            clearstatcache();
+            $this->get('/')->assertOk();
+            $this->assertStringContainsString('hit', (string) $this->get('/')->headers->get('Server-Timing'));
+            touch($file, time());
+            clearstatcache();
+            $this->assertStringNotContainsString('hit', (string) $this->get('/')->headers->get('Server-Timing'));
+        } finally {
+            $old ? file_put_contents($file, $old[0]) && touch($file, $old[1]) : @unlink($file);
+        }
+    }
+
     /** A584 · Сброс перезаписывает файл страницы, а не заводит новый; просроченное удаляет banq:cache-prune. */
     public function test_file_cache_does_not_grow_and_expired_files_are_pruned(): void
     {
