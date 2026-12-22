@@ -47,6 +47,18 @@ abstract class Entity
     /** Строка экспорта — в том же формате, что принимает импорт. */
     abstract public function toRow(Model $model): array;
 
+    /** A590 · Где у записи страна — как Resource::countryScope(): 'id', 'country_id', 'bank.country_id'… null — общий справочник. */
+    public function countryPath(): ?string
+    {
+        return null;
+    }
+
+    /** A590 · Запись без страны («для всех стран») доступна всем сотрудникам. */
+    public function countryNullable(): bool
+    {
+        return false;
+    }
+
     /** Другие имена сущности в пакете/листе Excel. */
     public function aliases(): array
     {
@@ -131,6 +143,7 @@ abstract class Entity
     public function persist(array $row, ImportContext $ctx): array
     {
         $existing = $this->locate($row, $ctx);
+        $ctx->guard($existing, $this); // A590
         $mode = $ctx->options->mode;
 
         if ($existing && $mode === 'create') {
@@ -147,6 +160,7 @@ abstract class Entity
         $attrs = $this->attributes($row, $ctx, $existing);
         if (! $existing) {
             $model = $this->newModel()->fill($attrs);
+            $ctx->guard($model, $this);
             $model->save();
             if ($relations) {
                 $this->syncRelations($model, $relations, $ctx);
@@ -156,6 +170,7 @@ abstract class Entity
         }
 
         $existing->fill($attrs);
+        $ctx->guard($existing, $this);
         $ctx->recordId = $existing->getKey(); // A331
         $changes = self::diff($existing);
         if ($changes) {
@@ -187,6 +202,7 @@ abstract class Entity
         if (! $model) {
             return ['skipped', [], 'нет в базе — удалять нечего'];
         }
+        $ctx->guard($model, $this); // A590
         try {
             $model->delete();
         } catch (QueryException $e) {

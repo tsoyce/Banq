@@ -420,7 +420,7 @@ abstract class Resource
     /** A54 · SVG без активного содержимого. */
     public static function safeSvg(string $svg): bool
     {
-        return ! preg_match('/<\s*(script|foreignObject|iframe|embed|object)\b|\son[a-z]+\s*=|javascript:|<!ENTITY|(?:xlink:)?href\s*=\s*["\']\s*(?!#|data:image)/i', $svg);
+        return \App\Support\SafeSvg::check($svg); // A591
     }
 
     /** Заполнить модель проверенными данными формы. */

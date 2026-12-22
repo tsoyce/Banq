@@ -28,6 +28,11 @@ class DepositRateEntity extends Entity
         return 'deposit_rates';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'product.bank.country_id';
+    }
+
     public function label(): string
     {
         return 'Ставки';
@@ -105,11 +110,13 @@ class DepositRateEntity extends Entity
     {
         $a = $this->attributes($row, $ctx, null);
         $same = self::sameKey($a);
+        $ctx->guard((new DepositRate)->fill($a), $this); // A590
 
         // A39 · строка из табличного редактора (_id): историческую запись правим на месте (исправление опечатки),
         // у действующей сменили ключ (срок, валюту, порог) — закрываем её, дальше обычная логика
         if ($ctx->rowId !== null) {
             $own = DepositRate::query()->find($ctx->rowId) ?? throw new RowError("ставка #{$ctx->rowId} не найдена — её уже удалили?");
+            $ctx->guard($own, $this);
             if ($own->valid_to !== null) {
                 $own->fill(array_diff_key($a, ['source' => 1]));
                 $ctx->recordId = $own->id; // A331
@@ -184,6 +191,7 @@ class DepositRateEntity extends Entity
         if (! $rate) {
             return ['skipped', [], 'действующей ставки нет — закрывать нечего'];
         }
+        $ctx->guard($rate, $this); // A590
         if ($rate->valid_to !== null) {
             return ['skipped', [], 'ставка уже закрыта — история не удаляется'];
         }

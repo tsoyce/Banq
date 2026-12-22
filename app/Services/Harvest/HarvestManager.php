@@ -185,6 +185,7 @@ class HarvestManager
         }
         $report = $this->exchange->import($h->bundleArray(), new ImportOptions(
             country: $h->country?->code, source: 'parser', userId: $userId, filename: 'harvest-'.$h->id.'.json', format: 'json',
+            countryIds: app(\App\Support\AdminScope::class)->allowed(), // A590
         ));
         $data = $report->toArray();
         $data['rows'] = array_slice(array_values(array_filter($data['rows'], fn ($r) => $r['action'] !== 'unchanged')), 0, 800);

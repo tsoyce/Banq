@@ -60,6 +60,10 @@ app/
 ├─ Http/Controllers/ CardController (каталог, карточка, сравнение), PaymentSystemController, ServicePackageController  A33
 ├─ Services/Database/DatabaseSwitcher  A34 переключение SQLite ⇄ MySQL: миграции, перенос таблиц, копии .env, откат; A38 только таблицы своей базы, explain() ошибок SQL; A41 пересоздание остатков прошлой попытки
 ├─ Http/Controllers/Admin/DatabaseController  A34 /admin/database (только admin)
+├─ Services/Database/Backup.php ... A588 ночная копия базы (SQL, 14 дней + 8 воскресных) и public/uploads → storage/app/backups; проверка после записи; docs/BACKUP.md
+├─ Services/Deposits/RateAlerts ... A589 рассылка «Ставки в избранном»: очередь settings.rate_alerts.queue {id: с какого момента}, отметка — до первого письма
+├─ Http/Middleware/SecurityHeaders . A591 nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy; файлы Apache — public/.htaccess
+├─ Support/SafeSvg.php ............ A591 проверка чужого SVG по списку разрешённых тегов (загрузки, флаги, логотип, картинки с сайтов)
 ├─ Services/Currency/ CurrencyRates (scoped: sync, backfill, ensureFresh → defer, board — A160 `since`: в выходные изменение к последнему другому курсу, available, статус в кеше), RateProvider,
 ├─ Services/Macro/ MacroIndicators (A310: sync, board — текущее/изменение/next/история, put — ручной ввод, ensureFresh), MacroProvider, Providers/CbrMacroProvider (A311), NbrkMacroProvider (A312), Html (разбор таблиц); Ticker/Sources/MacroSource (A315); Admin/MacroController (A316); виджеты `macro` (A314) и настройка `pulse.second` (A313)
 ├─ Support/Tariffs/ TariffSheets (A330: какие поля — тарифы, группы, подписи, единицы, закреплённые колонки), ChangeLog (A331: журнал правок полей; пишут DataExchange::runRow и ResourceController::update), RecordChanges (A334: последние правки записи для карточки в админке)
@@ -136,7 +140,7 @@ app/
 │  ├─ Import/ DepositSheetParser (чтение), DepositImporter (запись)   A08 — старая «матрица Excel», A21 учитывает страну
 │  ├─ Exchange/ DataExchange (parse/import/export/render), EntityRegistry (+schema), Entity (поля, типы, normalize, persist),
 │  │            Entities/{Country,Bank,DepositProduct,DepositRate}Entity, Formats/{Json,Csv,Xlsx}Format (+Tabular), A39: Formats/{Xml,Yaml,Ndjson}Format, CsvFormat("\t") = TSV, OpenApi (спецификация из реестра); служебные поля строки _id/_delete (DataExchange::meta, Entity::locate/remove),
-│  │            ImportOptions (mode, dryRun, country, source), ImportContext, ImportReport, RowError   A22
+│  │            ImportOptions (mode, dryRun, country, source; A590 countryIds — страны сотрудника, проверка в ImportContext::guard по Entity::countryPath), ImportContext, ImportReport, RowError   A22
 │  └─ Deposits/ DepositCatalog (подбор, сетка, история, похожие), DepositFilters (URL ⇄ фильтры),
 │               DepositOffer (вклад + лучшая ставка), Income (доход по ГЭСВ/капитализации)   A14
 │  ├─ Banks/ BankDirectory (по банку: лучшая ставка ₸, число вкладов, типы)   A18
@@ -483,6 +487,7 @@ HTTP запрос
 | GET, GET, POST, POST, GET, PUT, DELETE | `/admin/{key}`, `/{key}/create`, `/{key}`, `/{key}/bulk`, `/{key}/{id}/edit`, `/{key}/{id}` — key: countries\|banks\|deposits\|rates\|users\|cards\|packages\|payment-systems\|card-tiers (A32)\|loans (A83) | admin.resource.* | admin, editor; users — только admin (A24). Список: `q`, фильтры ресурса, `sort`, `dir`, `per` |
 | GET | `/admin/search?q=` | admin.search | JSON для ⌘K (A24): записи всех ресурсов, доступных роли (A70); разделы и действия — на клиенте |
 | GET, POST, POST, POST | `/admin/database`, `/database/test`, `/database/switch`, `/database/restore` | admin.database.* | только admin (A34); switch/restore — throttle 5/мин, switch требует `confirm` |
+| POST, GET | `/admin/database/backup`, `/database/backup/{file}` | admin.database.backup(.download) | только admin (A588): сделать копию (4/мин), скачать |
 | GET, POST, POST, GET, GET, GET, GET | `/admin/exchange?tab=`, `/exchange/check`, `/exchange/apply`, `/exchange/export`, `/exchange/schema`, `/exchange/template/{entity}/{format}`, `/exchange/history/{import}` | admin.exchange.* | admin, editor (A22) |
 | GET, POST, DELETE | `/admin/exchange/tokens`, `/exchange/tokens/{token}` | admin.exchange.tokens* | выпуск/отзыв — только admin (A23) |
 | GET | `/api/v1/schema`, `/api/v1/export`, `/api/v1/imports`, `/api/v1/imports/{id}`, `/api/v1/{entity}` | api.* | токен с правом read (A23), throttle 120/мин |
@@ -592,6 +597,7 @@ HTTP запрос
 | `php artisan banq:schema [entity]`, `php artisan banq:token {name} [--write] [--days]` | A22 схема формата, A23 токен API |
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
 | `php artisan banq:cache-prune` | A584 удалить просроченные файлы кеша; в расписании — раз в час |
+| `php artisan banq:backup [--check=файл]` | A588 копия базы и картинок; `--check` — проверить готовую копию; в расписании — 02:40 |
 | `php artisan banq:images [--budget=50] [--purge]` | A566 WebP-копии картинок из `public/uploads` и `public/images`; в расписании — каждые 5 минут, не дольше 50 с за проход; `--purge` — удалить все копии |
 | `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 
@@ -611,6 +617,7 @@ HTTP запрос
 | `cards.features`, `cards.wallets` | подписи возможностей карт и кошельков (A30) | фильтры, карточка, админка |
 | `typograph` | A36: вкл/выкл неразрывных пробелов (env `BANQ_TYPOGRAPH`) | Middleware Typography |
 | `page_cache.ttl` | A563: секунд жизни готовой страницы гостя (env `BANQ_PAGE_CACHE_TTL`) | Middleware GuestPageCache |
+| `backup.dir` | A588: папка ночных копий (env `BANQ_BACKUP_PATH`) | Services/Database/Backup |
 | `changelog.path`, `changelog.repo` | A110: папка файлов выпусков (`changelog/`) и репозиторий для ссылок на PR/коммиты | Changelog, админка → Версии |
 | `cards.compare_limit` | до 4 карт в сравнении | $store.cardCompare (A33) |
 | `cards.score.debit`, `cards.score.credit` | веса «Оценки Banq» | CardScore (A33) |

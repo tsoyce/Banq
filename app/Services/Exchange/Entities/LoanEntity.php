@@ -26,6 +26,11 @@ class LoanEntity extends Entity
         return 'loans';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'bank.country_id';
+    }
+
     public function label(): string
     {
         return 'Кредиты';

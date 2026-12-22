@@ -25,6 +25,10 @@ return [
     'page_cache' => [
         'ttl' => (int) env('BANQ_PAGE_CACHE_TTL', 120),
     ],
+    // A588 · Куда складывать ночные копии базы и картинок (App\Services\Database\Backup); пусто — storage/app/backups
+    'backup' => [
+        'dir' => env('BANQ_BACKUP_PATH') ?: storage_path('app/backups'),
+    ],
     // A400 · Краулеры на адресах с фильтрами: показов в минуту с одного адреса, потом 429. 0 — без ограничения
     'bots' => [
         'per_minute' => (int) env('BANQ_BOTS_PER_MINUTE', 20),

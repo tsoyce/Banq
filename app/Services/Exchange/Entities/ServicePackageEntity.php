@@ -22,6 +22,11 @@ class ServicePackageEntity extends Entity
         return 'service_packages';
     }
 
+    public function countryPath(): ?string
+    {
+        return 'bank.country_id';
+    }
+
     public function label(): string
     {
         return 'Пакеты услуг';

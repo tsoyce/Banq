@@ -145,4 +145,73 @@ class FlagsAndAdminScopeTest extends TestCase
         $this->actingAs($admin)->post('/admin/banks/bulk', ['action' => 'export', 'ids' => [Bank::first()->id], 'format' => 'yaml'])
             ->assertOk()->assertHeader('Content-Disposition');
     }
+
+    /** A590 · Таблица, файл и сбор данных подчиняются странам сотрудника так же, как карточка записи. */
+    public function test_scoped_staff_cannot_change_foreign_records_through_exchange(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $editor->forceFill(['admin_countries' => [$this->uz->id]])->save();
+        $kz = Bank::where('code', 'BCC')->firstOrFail();
+        $uz = Bank::where('code', 'NBU')->firstOrFail();
+        $row = fn (Bank $b, array $more = []) => $more + ['_id' => $b->id, 'code' => $b->code, 'name' => $b->name, 'country' => $b->country->code];
+        $save = function (string $entity, array $rows) {
+            $r = $this->postJson("/admin/exchange/grid/{$entity}", ['rows' => $rows])->assertOk();
+            if ($r->json('totals.error')) { // отказ именно по стране, а не из-за другой ошибки в строке
+                $this->assertStringContainsString('другой страны', $r->json('rows.0.message'));
+            }
+
+            return $r->json('totals.error');
+        };
+        $this->actingAs($editor);
+
+        $this->assertSame(1, $save('banks', [$row($kz, ['name' => 'Взлом'])]));
+        $this->assertSame(1, $save('banks', [$row($kz, ['_delete' => true])]));
+        $this->assertSame(1, $save('banks', [$row($kz, ['country' => 'UZ'])]), 'чужой банк не увести к себе');
+        $this->assertSame(1, $save('banks', [$row($uz, ['country' => 'KZ'])]), 'свой банк не отдать в чужую страну');
+        $this->assertSame(1, $save('banks', [['code' => 'NEW', 'name' => 'Новый', 'country' => 'KZ']]));
+        $this->assertSame(1, $save('countries', [['code' => 'XX', 'name' => 'Новая страна', 'currency' => 'XXX']]));
+        $this->assertSame([$kz->name, 'KZ', 'UZ'], [$kz->fresh()->name, $kz->fresh()->country->code, $uz->fresh()->country->code]);
+        $this->assertDatabaseMissing('banks', ['code' => 'NEW']);
+
+        $product = \App\Models\DepositProduct::create(['bank_id' => $kz->id, 'slug' => 'bcc-x', 'name' => 'Вклад', 'type' => 'term', 'currencies' => ['KZT']]);
+        $rate = $product->rates()->create(['currency' => 'KZT', 'term_months' => 12, 'rate' => 10, 'valid_from' => today()->subMonth()]);
+        $this->assertSame(1, $save('deposit_products', [['_id' => $product->id, 'slug' => 'bcc-x', 'name' => 'Другой', 'bank' => 'BCC', 'country' => 'KZ', 'type' => 'term']]));
+        $this->assertSame(1, $save('deposit_rates', [['product' => 'bcc-x', 'currency' => 'KZT', 'term_months' => 12, 'rate' => 1]]));
+        $this->assertSame(1, $save('deposit_rates', [['_id' => $rate->id, '_delete' => true]]));
+        $this->assertNull($rate->fresh()->valid_to);
+        $this->assertSame(1, $product->rates()->count());
+
+        $own = \App\Models\DepositProduct::create(['bank_id' => $uz->id, 'slug' => 'nbu-x', 'name' => 'Свой вклад', 'type' => 'term', 'currencies' => ['UZS']]);
+        $this->assertSame(1, $save('deposit_products', [['_id' => $own->id, 'slug' => 'nbu-x', 'name' => 'Свой вклад', 'bank' => 'BCC', 'country' => 'KZ', 'type' => 'term']]), 'свой вклад не переставить в чужой банк');
+        $this->assertSame($uz->id, $own->fresh()->bank_id);
+
+        $this->assertSame(0, $save('banks', [$row($uz, ['name' => 'Своё имя'])]));
+        $this->assertSame('Своё имя', $uz->fresh()->name);
+
+        // файл: проверка и запись
+        $json = json_encode(['banks' => [['code' => 'BCC', 'name' => 'Из файла', 'country' => 'KZ']]]);
+        $html = $this->post('/admin/exchange/check', ['text' => $json, 'format' => 'json', 'mode' => 'upsert'])->assertOk()->assertSee('запись другой страны')->getContent();
+        preg_match('/name="token" value="(\w{32})"/', $html, $m);
+        $this->post('/admin/exchange/apply', ['token' => $m[1]])->assertRedirect();
+        $this->assertSame($kz->name, $kz->fresh()->name);
+
+        // без ограничений — можно
+        $this->actingAs($this->admin());
+        $this->assertSame(0, $save('banks', [$row($kz, ['name' => 'От администратора'])]));
+        $this->assertSame('От администратора', $kz->fresh()->name);
+    }
+
+    /** A590 · Настройки всего сайта — только администратор: и по адресу, и в меню. */
+    public function test_site_settings_are_for_admin_only(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'editor']));
+        $this->get('/admin/settings')->assertForbidden();
+        $this->put('/admin/settings', ['site_name' => 'Чужое'])->assertForbidden();
+        $this->get('/admin')->assertOk()->assertDontSee('href="'.route('admin.settings.edit').'"', false);
+        $this->actingAs($this->admin())->get('/admin')->assertSee('href="'.route('admin.settings.edit').'"', false);
+
+        $bad = '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>';
+        $this->put('/admin/settings', ['site_name' => 'Сайт', 'founded_year' => 2020, 'theme_default' => 'light', 'logo' => UploadedFile::fake()->createWithContent('l.svg', $bad)])
+            ->assertSessionHasErrors('logo');
+    }
 }

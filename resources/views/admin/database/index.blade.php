@@ -48,6 +48,28 @@
             @endif
         </section>
 
+        {{-- A588 · Копии базы: каждую ночь, скачать, сделать сейчас --}}
+        <section class="card p-6">
+            <div class="flex flex-wrap items-center gap-3">
+                <h2 class="font-display font-bold text-lg">Копии</h2>
+                <form method="POST" action="{{ route('admin.database.backup') }}" class="ml-auto" x-data="{ busy: false }" @submit="busy = true">@csrf
+                    <button class="btn btn-ghost" :disabled="busy"><span x-text="busy ? 'Копирую…' : 'Сделать сейчас'">Сделать сейчас</span></button>
+                </form>
+            </div>
+            <p class="muted text-sm mt-1">База и картинки копируются каждую ночь в 02:40. Скачивай копию базы раз в месяц: эти копии лежат на том же сервере, что и сайт.</p>
+            @forelse ($copies as $c)
+                @if ($loop->index === 5)<details class="mt-2"><summary class="cursor-pointer text-sm muted py-2">Ещё {{ count($copies) - 5 }}</summary>@endif
+                <div class="flex items-center gap-3 py-2 border-b border-[var(--line)] text-sm">
+                    <span class="font-semibold">{{ \Illuminate\Support\Carbon::createFromTimestamp($c['at'], config('app.timezone'))->translatedFormat('j F, H:i') }}</span>
+                    <span class="faint">{{ $c['size'] < 1048576 ? ceil($c['size'] / 1024).' КБ' : number_format($c['size'] / 1048576, 1, ',', ' ').' МБ' }}</span>
+                    <a href="{{ route('admin.database.backup.download', $c['file']) }}" class="ml-auto underline" download>Скачать</a>
+                </div>
+                @if ($loop->last && $loop->index >= 5)</details>@endif
+            @empty
+                <p class="faint text-sm mt-3">Копий ещё нет.</p>
+            @endforelse
+        </section>
+
         {{-- Переключение --}}
         <form method="POST" action="{{ route('admin.database.switch') }}" class="card p-6 grid sm:grid-cols-2 gap-4"
               x-data="{

@@ -185,7 +185,7 @@ final class Flags
             (bool) preg_match('/^\s*(<\?xml[^>]*>\s*)?(<!--.*?-->\s*)*<svg[\s>]/is', $raw) => 'svg',
             default => throw new \InvalidArgumentException('Нужен SVG, PNG, JPG или WebP.'),
         };
-        if ($ext === 'svg' && preg_match('/<script|<foreignObject|<!DOCTYPE|<!ENTITY|\son[a-z]+\s*=|javascript:|(?:xlink:)?href\s*=\s*["\']\s*(?!#)|<iframe|<embed|<object/i', $raw)) {
+        if ($ext === 'svg' && ! SafeSvg::check($raw)) { // A591
             throw new \InvalidArgumentException('В SVG есть скрипты, обработчики событий или внешние ссылки — такой файл не принимаем.');
         }
         if ($ext !== 'svg' && preg_match('/<\?php|<script/i', $raw)) {

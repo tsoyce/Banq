@@ -165,7 +165,7 @@ class Navigation
                 ['resource' => 'code-snippets', 'keywords' => 'метрика adsense google analytics счётчики'],
             ]],
             ['key' => 'site', 'label' => 'Сайт', 'icon' => 'settings', 'items' => [
-                ['route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'label' => 'Настройки', 'icon' => 'settings', 'roles' => $both,
+                ['route' => 'admin.settings.edit', 'match' => 'admin.settings.*', 'label' => 'Настройки', 'icon' => 'settings', 'roles' => $admin, // A590
                     'keywords' => 'название логотип фавикон подвал копирайт годы тема'],
                 ['route' => 'admin.author.edit', 'match' => 'admin.author.*', 'label' => 'Автор и соцсети', 'icon' => 'user', 'roles' => $both, 'keywords' => 'донаты подписчики'],
                 ['route' => 'admin.ticker.edit', 'match' => 'admin.ticker.*', 'label' => 'Бегущая строка', 'icon' => 'news', 'roles' => $both, 'keywords' => 'тикер'],

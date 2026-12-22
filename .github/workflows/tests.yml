@@ -32,8 +32,40 @@ jobs:
           extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, gd, intl
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
-      - run: php artisan test
+      # A592 · Известные уязвимости в библиотеках, которые едут на сервер. Находка не держит выкладку, а видна в прогоне:
+      # иначе новая запись в базе уязвимостей остановила бы срочное исправление сайта
+      - name: Уязвимости в библиотеках
+        run: composer audit --no-dev || echo "::warning::В библиотеках есть известные уязвимости — composer update (см. шаг)"
+      - run: php artisan test --parallel
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci && npm run build
+
+  # A592 · То же на MariaDB: сайт работает на ней, а SQLite прощает длину строк, кавычки и несуществующие колонки
+  mariadb:
+    runs-on: ubuntu-latest
+    name: MariaDB
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: banq_test
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: banq_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, sqlite, pdo_sqlite, gd, intl
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan test --parallel
