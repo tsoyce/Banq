@@ -64,6 +64,7 @@ app/
 ├─ Services/Deposits/RateAlerts ... A589 рассылка «Ставки в избранном»: очередь settings.rate_alerts.queue {id: с какого момента}, отметка — до первого письма
 ├─ Http/Middleware/SecurityHeaders . A591 nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy; файлы Apache — public/.htaccess
 ├─ Support/SafeSvg.php ............ A591 проверка чужого SVG по списку разрешённых тегов (загрузки, флаги, логотип, картинки с сайтов)
+├─ Support/Media/RemoteCopies.php . A595 копии чужих картинок в public/uploads/remote (webp ≤ 960), справочник storage/app/remote-images.php; вывод — local_img() в helpers
 ├─ Services/Currency/ CurrencyRates (scoped: sync, backfill, ensureFresh → defer, board — A160 `since`: в выходные изменение к последнему другому курсу, available, статус в кеше), RateProvider,
 ├─ Services/Macro/ MacroIndicators (A310: sync, board — текущее/изменение/next/история, put — ручной ввод, ensureFresh), MacroProvider, Providers/CbrMacroProvider (A311), NbrkMacroProvider (A312), Html (разбор таблиц); Ticker/Sources/MacroSource (A315); Admin/MacroController (A316); виджеты `macro` (A314) и настройка `pulse.second` (A313)
 ├─ Support/Tariffs/ TariffSheets (A330: какие поля — тарифы, группы, подписи, единицы, закреплённые колонки), ChangeLog (A331: журнал правок полей; пишут DataExchange::runRow и ResourceController::update), RecordChanges (A334: последние правки записи для карточки в админке)
@@ -598,6 +599,7 @@ HTTP запрос
 | `php artisan banq:fx-sync [--country=KZ] [--days=N] [--date=Y-m-d]` | A40 курсы центробанков; в расписании — каждый час (:07) |
 | `php artisan banq:cache-prune` | A584 удалить просроченные файлы кеша; в расписании — раз в час |
 | `php artisan banq:backup [--check=файл]` | A588 копия базы и картинок; `--check` — проверить готовую копию; в расписании — 02:40 |
+| `php artisan banq:images-remote` | A595 копии чужих картинок; в расписании — каждые 10 минут; не вышло — ещё 2 попытки раз в сутки |
 | `php artisan banq:images [--budget=50] [--purge]` | A566 WebP-копии картинок из `public/uploads` и `public/images`; в расписании — каждые 5 минут, не дольше 50 с за проход; `--purge` — удалить все копии |
 | `php artisan banq:youtube-thumbs` | A285 скачать недостающие превью YouTube из статей в `public/uploads/yt`; в расписании — каждый час |
 

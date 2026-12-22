@@ -172,6 +172,15 @@ Artisan::command('banq:images {--budget=50 : секунд на проход} {--
 
 Schedule::command('banq:images')->everyFiveMinutes()->withoutOverlapping(10);
 
+// A595 · Свои копии картинок с чужих сайтов (App\Support\Media\RemoteCopies): через 5 минут после сбора новостей
+Artisan::command('banq:images-remote {--budget=40 : секунд на проход}', function (App\Support\Media\RemoteCopies $copies) {
+    ini_set('memory_limit', '512M');
+    $r = $copies->run((float) $this->option('budget'));
+    $this->info("Скопировано: {$r['added']}, не вышло: {$r['failed']}, удалено ненужных: {$r['removed']}, в очереди: {$r['pending']}, всего копий: {$r['total']}");
+})->purpose('Сделать свои копии картинок с чужих сайтов');
+
+Schedule::command('banq:images-remote')->cron('5-59/10 * * * *')->withoutOverlapping(10);
+
 // A584 · Файловый кеш Laravel просроченные записи не удаляет — только перезаписывает. Удаляем раз в час.
 Artisan::command('banq:cache-prune', function (App\Support\CachePruner $pruner) {
     $r = $pruner->prune();

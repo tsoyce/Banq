@@ -42,6 +42,7 @@
     $amax = (float) ($loan->amount_max ?: max($calc['amount'] * 4, 1_000_000));
 @endphp
 @extends('layouts.app', [
+    'canonical' => route('loans.show', $loan), // A597
     'title' => $loan->name.' — '.$bank->displayName(),
     'description' => $loan->kind->label().' кредит «'.$loan->name.'» от '.$bank->displayName().': ставка '.$loan->rateLabel().', сумма '.$loan->amountLabel().', срок '.$loan->termLabel().'. Калькулятор платежа и переплаты.',
 ])

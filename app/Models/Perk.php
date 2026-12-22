@@ -92,7 +92,7 @@ class Perk extends Model
             return null;
         }
 
-        return Str::startsWith($this->logo, ['http://', 'https://']) ? $this->logo : asset(ltrim($this->logo, '/'));
+        return Str::startsWith($this->logo, ['http://', 'https://']) ? local_img($this->logo) : asset(ltrim($this->logo, '/'));
     }
 
     /** Две буквы для знака без логотипа. */

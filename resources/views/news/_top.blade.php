@@ -4,7 +4,7 @@
 <a href="{{ $n->goUrl() }}" target="_blank" rel="noopener nofollow" class="mn-top-card group {{ $lead ? 'is-lead' : '' }}" data-theme-key="{{ $theme }}">
     <span class="mn-top-media">
         <span class="mn-top-art" aria-hidden="true">@include('partials.icon', ['i' => $T::THEME_ICONS[$theme] ?? 'trend', 'c' => $lead ? 'w-16 h-16' : 'w-8 h-8'])</span>
-        @if ($n->image_url)<img src="{{ $n->image_url }}" alt="" loading="{{ $lead ? 'eager' : 'lazy' }}" referrerpolicy="no-referrer" onerror="this.remove()" class="group-hover:scale-[1.04] transition duration-700">@endif
+        @if ($n->image_url)<img src="{{ local_img($n->image_url) }}" alt="" loading="{{ $lead ? 'eager' : 'lazy' }}" referrerpolicy="no-referrer" onerror="this.remove()" class="group-hover:scale-[1.04] transition duration-700">@endif
         <span class="mn-top-tag">@include('partials.icon', ['i' => $T::THEME_ICONS[$theme] ?? 'trend', 'c' => 'w-3.5 h-3.5']){{ $T::THEMES[$theme] }}</span>
     </span>
     <span class="mn-top-text">

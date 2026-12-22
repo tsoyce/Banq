@@ -69,7 +69,7 @@
                 <i></i><span x-text="dirty ? 'Есть несохранённые правки' : @js($model ? 'Всё сохранено' : 'Новая запись')">{{ $model ? 'Всё сохранено' : 'Новая запись' }}</span>
             </p>
             <a href="{{ route('admin.resource.index', $resource->key()) }}" class="btn btn-ghost !py-2 text-sm" @click="leaving = true">Отмена</a>
-            @unless ($model)<button name="_then" value="new" class="btn btn-ghost !py-2 text-sm">Сохранить и ещё</button>@endunless
+            @unless ($model)<button name="_then" value="new" class="btn btn-ghost !py-2 text-sm" title="Сохранить и добавить ещё одну" aria-label="Сохранить и добавить ещё одну"><span class="rec-long">Сохранить и ещё</span><span class="rec-short">И ещё</span></button>@endunless
             <button class="btn btn-primary !py-2 text-sm" :aria-busy="busy" :disabled="busy">@include('partials.icon', ['i' => 'check', 'c' => 'w-4 h-4']) Сохранить <kbd class="rec-kbd">⌘S</kbd></button>
         </div>
     </form>

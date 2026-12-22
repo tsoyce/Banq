@@ -62,7 +62,12 @@ class ChangelogTest extends TestCase
 
     public function test_public_page_lists_releases_with_kinds(): void
     {
-        $this->get('/changelog')->assertOk()
+        // A596 · коротко, старые — по кнопке
+        $n = count(Changelog::releases());
+        $short = $this->get('/changelog')->assertOk()->assertSee('v'.banq_version())->assertDontSee('id="v0-2"', false)
+            ->assertSee('Показать остальные · '.($n - 12))->getContent();
+        $this->assertSame(12, substr_count($short, 'class="cl-item"'));
+        $this->get('/changelog?all=1')->assertOk()->assertDontSee('Показать остальные')
             ->assertSee('Что')->assertSee('текущая версия')
             ->assertSee('id="v0-2"', false)                       // первый выпуск
             ->assertSee('Первая версия портала')

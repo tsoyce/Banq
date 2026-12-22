@@ -2,7 +2,7 @@
 @php($host = preg_replace('/^www\./', '', (string) parse_url($n->url, PHP_URL_HOST)))
 <a href="{{ $n->goUrl() }}" target="_blank" rel="noopener nofollow" class="mnews-row group {{ ! empty($lead) ? 'is-lead' : '' }}">
     @if (! empty($lead) && $n->image_url)
-        <span class="mnews-thumb"><img src="{{ $n->image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" class="group-hover:scale-[1.04] transition duration-700" onerror="this.parentElement.remove()"></span>
+        <span class="mnews-thumb"><img src="{{ local_img($n->image_url) }}" alt="" loading="lazy" referrerpolicy="no-referrer" class="group-hover:scale-[1.04] transition duration-700" onerror="this.parentElement.remove()"></span>
     @else
         <span class="mnews-mark" aria-hidden="true" style="--h: {{ crc32($host) % 360 }}">{{ mb_strtoupper(mb_substr($n->sourceName(), 0, 1)) }}</span>
     @endif

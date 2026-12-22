@@ -45,6 +45,7 @@
     foreach ((array) $card->conditions as $k => $v) { $conditions['Прочее'][] = [$k, is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE)]; }
 @endphp
 @extends('layouts.app', [
+    'canonical' => route('cards.show', $card), // A597
     'title' => $card->name.' — '.$bank->displayName(),
     'description' => $card->kind->label().' карта '.$card->name.' от '.$bank->displayName().': '.collect($card->keyFigures())->map(fn ($f) => $f[0].' '.$f[1])->implode(', ').'.',
 ])

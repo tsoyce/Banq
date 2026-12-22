@@ -153,6 +153,14 @@ if (! function_exists('slug')) {
     }
 }
 
+if (! function_exists('local_img')) {
+    /** A595 · Картинка с чужого сайта → своя копия, если уже сделана (App\Support\Media\RemoteCopies). */
+    function local_img(?string $url): ?string
+    {
+        return app(App\Support\Media\RemoteCopies::class)->src($url);
+    }
+}
+
 if (! function_exists('img_attrs')) {
     /**
      * A568 · srcset/sizes/width/height для своей картинки (WebP-копии App\Support\Media\ImageVariants):
