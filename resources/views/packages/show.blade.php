@@ -1,6 +1,6 @@
 {{-- A33 · Пакет услуг: стоимость и условие бесплатности, состав, карты пакета строками каталога, другие пакеты. --}}
 @php $bank = $package->bank; $sign = currency_symbol($bank->country?->currency); @endphp
-@extends('layouts.app', ['title' => $package->name.' — пакет услуг '.$bank->displayName(), 'description' => 'Пакет услуг '.$package->name.' в '.$bank->displayName().': стоимость, условия, что входит.'])
+@extends('layouts.app', ['canonical' => route('packages.show', $package), 'title' => $package->name.' — пакет услуг '.$bank->displayName(), 'description' => 'Пакет услуг '.$package->name.' в '.$bank->displayName().': стоимость, условия, что входит.'])
 
 @section('content')
 <div class="space-y-5">

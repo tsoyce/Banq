@@ -18,6 +18,6 @@
         </div>
     </div>
     @if ($n->image_url)
-        <a href="{{ $n->goUrl() }}" target="_blank" rel="noopener nofollow" class="mn-thumb" tabindex="-1" aria-hidden="true"><img src="{{ $n->image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></a>
+        <a href="{{ $n->goUrl() }}" target="_blank" rel="noopener nofollow" class="mn-thumb" tabindex="-1" aria-hidden="true"><img src="{{ local_img($n->image_url) }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></a>
     @endif
 </li>

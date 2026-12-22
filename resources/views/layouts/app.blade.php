@@ -26,7 +26,7 @@
 </div>
 
 {{-- A57 · Шапка: кнопка меню (режимы на ПК, выезжающее меню на телефоне), лого, пилюли разделов, действия --}}
-@php($cmpPage = request()->routeIs('compare.*', 'deposits.compare', 'cards.compare'))
+@php($cmpPage = request()->routeIs('compare.*', 'deposits.compare', 'cards.compare', 'account.index', 'account.settings', 'account.reviews')) {{-- A594 · в кабинете сравнивать нечего, а панель закрывала «Сохранить» --}}
 @php($navSide = \App\Support\Navigation::side())
 <header class="site-header" x-data="{ s: false }" @scroll.window.throttle.100ms="s = scrollY > 50" :class="s && 'is-scrolled'">
     <div class="header-row">

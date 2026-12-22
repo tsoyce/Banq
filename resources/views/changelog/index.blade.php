@@ -51,7 +51,7 @@
         </div>
 
         <ol class="cl-list">
-            @foreach ($releases as $r)
+            @foreach ($shown as $r)
                 <li id="{{ $r['anchor'] }}" class="cl-item" data-kinds="{{ implode(' ', array_keys($r['kinds'])) }}"
                     x-show="!kind || $el.dataset.kinds.split(' ').includes(kind)" :data-only="kind">
                     <div class="cl-meta">
@@ -67,6 +67,12 @@
                 </li>
             @endforeach
         </ol>
+        @if (count($shown) < count($releases))
+            {{-- A596 · ссылка на старый выпуск (/changelog#v0-35) сама открывает всю историю --}}
+            <div class="text-center" x-init="if (/^#v/.test(location.hash) && !document.getElementById(location.hash.slice(1))) location.replace(@js(route('changelog', ['all' => 1])) + location.hash)">
+                <a href="{{ route('changelog', ['all' => 1]) }}#{{ $releases[count($shown)]['anchor'] }}" class="btn btn-ghost">Показать остальные · {{ count($releases) - count($shown) }}</a>
+            </div>
+        @endif
     @else
         <div class="card p-10 text-center muted">Журнал изменений пока пуст.</div>
     @endif

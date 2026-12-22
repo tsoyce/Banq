@@ -716,7 +716,7 @@ p, li, dd, figcaption, blockquote { text-wrap: pretty; }
     .hscroll-btn.is-next { right: 0; }
     @media (hover: hover) and (pointer: fine) { .hscroll-btn { display: grid; } }
     /* Сегменты (.seg) на узком экране листаются, но без полосы */
-    .seg { overflow-x: auto; scrollbar-width: none; }
+    .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; } /* A593 · с w-fit раздвигал страницу */
     .seg::-webkit-scrollbar { display: none; }
 }
 

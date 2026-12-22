@@ -67,7 +67,7 @@ class CardTier extends Model
     /** A54 · Загруженный значок (путь /uploads/… или URL); null — рисуем свой SVG. */
     public function badgeUrl(): ?string
     {
-        return $this->badge ?: null;
+        return local_img($this->badge ?: null);
     }
 
     /** A54 · Металл значка: meta.tone, иначе по коду и ступени. */

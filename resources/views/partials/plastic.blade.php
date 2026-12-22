@@ -13,7 +13,7 @@
 <div class="plastic {{ $card->format === 'virtual' ? 'is-virtual' : '' }} {{ $card->image ? 'has-image' : '' }} {{ $metal ? 'is-metal' : '' }} {{ $dark ? 'is-matte' : '' }} {{ $c ?? '' }}" style="--face: {{ $face }}" @if ($tilt ?? false) x-data x-tilt data-tilt="14" @endif role="img"
      aria-label="{{ $card->name }} — {{ $card->bank?->displayName() }}{{ $net ? ', '.($net['tier']?->name ?? $net['system']->name) : '' }}">
     @if ($card->image){{-- A245 · загруженная картинка карты вместо рисунка --}}
-    <img class="plastic-img" src="{{ $card->image }}" {{ img_attrs($card->image, '(min-width: 640px) 420px, 90vw') }} alt="" loading="lazy" decoding="async">
+    <img class="plastic-img" src="{{ local_img($card->image) }}" {{ img_attrs($card->image, '(min-width: 640px) 420px, 90vw') }} alt="" loading="lazy" decoding="async">
     @else
     <div class="plastic-in">
         <div class="plastic-top">

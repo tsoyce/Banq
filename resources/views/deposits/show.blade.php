@@ -11,6 +11,7 @@
     $early = $product->earlyLabel();
 @endphp
 @extends('layouts.app', [
+    'canonical' => route('deposits.show', $product), // A597
     'title' => $product->name.' — '.$bank->displayName(),
     'description' => $product->name.' в '.$bank->displayName().': ставка '.rate_format($best?->rate).', ГЭСВ '.rate_format($best?->effective_rate).'. '.$product->type->label().' вклад — '.mb_strtolower($product->type->hint()).'.',
 ])

@@ -32,15 +32,8 @@ class RemoteImage
     public static function store(string $url, string $dir, string $name): ?string
     {
         try {
-            app(Fetcher::class)->guardUrl($url);
-            $res = Http::timeout(15)->withUserAgent((string) config('banq.crawl.user_agent'))
-                ->withHeaders(['Accept' => 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8', 'Referer' => self::origin($url)])->get($url);
-            $body = $res->body();
-            if ($res->failed() || $body === '' || strlen($body) > self::MAX) {
-                return null;
-            }
-            $ext = self::ext(strtolower(strtok((string) $res->header('Content-Type'), ';')), $body);
-            if (! $ext || ($ext === 'svg' && ! Resource::safeSvg($body))) {
+            [$body, $ext] = self::fetch($url) ?? [null, null];
+            if ($body === null) {
                 return null;
             }
             $dir = trim($dir, '/');
@@ -54,6 +47,23 @@ class RemoteImage
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** Скачать и проверить, не сохраняя: [содержимое, расширение] или null. Переадресация во внутреннюю сеть тоже запрещена. */
+    public static function fetch(string $url): ?array
+    {
+        $guard = app(Fetcher::class);
+        $guard->guardUrl($url);
+        $res = Http::timeout(15)->withUserAgent((string) config('banq.crawl.user_agent'))
+            ->withOptions(['allow_redirects' => ['max' => 5, 'on_redirect' => fn ($req, $r, $uri) => $guard->guardUrl((string) $uri)]])
+            ->withHeaders(['Accept' => 'image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8', 'Referer' => self::origin($url)])->get($url);
+        $body = $res->body();
+        if ($res->failed() || $body === '' || strlen($body) > self::MAX) {
+            return null;
+        }
+        $ext = self::ext(strtolower((string) strtok((string) $res->header('Content-Type'), ';')), $body);
+
+        return ! $ext || ($ext === 'svg' && ! Resource::safeSvg($body)) ? null : [$body, $ext];
     }
 
     /** Тип по заголовку или по первым байтам (CDN часто отдаёт application/octet-stream). */

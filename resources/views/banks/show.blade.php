@@ -7,6 +7,7 @@
     $people = $score?->people;
 @endphp
 @extends('layouts.app', [
+    'canonical' => route('banks.show', $bank), // A597
     'title' => $bank->displayName().' — вклады, рейтинг и отзывы',
     'description' => $bank->displayName().': '.($best ? 'вклады до '.rate_format($best->rate).', ' : '').'объективный рейтинг '.score_format($score?->score(RatingKind::Objective)).' из 5'.($people ? ', народный '.score_format($people['score']).' по '.$people['count'].' '.plural($people['count'], 'отзыву', 'отзывам', 'отзывам') : '').'.',
 ])

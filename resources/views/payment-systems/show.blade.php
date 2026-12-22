@@ -1,5 +1,5 @@
 {{-- A33 · Платёжная система: шапка в фирменном градиенте, лестница уровней с привилегиями, банки и карты страны в этой системе. A220 — лестница + матрица. --}}
-@extends('layouts.app', ['title' => $system->name.' — уровни карт и банки', 'description' => $system->name.': '.($system->description ?? '').' Уровни карт и привилегии, карты банков '.(country()?->genitive() ?? '').'.'])
+@extends('layouts.app', ['canonical' => route('payment-systems.show', $system), 'title' => $system->name.' — уровни карт и банки', 'description' => $system->name.': '.($system->description ?? '').' Уровни карт и привилегии, карты банков '.(country()?->genitive() ?? '').'.'])
 
 @section('content')
 <div class="space-y-5">

@@ -16,6 +16,8 @@
 @if ($countryHead = \App\Support\CountryUrl::head())
     <link rel="canonical" href="{{ $countryHead['canonical'] }}">
     @foreach ($countryHead['alternates'] as $alt)<link rel="alternate" hreflang="{{ $alt['lang'] }}" href="{{ $alt['href'] }}">@endforeach
+@elseif (isset($canonical)){{-- A597 · карточка банка, вклада, карты…: один адрес без ?country= и меток --}}
+    <link rel="canonical" href="{{ $canonical }}">
 @endif
 <link rel="manifest" href="{{ route('manifest') }}">
 @if (settings('site.favicon'))

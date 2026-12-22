@@ -228,6 +228,9 @@ class Backup
         if (is_dir($from)) {
             foreach ($this->walk($from) as $f) {
                 $rel = substr($f->getPathname(), strlen($from) + 1);
+                if (str_starts_with($rel, 'remote/')) {
+                    continue; // A595 · копии чужих картинок banq:images-remote скачает заново
+                }
                 $live[$rel] = true;
                 $r['total']++;
                 $copy = $to.'/'.$rel;
