@@ -58,6 +58,23 @@ class ShellTest extends TestCase
         $this->get('/')->assertSee('rel="manifest"', false)->assertSee('media="(prefers-color-scheme: dark)"', false);
         $this->get('/site.webmanifest')->assertOk()->assertHeader('Content-Type', 'application/manifest+json')
             ->assertJsonPath('icons.0.sizes', '192x192')->assertJsonPath('lang', 'ru');
+
+        // A602 · значок приложения: каждая иконка есть и того размера, что обещан; у iPhone и маски Android нет прозрачных углов
+        $manifest = $this->get('/site.webmanifest')->json();
+        $this->assertSame('#efeff1', $manifest['background_color']);
+        $this->assertSame(['any', 'any', 'maskable', 'maskable'], array_column($manifest['icons'], 'purpose'));
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertStringContainsString('?v=', $icon['src']);
+            [$w, $h] = getimagesize(public_path(parse_url($icon['src'], PHP_URL_PATH)));
+            $this->assertSame($icon['sizes'], "{$w}x{$h}");
+        }
+        foreach (['icon-512' => 127, 'icon-maskable-512' => 0, 'icon-maskable-192' => 0, 'apple-touch-icon' => 0] as $file => $alpha) {
+            $im = imagecreatefrompng(public_path("images/brand/{$file}.png"));
+            $this->assertSame($alpha, (imagecolorat($im, 0, 0) >> 24) & 127, $file);
+        }
+        foreach ($manifest['shortcuts'] as $shortcut) {
+            $this->get($shortcut['url'])->assertOk();
+        }
         $this->get('/no-such-page-at-all')->assertNotFound()
             ->assertSee('Страница не найдена')->assertSee('/images/brand/ta.svg', false);
 

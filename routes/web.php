@@ -346,15 +346,26 @@ Route::post('/ads/e', [AdController::class, 'event'])->middleware('throttle:120,
 Route::get('/ads/c/{token}', [AdController::class, 'click'])->middleware('throttle:60,1')->where('token', '[A-Za-z0-9.\-]+')->name('ads.click');
 Route::get('/ads.txt', [AdController::class, 'adsTxt'])->name('ads.txt');
 // A67 · Манифест для «На экран Домой» и вкладок: имя сайта из настроек, знак TA
+// A602 · заставка и полоса окна — цвет страницы в теме по умолчанию; быстрые переходы с иконки; ?v= у иконок:
+// адрес меняется вместе с картинкой, иначе установленное приложение держит старую
 Route::get('/site.webmanifest', function () {
+    $page = settings('theme.default', 'light') === 'dark' ? '#09090b' : '#efeff1';
+    $icon = fn (string $file, int $size, string $purpose) => ['src' => brand_icon($file), 'sizes' => "{$size}x{$size}", 'type' => 'image/png', 'purpose' => $purpose];
+
     return response()->json([
-        'name' => settings('site.name'), 'short_name' => settings('site.name'),
-        'description' => settings('site.description'), 'lang' => 'ru', 'start_url' => '/', 'display' => 'standalone',
-        'background_color' => '#09090b', 'theme_color' => '#09090b',
+        'id' => '/', 'name' => settings('site.name'), 'short_name' => settings('site.name'),
+        'description' => settings('site.description'), 'lang' => 'ru', 'dir' => 'ltr',
+        'start_url' => '/', 'scope' => '/', 'display' => 'standalone',
+        'background_color' => $page, 'theme_color' => $page,
         'icons' => [
-            ['src' => asset('images/brand/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'],
-            ['src' => asset('images/brand/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png'],
-            ['src' => asset('images/brand/icon-maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            $icon('icon-192.png', 192, 'any'), $icon('icon-512.png', 512, 'any'),
+            $icon('icon-maskable-192.png', 192, 'maskable'), $icon('icon-maskable-512.png', 512, 'maskable'),
+        ],
+        'shortcuts' => [
+            ['name' => 'Вклады', 'url' => route('deposits.index', absolute: false)],
+            ['name' => 'Карты', 'url' => route('cards.index', absolute: false)],
+            ['name' => 'Сравнение', 'url' => route('compare.index', absolute: false)],
+            ['name' => 'Рейтинги', 'url' => route('ratings', absolute: false)],
         ],
     ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 })->name('manifest');

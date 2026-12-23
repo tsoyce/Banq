@@ -179,3 +179,10 @@ if (! function_exists('img_attrs')) {
     }
 }
 
+if (! function_exists('brand_icon')) {
+    /** A602 · Адрес значка приложения с версией файла: сменилась картинка — сменился адрес. */
+    function brand_icon(string $file): string
+    {
+        return asset('images/brand/'.$file).'?v='.(int) @filemtime(public_path('images/brand/'.$file));
+    }
+}

@@ -27,7 +27,8 @@
     <link rel="icon" href="{{ asset('images/brand/favicon.svg') }}" type="image/svg+xml">
     <link rel="icon" href="{{ asset('images/brand/favicon-32.png') }}" sizes="32x32" type="image/png">
 @endif
-<link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}">
+<link rel="apple-touch-icon" href="{{ brand_icon('apple-touch-icon.png') }}">{{-- A602 --}}
+<meta name="apple-mobile-web-app-title" content="{{ settings('site.name') }}">
 <meta property="og:site_name" content="{{ settings('site.name') }}">
 <meta property="og:locale" content="ru_RU">
 @unless (View::hasSection('og-image')){{-- своя картинка у публикации/страницы: @section('og-image', '1') + мета в @push('head') --}}
