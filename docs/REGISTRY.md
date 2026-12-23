@@ -157,6 +157,7 @@ app/
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
 │          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350; user.updated → SsoUsers::applyProfile, A381), Sso/SsoAvatar (аватар из TSOY ID копией, качает только при новом адресе picture, A380), Sso/SsoReauth (подтверждение через TSOY ID вместо пароля сайта: /sso/login?confirm=1 с max_age=0, 10 минут в сессии sso.reauth_at, A583)  A282–A284
+│          Chat/SupportChat (чат поддержки Tajelo: разбор кода вставки, секрет, билет вошедшего)  A603
 ├─ Support/Media/ImageVariants.php . A566 WebP-копии своих картинок: public/uploads|images/*.jpg|png → public/img/{320|640|960|1440|full}/{путь}.webp (копия тяжелее оригинала не хранится, оригинал не трогается); run(качество, бюджет) — новые/изменённые/пропавшие, справочник storage/app/images.json (w, h, копии и вес); stats(), purge(). Выдачу делает public/.htaccess
 ├─ Http/Controllers/Admin/ImagesController.php  A567 «Сайт → Картинки»: сводка, «Обработать сейчас» (замок banq:images:run), качество и тумблер, «Удалить копии»
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)
@@ -409,6 +410,7 @@ HTTP запрос
 | `site.tagline`, `site.description` | установка, админка (A64: описание по умолчанию без «депозитов Казахстана») | герой, meta description, подвал (A56: по умолчанию «Всё о банках, про банки и иже с ними», миграция `005600` меняет только старый слоган; A185: миграция `018500` убирает «Казахстан» из первых значений по умолчанию) |
 | `site.footer_slogan` | админка «Сайт → Настройки» → «Слоган в подвале» (A186) | подвал `layouts/app`; пусто — `site.tagline` |
 | `group.config` {projects[{id, mark, name, url, ru, en}], author_url, id_url, texts{ru,en}{group,id,author}}, `group.updated_at` | админка «Сайт → Группа TSOY» (A503) | `App\Support\Group\GroupConfig` → `GET /group/config.json` (CORS *, без кук) → `tsoy-group.js` 1.5.3 на всех сайтах группы (A546: кнопка и облако одеты под проект `here`, форма — переменные `--tsoy-group-*`, `--tsoy-font`; копии сайтов сами берут свежий файл с tsoy.in, их копия — запасная) |
+| `chat.on`, `chat.src`, `chat.key`, `chat.color`, `chat.secret` (Crypt) | админка «Сайт → Чат поддержки» (A603) | `App\Support\Chat\SupportChat` → `partials/support-chat` в `layouts/app`, билет `chat.ticket` |
 | `images.webp` (bool, true), `images.quality` (60–90, 80) | админка «Сайт → Картинки» (A567) | `banq:images`, кнопка «Обработать сейчас»; новое качество — копии пересобираются |
 | `mail.provider` (resend\|brevo\|smtp\|пусто = .env), `mail.key` (Crypt), `mail.login`, `mail.host`, `mail.port`, `mail.from_address`, `mail.from_name` | админка «Сайт → Почта» (A461) | `App\Support\Mail\MailSetup::apply()` при первом обращении к почте (A460) |
 | `sso.client_id`, `sso.client_secret` (Crypt), `sso.app_name`, `sso.owner` {sub, login, email, name} | админка «Сайт → Вход через TSOY ID» (A288): ссылка установки или вручную | SsoConfig |
@@ -445,6 +447,8 @@ HTTP запрос
 | GET/PUT, POST, DELETE | `/admin/images`, `PUT /admin/images`, `POST /admin/images/run`, `DELETE /admin/images` | admin.images.* | только role=admin (A567) |
 | GET/PUT, POST | `/admin/mail`, `PUT /admin/mail`, `POST /admin/mail/test` | admin.mail.* | только role=admin; тестовое письмо `App\Mail\TestMessage` (A461) |
 | GET/PUT, POST | `/admin/sso`, `/admin/sso/install`, `/admin/sso/check`, `PUT /admin/sso/local` (A392) | admin.sso.* | только role=admin (A288) |
+| GET/PUT | `/admin/chat` | admin.chat.* | только role=admin (A603) |
+| GET | `/chat/ticket` | chat.ticket | все: вошедшему через TSOY ID JSON `{ticket}` (JWT HS256, 5 минут), остальным 204; спрашивает окно чата при открытии (A603) |
 | GET/POST | `/login/staff` | login.staff | гости; только сотрудники, когда своя форма выключена (A393) |
 | GET | `/.well-known/sso-portal.json` | статика | манифест портала для SSO (A280) |
 | GET | `/deposits` | deposits.index | все. Фильтры: `type[]` `currency` `term` `amount` `bank[]` (slug) `replenish` `withdraw` `online` `q` `sort`=rate\|effective\|income\|bank; заголовок `X-Partial: results` → только список |

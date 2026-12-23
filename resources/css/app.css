@@ -342,6 +342,12 @@ body {
         .compare-bar .cb-long { display: none; }
     }
     @media (min-width: 640px) { .compare-bar .cb-short { display: none; } }
+    /* A603 · кнопка чата поддержки: под меню, поиском и просмотром картинок; на узком экране над панелью сравнения */
+    :root { --sitechat-z: 45; }
+    @media (max-width: 760px) {
+        :root { --sitechat-bottom: 14px; --sitechat-right: 14px; }
+        :root:has(.compare-bar:not([x-cloak], [style*='display: none'])) { --sitechat-bottom: 82px; }
+    }
 
     /* Сетка ставок по срокам и суммам */
     .rate-grid td.is-best { background: color-mix(in oklab, var(--brand-1) 12%, transparent); font-weight: 800; }
