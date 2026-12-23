@@ -54,5 +54,9 @@
     @if ($font)<link rel="preload" href="{{ $font }}" as="font" type="font/woff2" crossorigin>@endif
 @endforeach
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+{{-- A601 · вход окном поверх страницы: sso.js TSOY ID ловит щелчок по любой ссылке на /sso/login. Вошедшему не нужен: привязка и подтверждение в кабинете идут страницей --}}
+@if (\App\Support\Sso\SsoConfig::ready() && auth()->guest())
+<script src="{{ \App\Support\Sso\SsoConfig::issuer() }}/assets/js/sso.js" data-client-id="{{ \App\Support\Sso\SsoConfig::clientId() }}" data-start-url="{{ route('sso.login', [], false) }}" data-links="{{ route('sso.login', [], false) }}" data-display="popup" defer></script>
+@endif
 {{-- A480 · виджет группы TSOY: кнопка-облако проектов и плашки; один файл на все сайты группы --}}
 <script src="{{ asset('group/tsoy-group.js') }}?v=1.5.3" data-config="{{ route('group.config') }}" data-local defer></script>{{-- A503: tsoy.in берёт настройку у себя --}}

@@ -39,7 +39,9 @@ class SsoController extends Controller
             return redirect()->route('account.settings')->withErrors(['sso' => 'Сначала привяжите '.SsoConfig::name().'.']);
         }
 
-        $to = (string) $request->query('to');
+        // A601 · окно входа (sso.js) шлёт POST: to — из ссылки, back — страница, где человек был
+        $back = $request->isMethod('post') ? (string) $request->input('back') : '';
+        $to = (string) ($request->input('to') ?: (preg_match('~^/(login|register)\b~', $back) ? '' : $back)); // на страницу входа вошедшего не возвращаем
         $to = str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : null;
         if ($to && ! $confirming) {
             $request->session()->put('url.intended', url($to));

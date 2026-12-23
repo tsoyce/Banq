@@ -8,7 +8,7 @@
     <h1 class="font-display font-bold text-2xl">{{ ($staff ?? false) ? 'Вход для сотрудников' : 'Вход' }}</h1>
     {{-- A287 · Вход через TSOY ID — первым; форма пароля — запасная, пока она не выключена в .env --}}
     @if ($sso)
-        <a href="{{ route('sso.login') }}" class="btn btn-primary w-full" data-sso-login>@include('partials.icon', ['i' => 'user', 'c' => 'w-4 h-4']) Войти через {{ $ssoName }}</a>
+        <a href="{{ route('sso.login') }}" class="btn btn-primary w-full">@include('partials.icon', ['i' => 'user', 'c' => 'w-4 h-4']) Войти через {{ $ssoName }}</a>
         <p class="text-center"><tsoy-badge kind="powered-id" lang="en"></tsoy-badge></p>{{-- A480 --}}
     @endif
     @if ($sso && $local)
