@@ -44,6 +44,24 @@ class GroupWidgetTest extends TestCase
         $this->assertMatchesRegularExpression('/tsoy-group\.js[^>]*data-local/', $head);
     }
 
+    /** A599: проект на tajelo.ru — TAJELO, и в виджете, и в сохранённой настройке (своё имя владельца не трогаем). */
+    public function test_tajelo_is_named_tajelo_everywhere(): void
+    {
+        $this->assertStringContainsString("'tsoy-cloud': { name: 'TAJELO'", file_get_contents(public_path('group/tsoy-group.js')));
+        $this->assertSame('TAJELO', \App\Support\Group\GroupConfig::defaults()['projects'][2]['name']);
+
+        $cfg = \App\Support\Group\GroupConfig::defaults();
+        $cfg['projects'][2]['name'] = 'TSOY.CLOUD';
+        $cfg['projects'][3]['name'] = 'Своё имя';
+        app(\App\Support\Settings::class)->set(['group.config' => $cfg], 'group');
+        $migration = require database_path('migrations/2026_12_23_010000_rename_tsoy_cloud_to_tajelo_in_group.php');
+        $migration->up();
+        $names = array_column(\App\Support\Group\GroupConfig::get()['projects'], 'name');
+        $this->assertSame('TAJELO', $names[2]);
+        $this->assertSame('Своё имя', $names[3]);
+        $this->getJson('/group/config.json')->assertOk()->assertJsonPath('projects.2.name', 'TAJELO');
+    }
+
     public function test_pages_load_widget_and_show_button_and_footer_plaque(): void
     {
         $this->get('/')->assertOk()

@@ -1,4 +1,4 @@
-{{-- A503 · Группа TSOY: проекты в облаке группы для всех сайтов (tsoy.in, TSOY ID, TSOY.CLOUD, XSatsu, CV) --}}
+{{-- A503 · Группа TSOY: проекты в облаке группы для всех сайтов (tsoy.in, TSOY ID, TAJELO, XSatsu, CV) --}}
 @extends('layouts.admin', ['title' => 'Группа TSOY'])
 
 @section('content')

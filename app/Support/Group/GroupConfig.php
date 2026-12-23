@@ -12,7 +12,7 @@ use App\Support\Settings;
 class GroupConfig
 {
     /** Знаки, которые умеет рисовать виджет (SERVICES в tsoy-group.js). */
-    public const MARKS = ['tsoy' => 'TSOY', 'tsoy-in' => 'TSOY.IN', 'tsoy-id' => 'TSOY ID', 'tsoy-cloud' => 'TSOY.CLOUD', 'xsatsu' => 'XSatsu', 'cv' => 'CV'];
+    public const MARKS = ['tsoy' => 'TSOY', 'tsoy-in' => 'TSOY.IN', 'tsoy-id' => 'TSOY ID', 'tsoy-cloud' => 'TAJELO', 'xsatsu' => 'XSatsu', 'cv' => 'CV'];
 
     public const MAX = 12;
 
@@ -22,7 +22,7 @@ class GroupConfig
             'projects' => [
                 ['id' => 'tsoy-in', 'mark' => 'tsoy-in', 'name' => 'TSOY.IN', 'url' => 'https://tsoy.in', 'ru' => 'Банки, карты, вклады', 'en' => 'Banks, cards, deposits'],
                 ['id' => 'tsoy-id', 'mark' => 'tsoy-id', 'name' => 'TSOY ID', 'url' => 'https://id.tsoy.my', 'ru' => 'Один вход везде', 'en' => 'One sign-in everywhere'],
-                ['id' => 'tsoy-cloud', 'mark' => 'tsoy-cloud', 'name' => 'TSOY.CLOUD', 'url' => 'https://tajelo.ru', 'ru' => 'Файлы, чаты, звонки', 'en' => 'Files, chats, calls'],
+                ['id' => 'tsoy-cloud', 'mark' => 'tsoy-cloud', 'name' => 'TAJELO', 'url' => 'https://tajelo.ru', 'ru' => 'Файлы, чаты, звонки', 'en' => 'Files, chats, calls'],
                 ['id' => 'xsatsu', 'mark' => 'xsatsu', 'name' => 'XSatsu', 'url' => 'https://o.utmns.ru', 'ru' => 'Пригласительные и дипломы', 'en' => 'Invitations and diplomas'],
                 ['id' => 'cv', 'mark' => 'cv', 'name' => 'CV', 'url' => 'https://cv.tsoy.in', 'ru' => 'Опыт и проекты', 'en' => 'Experience and work'],
             ],

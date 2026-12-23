@@ -151,7 +151,7 @@ function draw(cv,f){if(f.logo)return drawLogo(cv,f);
   // декоративные ряды сверху и снизу: проекты группы и цветные плиты
   // v20.12: в рядах ещё адреса проектов, соцсети с @tsoyce и второй канал
   const deco=[
-    {w:.30,k:'mark',logo:'tsoy-id',l:'TSOY ID',a:'id.tsoy.my'},{w:.18,k:'slab',col:['#c13ad1','#8f4fe8']},{w:.30,k:'soc'},{w:.30,k:'mark',logo:'tsoy-cloud',l:'TSOY.CLOUD',a:'tajelo.ru'},{w:.22,k:'slab',col:['#3b6cff','#38bdf8']},
+    {w:.30,k:'mark',logo:'tsoy-id',l:'TSOY ID',a:'id.tsoy.my'},{w:.18,k:'slab',col:['#c13ad1','#8f4fe8']},{w:.30,k:'soc'},{w:.30,k:'mark',logo:'tsoy-cloud',l:'TAJELO',a:'tajelo.ru'},{w:.22,k:'slab',col:['#3b6cff','#38bdf8']},
     {w:.34,k:'mark',logo:'cv',l:'CV',a:'cv.tsoy.in'},{w:.36,k:'chan'},{w:.16,k:'slab',col:['#d45bb4','#c13ad1']},{w:.30,k:'mark',logo:'tsoy-in',l:'TSOY.IN',a:'tsoy.in'},{w:.24,k:'slab',col:['#8f4fe8','#3f7fdc']}];
   const NET=['youtube','telegram','instagram','x','vk','facebook'];
   const other=st.txt[blog?'artyom':'blog'];
