@@ -1,5 +1,5 @@
 /* @ds-bundle: {"format":4,"namespace":"TSOY","components":[{"name":"GroupButton"},{"name":"Badge"},{"name":"Mark"}]} */
-/* TSOY group widget 1.5.1 · tsoy-group.js
+/* TSOY group widget 1.5.2 · tsoy-group.js
  * Один файл без зависимостей. Даёт три элемента:
  *   <tsoy-group here="tsoy-in"></tsoy-group>            кнопка группы: по наведению или нажатию открывает облако с проектами
  *   <tsoy-group look="created"></tsoy-group>            та же кнопка в виде плашки «Created by TSOY»
@@ -21,7 +21,8 @@
  *        скругления и шрифт — --tsoy-group-cloud-radius и --tsoy-font («баннер должен быть естественным для каждого интерфейса»).
  *        Обновление в одном месте: копия на сайте сперва зовёт свежий файл с tsoy.in (data-src), а сама
  *        работает, только если он не пришёл — без сети, в PWA офлайн, при запрете CSP (так у SSO: на экране входа
- *        чужой скрипт читал бы пароли, там остаётся своя копия). Облик сайта при этом свой: он в here и в CSS сайта. */
+ *        чужой скрипт читал бы пароли, там остаётся своя копия). Облик сайта при этом свой: он в here и в CSS сайта.
+ * 1.5.2: проект на tajelo.ru зовётся TAJELO — это его имя для людей (TSOY.CLOUD было рабочим). Ключ tsoy-cloud прежний. */
 (function () {
   'use strict';
   if (window.TSOY && window.TSOY.version) return;
@@ -55,7 +56,7 @@
   function boot() {
     if (window.TSOY && window.TSOY.version) return;
 
-    var VERSION = '1.5.1';
+    var VERSION = '1.5.2';
     /* Форма TA (viewBox 417×260) — утверждена 11.12.2026, не меняется. Сервисы различаются цветом и фактурой. */
     var TA = 'M0 0h194v56H0zM69 66h56V260h-56zM231.1 0h55l-69 260h-56zM289.1 0h56l72 260h-56z';
     var PIX = (function () {
@@ -80,7 +81,7 @@
       'tsoy-in':    { name: 'TSOY.IN',    stops: ['#d45bb4', '#c13ad1', '#8f4fe8', '#3f7fdc'], tex: 'solid', ui: { acc: ['#8b5cf6', '#a78bfa'], orb: ['#c13ad1', '#22d3ee'] } },
       /* A504: TSOY ID — «отпечаток», синий→бирюза сайта входа (16.12). */
       'tsoy-id':    { name: 'TSOY ID',    stops: ['#2f6bff', '#0d9bb5', '#10b39b'], tex: 'rings', ui: { acc: ['#0d8fb0', '#2cc4c0'], orb: ['#2f6bff', '#10b39b'] } },
-      'tsoy-cloud': { name: 'TSOY.CLOUD', stops: ['#3b6cff', '#3d8cf7', '#38bdf8'], tex: 'dots', ui: { acc: ['#3b6cff', '#38bdf8'], orb: ['#3b6cff', '#38bdf8'] } },
+      'tsoy-cloud': { name: 'TAJELO', stops: ['#3b6cff', '#3d8cf7', '#38bdf8'], tex: 'dots', ui: { acc: ['#3b6cff', '#38bdf8'], orb: ['#3b6cff', '#38bdf8'] } },
       'cv':         { name: 'CV',         stops: ['#d45bb4', '#c13ad1', '#8f4fe8', '#3f7fdc'], tex: 'outline', ui: { acc: ['#8f4fe8', '#b78cff'], orb: ['#c13ad1', '#3f7fdc'] } },
       /* «Мундир»: днём кобальт сайта, ночью золото погон — золото на белом не читается, кобальт теряется на тёмно-синем. */
       'xsatsu':     { name: 'XSatsu',     stops: ['#0b1d5e', '#023bb9', '#2f6bff'], tex: 'emblem',
