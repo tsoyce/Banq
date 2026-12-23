@@ -48,6 +48,11 @@ class GroupWidgetTest extends TestCase
     public function test_tajelo_is_named_tajelo_everywhere(): void
     {
         $this->assertStringContainsString("'tsoy-cloud': { name: 'TAJELO'", file_get_contents(public_path('group/tsoy-group.js')));
+        // A600: в облаке у TAJELO свой логотип картинкой внутри файла (data: проходит CSP входа TSOY ID)
+        $js = file_get_contents(public_path('group/tsoy-group.js'));
+        $this->assertMatchesRegularExpression("/var TAJELO_LOGO = 'data:image\\/webp;base64,[A-Za-z0-9+\\/=]{500,}'/", $js);
+        $this->assertStringContainsString("tex: 'dots', img: TAJELO_LOGO,", $js);
+        $this->assertStringContainsString('<span class="tile pic"><img src="', $js);
         $this->assertSame('TAJELO', \App\Support\Group\GroupConfig::defaults()['projects'][2]['name']);
 
         $cfg = \App\Support\Group\GroupConfig::defaults();

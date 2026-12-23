@@ -1,5 +1,5 @@
 /* @ds-bundle: {"format":4,"namespace":"TSOY","components":[{"name":"GroupButton"},{"name":"Badge"},{"name":"Mark"}]} */
-/* TSOY group widget 1.5.2 · tsoy-group.js
+/* TSOY group widget 1.5.3 · tsoy-group.js
  * Один файл без зависимостей. Даёт три элемента:
  *   <tsoy-group here="tsoy-in"></tsoy-group>            кнопка группы: по наведению или нажатию открывает облако с проектами
  *   <tsoy-group look="created"></tsoy-group>            та же кнопка в виде плашки «Created by TSOY»
@@ -22,7 +22,10 @@
  *        Обновление в одном месте: копия на сайте сперва зовёт свежий файл с tsoy.in (data-src), а сама
  *        работает, только если он не пришёл — без сети, в PWA офлайн, при запрете CSP (так у SSO: на экране входа
  *        чужой скрипт читал бы пароли, там остаётся своя копия). Облик сайта при этом свой: он в here и в CSS сайта.
- * 1.5.2: проект на tajelo.ru зовётся TAJELO — это его имя для людей (TSOY.CLOUD было рабочим). Ключ tsoy-cloud прежний. */
+ * 1.5.2: проект на tajelo.ru зовётся TAJELO — это его имя для людей (TSOY.CLOUD было рабочим). Ключ tsoy-cloud прежний.
+ * 1.5.3: в облаке у TAJELO его собственный логотип (фото с котом), а не TA: так решил владелец 23.12. Картинка внутри
+ *        файла (data:), поэтому работает и под строгой CSP входа TSOY ID (img-src data:) и офлайн. Кнопка группы на
+ *        самом tajelo.ru остаётся TA цветами проекта: это знак группы, а не сайта. */
 (function () {
   'use strict';
   if (window.TSOY && window.TSOY.version) return;
@@ -56,7 +59,7 @@
   function boot() {
     if (window.TSOY && window.TSOY.version) return;
 
-    var VERSION = '1.5.2';
+    var VERSION = '1.5.3';
     /* Форма TA (viewBox 417×260) — утверждена 11.12.2026, не меняется. Сервисы различаются цветом и фактурой. */
     var TA = 'M0 0h194v56H0zM69 66h56V260h-56zM231.1 0h55l-69 260h-56zM289.1 0h56l72 260h-56z';
     var PIX = (function () {
@@ -75,13 +78,15 @@
 
     /* ui — облик кнопки группы на сайте проекта: acc [день, ночь] — акцент обводки и свечения; mk [день, ночь] — цвета TA на кнопке
      * (по умолчанию цвета знака); orb — два шара облака, первый же тонирует стекло. Кнопка всегда сплошная TA: при 14 px фактура, контур и эмблема не читаются. */
+    /* 1.5.3: 96×96 WebP, логотип сайта tajelo.ru */
+    var TAJELO_LOGO = 'data:image/webp;base64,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';
     var SERVICES = {
       'tsoy':       { name: 'TSOY',       stops: ['#d45bb4', '#c13ad1', '#8f4fe8', '#3f7fdc'], tex: 'solid', ui: { acc: ['#8b5cf6', '#a78bfa'], orb: ['#c13ad1', '#22d3ee'] } },
       /* v1.0.1: TSOY.IN — ядро группы и носит основной знак (решение владельца 15.12). Линии остались в mark(…, {tex:'lines'}) для графики. */
       'tsoy-in':    { name: 'TSOY.IN',    stops: ['#d45bb4', '#c13ad1', '#8f4fe8', '#3f7fdc'], tex: 'solid', ui: { acc: ['#8b5cf6', '#a78bfa'], orb: ['#c13ad1', '#22d3ee'] } },
       /* A504: TSOY ID — «отпечаток», синий→бирюза сайта входа (16.12). */
       'tsoy-id':    { name: 'TSOY ID',    stops: ['#2f6bff', '#0d9bb5', '#10b39b'], tex: 'rings', ui: { acc: ['#0d8fb0', '#2cc4c0'], orb: ['#2f6bff', '#10b39b'] } },
-      'tsoy-cloud': { name: 'TAJELO', stops: ['#3b6cff', '#3d8cf7', '#38bdf8'], tex: 'dots', ui: { acc: ['#3b6cff', '#38bdf8'], orb: ['#3b6cff', '#38bdf8'] } },
+      'tsoy-cloud': { name: 'TAJELO', stops: ['#3b6cff', '#3d8cf7', '#38bdf8'], tex: 'dots', img: TAJELO_LOGO, ui: { acc: ['#3b6cff', '#38bdf8'], orb: ['#3b6cff', '#38bdf8'] } },
       'cv':         { name: 'CV',         stops: ['#d45bb4', '#c13ad1', '#8f4fe8', '#3f7fdc'], tex: 'outline', ui: { acc: ['#8f4fe8', '#b78cff'], orb: ['#c13ad1', '#3f7fdc'] } },
       /* «Мундир»: днём кобальт сайта, ночью золото погон — золото на белом не читается, кобальт теряется на тёмно-синем. */
       'xsatsu':     { name: 'XSatsu',     stops: ['#0b1d5e', '#023bb9', '#2f6bff'], tex: 'emblem',
@@ -274,6 +279,8 @@
       '.wide{grid-column:1/-1}' +
       '.cur{cursor:default;background:color-mix(in srgb,var(--c) 7%,transparent)}.cur small{color:var(--ink);font-weight:600}' +
       '.cur .tile{box-shadow:0 0 0 1.5px var(--c) inset}' +
+      /* 1.5.3: логотип-картинка заполняет плитку целиком; обводка «вы здесь» снаружи, иначе её закроет картинка */
+      '.tile.pic{overflow:hidden;background:none}.tile.pic img{display:block;width:100%;height:100%;object-fit:cover}.cur .tile.pic{box-shadow:0 0 0 1.5px var(--c)}' +
       '.foot{position:relative;display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding:12px 4px 4px;border-top:1px solid var(--line);font-size:12px}' +
       '.foot a{color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:24px}.foot a:hover{color:var(--ink)}' +
       '@media (max-width:420px){.grid{grid-template-columns:minmax(0,1fr)}}';
@@ -301,7 +308,8 @@
       var name = (this.getAttribute('name') || '').trim();
       var tiles = PROJECTS.map(function (p, i) {
         var mk = p.mark || p.id, s = SERVICES[mk] || SERVICES.tsoy, cur = p.id === here;
-        var body = '<span class="tile">' + mark(mk, mk === 'xsatsu' ? 28 : 16, { label: false }) + '</span><span><b>' + esc(p.name || s.name) + '</b><small>' +
+        var body = (s.img ? '<span class="tile pic"><img src="' + s.img + '" alt="" width="40" height="40" decoding="async"></span>'
+          : '<span class="tile">' + mark(mk, mk === 'xsatsu' ? 28 : 16, { label: false }) + '</span>') + '<span><b>' + esc(p.name || s.name) + '</b><small>' +
           (cur ? t.here : esc(p[t === T.en ? 'en' : 'ru'])) + '</small></span>';
         var st = ' style="--i:' + i + ';--c:' + s.stops[s.stops.length > 2 ? 1 : 0] + '"';
         var wide = PROJECTS.length % 2 && i === PROJECTS.length - 1 ? ' class="wide"' : '';
