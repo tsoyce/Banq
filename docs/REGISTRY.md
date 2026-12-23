@@ -438,7 +438,7 @@ HTTP запрос
 | Метод | URL | Имя | Доступ |
 |---|---|---|---|
 | GET | `/` | home | все (после установки) |
-| GET/POST | `/sso/login` (`?link=1` — привязка из кабинета, `?to=`) | sso.login | все (A285); `X-Requested-With: sso.js` → JSON {authorize_url} |
+| GET/POST | `/sso/login` (`?link=1` — привязка из кабинета, `?to=`) | sso.login | все (A285); `X-Requested-With: sso.js` → JSON {authorize_url}; POST от окна входа: `to` или `back` (A601) |
 | GET | `/sso/callback` | sso.callback | все (A285) |
 | POST | `/sso/backchannel` | sso.backchannel | сервер SSO (event_token RS256), без CSRF (A285) |
 | GET | `/sso/install`, `/sso/install.php?ticket=` | — | admin → админка «Вход через TSOY ID» с билетом |

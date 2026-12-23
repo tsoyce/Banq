@@ -515,6 +515,28 @@ class SsoTest extends TestCase
         $this->assertFalse(SsoConfig::ready());
     }
 
+    /** A601 · Окно входа поверх страницы: скрипт — гостю, старт запоминает, куда вернуть. */
+    public function test_sign_in_window_opens_over_the_page(): void
+    {
+        app(Settings::class)->set(['sso.local_form' => false], 'sso');
+        $this->get('/changelog')->assertOk()
+            ->assertSee(self::ISSUER.'/assets/js/sso.js', false)
+            ->assertSee('data-links="/sso/login"', false);
+
+        $start = fn (array $body) => $this->post('/sso/login', $body, ['X-Requested-With' => 'sso.js'])->assertOk()->assertJsonStructure(['authorize_url']);
+        $start(['to' => '/banks/kaspi#review-form', 'back' => '/banks/kaspi']);
+        $this->assertSame(url('/banks/kaspi#review-form'), session('url.intended'));
+        $start(['back' => '/deposits?sum=1']);
+        $this->assertSame(url('/deposits?sum=1'), session('url.intended'));
+        session()->forget('url.intended');
+        foreach (['/login/staff', '//evil.example', 'https://evil.example'] as $back) {
+            $start(['back' => $back]);
+            $this->assertNull(session('url.intended'), $back);
+        }
+
+        $this->actingAs(User::factory()->create())->get('/changelog')->assertDontSee('/assets/js/sso.js', false);
+    }
+
     public function test_portal_manifest_is_published(): void
     {
         $m = json_decode(file_get_contents(public_path('.well-known/sso-portal.json')), true);

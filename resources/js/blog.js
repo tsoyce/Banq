@@ -2,6 +2,12 @@
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const csrf = () => document.querySelector('meta[name=csrf-token]')?.content;
 
+// A601 · гостю — окно входа TSOY ID поверх страницы (sso.js); своя форма входа или скрипт не загрузился — переход
+const signIn = (url) => {
+    if (window.ssoLogin && new URL(url, location.href).pathname === '/sso/login') window.ssoLogin(url);
+    else location.href = url;
+};
+
 async function copyToClipboard(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch {}
     const t = Object.assign(document.createElement('textarea'), { value: text });
@@ -71,7 +77,7 @@ export default function registerBlog(Alpine) {
         Alpine.store('post', {
             counts: post.counts, mine: post.mine, busy: false,
             async toggle(kind, el) {
-                if (!post.auth) { location.href = post.login; return; }
+                if (!post.auth) { signIn(post.login); return; }
                 if (this.busy) return;
                 const on = !this.mine.includes(kind);
                 // оптимистично: сразу меняем и «взрываем»
