@@ -181,6 +181,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', EnsureAdmin::class])
     // A461 · Почта: сервис рассылки, ключ, тестовое письмо
     Route::get('/group', [Admin\GroupController::class, 'index'])->name('group.index'); // A503
     Route::put('/group', [Admin\GroupController::class, 'update'])->middleware('throttle:20,1')->name('group.update');
+    Route::get('/chat', [Admin\ChatController::class, 'index'])->name('chat.index'); // A603
+    Route::put('/chat', [Admin\ChatController::class, 'update'])->middleware('throttle:20,1')->name('chat.update');
     // A567 · Картинки: WebP-копии, «Обработать сейчас», качество, откат к оригиналам (только admin)
     Route::get('/images', [Admin\ImagesController::class, 'index'])->name('images.index');
     Route::put('/images', [Admin\ImagesController::class, 'update'])->name('images.update');
@@ -371,6 +373,8 @@ Route::get('/site.webmanifest', function () {
 })->name('manifest');
 
 // A503 · Общая настройка облака группы TSOY для всех сайтов группы: открыта всем (CORS *), виджет шлёт запрос без кук, кэш минута
+// A603 · Билет вошедшего для окна чата поддержки
+Route::get('/chat/ticket', \App\Http\Controllers\ChatTicketController::class)->middleware('throttle:60,1')->name('chat.ticket');
 Route::get('/group/config.json', fn () => response()->json(\App\Support\Group\GroupConfig::public(), 200, [
     'Access-Control-Allow-Origin' => '*',
     'Cache-Control' => 'public, max-age=60',

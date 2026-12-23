@@ -181,6 +181,7 @@
 </footer>
 {{-- A553 · первый экран проявляется сразу после разбора страницы, а не после загрузки скрипта сборки (на телефоне это ~0,5–1 с пустых блоков) --}}
 <script>requestAnimationFrame(function () { requestAnimationFrame(function () { var h = innerHeight; document.querySelectorAll('[data-reveal]').forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < h && r.bottom > 0) el.classList.add('is-in'); }); }); });</script>
+@include('partials.support-chat'){{-- A603 --}}
 {{ app(\App\Services\Ads\Snippets::class)->render('body_end') }}
 </body>
 </html>

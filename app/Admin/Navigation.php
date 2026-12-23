@@ -172,6 +172,7 @@ class Navigation
                 ['resource' => 'redirects', 'keywords' => '301 ссылки'],
                 ['route' => 'admin.changelog', 'match' => 'admin.changelog', 'label' => 'Версии', 'icon' => 'clock', 'roles' => $both, 'keywords' => 'changelog журнал изменений что нового релиз выпуск коммит деплой'], // A110
                 ['route' => 'admin.sso.index', 'match' => 'admin.sso.*', 'label' => 'Вход через TSOY ID', 'icon' => 'key', 'roles' => $admin, 'keywords' => 'sso oidc tsoy id вход авторизация id.tsoy.my'], // A288
+                ['route' => 'admin.chat.index', 'match' => 'admin.chat.*', 'label' => 'Чат поддержки', 'icon' => 'reply', 'roles' => $admin, 'keywords' => 'чат tajelo поддержка посетители сообщения виджет'], // A603
                 ['route' => 'admin.group.index', 'match' => 'admin.group.*', 'label' => 'Группа TSOY', 'icon' => 'grid', 'roles' => $admin, 'keywords' => 'облако проекты группы tsoy id cloud xsatsu cv виджет'], // A503
                 ['route' => 'admin.images.index', 'match' => 'admin.images.*', 'label' => 'Картинки', 'icon' => 'image', 'roles' => $admin, 'keywords' => 'webp сжатие фото конвертация скорость размер'], // A567
                 ['route' => 'admin.mail.index', 'match' => 'admin.mail.*', 'label' => 'Почта', 'icon' => 'mail', 'roles' => $admin, 'keywords' => 'email письма smtp resend brevo рассылка no-reply'], // A461
