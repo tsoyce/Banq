@@ -99,7 +99,7 @@ class SupportChatTest extends TestCase
 
     public function test_ticket_names_a_tsoy_id_person_and_nobody_else(): void
     {
-        $user = User::factory()->create(['name' => 'Иван', 'email' => 'ivan@example.com']);
+        $user = User::factory()->create(['name' => 'Иван', 'email' => 'ivan@example.com', 'username' => 'ivan', 'avatar' => 'media/ivan.webp', 'is_public' => true]);
         UserIdentity::create(['user_id' => $user->id, 'provider' => OidcClaims::TSOY_ID, 'subject' => '42']);
         $this->actingAs($user)->get('/chat/ticket')->assertNoContent();
 
@@ -110,7 +110,13 @@ class SupportChatTest extends TestCase
         $this->assertSame(rtrim(strtr(base64_encode(hash_hmac('sha256', "$head.$body", 'top-secret', true)), '+/', '-_'), '='), $sign);
         $claims = json_decode(base64_decode(strtr($body, '-_', '+/')), true);
         $this->assertSame([self::KEY, '42', 'Иван', 'ivan@example.com'], [$claims['aud'], $claims['sub'], $claims['name'], $claims['email']]);
+        $this->assertSame(['ivan', asset('media/ivan.webp'), route('profile.show', 'ivan')], [$claims['username'], $claims['picture'], $claims['profile']]);
         $this->assertEqualsWithDelta(time() + 300, $claims['exp'], 5);
+
+        // Закрытую страницу человека чату не называем
+        $user->update(['is_public' => false]);
+        $body = explode('.', $this->get('/chat/ticket')->json('ticket'))[1];
+        $this->assertSame('', json_decode(base64_decode(strtr($body, '-_', '+/')), true)['profile']);
 
         $this->actingAs(User::factory()->create())->get('/chat/ticket')->assertNoContent();
         auth()->logout();
