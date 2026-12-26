@@ -101,6 +101,10 @@ final class SupportChat
             'sub' => (string) $sub,
             'name' => (string) $user->name,
             'email' => (string) $user->email,
+            // A604: для карточки собеседника в Tajelo
+            'username' => (string) $user->username,
+            'picture' => (string) $user->avatarUrl(),
+            'profile' => $user->is_public && $user->username ? route('profile.show', $user->username) : '',
             'exp' => now()->getTimestamp() + self::TTL,
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
 
