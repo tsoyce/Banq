@@ -157,7 +157,7 @@ app/
 │          Profile/ProfileFields (видимость личных данных, факты карточки, телефон E.164, возраст)  A210
 │          Profile/OidcClaims (профиль ⇄ claims OIDC: toClaims, apply — слияние без перезаписи своего, provider+sub; PROVIDERS: tsoy-id → id.tsoy.my)  A211
 │          Sso/SsoConfig (реквизиты, ready(), localLogin()), Sso/SsoClient (authorize, token, RS256 по JWKS, проверка секрета, билет установки), Sso/SsoUsers (sub → почта → владелец → новый; роли), Sso/SsoEvents (события SSO; access.changed → SsoUsers::applyRole, A350; user.updated → SsoUsers::applyProfile, A381), Sso/SsoAvatar (аватар из TSOY ID копией, качает только при новом адресе picture, A380), Sso/SsoReauth (подтверждение через TSOY ID вместо пароля сайта: /sso/login?confirm=1 с max_age=0, 10 минут в сессии sso.reauth_at, A583)  A282–A284
-│          Chat/SupportChat (чат поддержки Tajelo: разбор кода вставки, секрет, билет вошедшего)  A603
+│          Chat/SupportChat (чат поддержки Tajelo: разбор кода вставки, секрет, билет вошедшего, камера для окна)  A603, A605
 ├─ Support/Media/ImageVariants.php . A566 WebP-копии своих картинок: public/uploads|images/*.jpg|png → public/img/{320|640|960|1440|full}/{путь}.webp (копия тяжелее оригинала не хранится, оригинал не трогается); run(качество, бюджет) — новые/изменённые/пропавшие, справочник storage/app/images.json (w, h, копии и вес); stats(), purge(). Выдачу делает public/.htaccess
 ├─ Http/Controllers/Admin/ImagesController.php  A567 «Сайт → Картинки»: сводка, «Обработать сейчас» (замок banq:images:run), качество и тумблер, «Удалить копии»
 ├─ Support/Typograph.php ........... A36 экранная типографика русского текста (только текст между тегами)

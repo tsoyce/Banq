@@ -37,6 +37,17 @@ final class SupportChat
         return $c['on'] && $c['src'] !== '' && $c['key'] !== '';
     }
 
+    /**
+     * A605 · Кому на странице открыты камера и микрофон: никому, а с чатом — его окну, в нём отвечают на звонок.
+     * `self` нужен рядом: без него браузер не отдаёт право и рамке.
+     */
+    public static function permissions(): string
+    {
+        $allow = self::shown() && preg_match('~^https://[^/]+~', self::config()['src'], $m) ? '(self "'.$m[0].'")' : '()';
+
+        return "camera=$allow, microphone=$allow, display-capture=$allow, geolocation=()";
+    }
+
     public static function secret(): string
     {
         try {
