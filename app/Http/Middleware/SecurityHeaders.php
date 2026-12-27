@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Chat\SupportChat;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,7 +21,7 @@ class SecurityHeaders
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
+            'Permissions-Policy' => SupportChat::permissions(), // A605
         ] as $name => $value) {
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);

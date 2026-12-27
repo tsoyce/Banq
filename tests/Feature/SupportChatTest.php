@@ -78,6 +78,14 @@ class SupportChatTest extends TestCase
         $this->get('/')->assertDontSee('data-chat=', false);
     }
 
+    public function test_only_the_window_of_the_chat_gets_the_camera(): void
+    {
+        $this->get('/')->assertHeader('Permissions-Policy', 'camera=(), microphone=(), display-capture=(), geolocation=()');
+        $this->connect();
+        $allow = '(self "https://chat.example")';
+        $this->get('/')->assertHeader('Permissions-Policy', "camera=$allow, microphone=$allow, display-capture=$allow, geolocation=()");
+    }
+
     public function test_only_the_code_of_a_chat_is_taken(): void
     {
         foreach (['<script>alert(1)</script>', $this->code('http://chat.example/public/modules/sitechat/chat.js'), $this->code('https://evil.example/x.js'), $this->code(self::SRC, 'x"y')] as $bad) {
