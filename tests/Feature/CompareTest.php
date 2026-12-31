@@ -33,7 +33,8 @@ class CompareTest extends TestCase
     {
         $this->get('/compare')->assertOk()
             ->assertSee('Сравнение')->assertSee('Вклады')->assertSee('Карты')->assertSee('Пакеты услуг')
-            ->assertSee('Банки')->assertSee('Платёжные системы')->assertSee('Кредиты')->assertSee('/compare/loans', false); // A86: кредиты — живой вид
+            ->assertSee('Банки')->assertSee('Платёжные системы')
+            ->assertDontSee('/compare/loans', false); // A606: кредитов в стране нет — вида нет; с кредитами — LoanCatalogTest
     }
 
     public function test_deposits_and_cards_keep_their_own_pages(): void

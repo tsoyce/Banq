@@ -28,7 +28,7 @@
             <li><a href="{{ $p->url() }}" class="author-w-post group">
                 <span class="author-w-cover">@include('blog._cover', ['post' => $p, 'imgSizes' => '(min-width: 1024px) 240px, 96px'])</span>
                 <span class="min-w-0">
-                    <span class="news-meta">{{ ($p->section?->is_active ? $p->section->name : null) ?? $p->kindLabel() }} · {{ $p->published_at?->translatedFormat('j F') }}</span>
+                    <span class="news-meta">{{ ($p->section?->is_active ? $p->section->name : null) ?? $p->kindLabel() }} · {{ day_format($p->published_at) }}</span>
                     <span class="author-w-title">{{ $p->title }}</span>
                 </span>
             </a></li>

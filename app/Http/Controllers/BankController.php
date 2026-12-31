@@ -118,7 +118,7 @@ class BankController extends Controller
 
     public function show(Request $request, Bank $bank, DepositCatalog $catalog, CardCatalog $cards): View
     {
-        abort_unless($bank->status === 'active', 404);
+        abort_unless($bank->isOpen(), 404);
         app(CurrentCountry::class)->set($bank->country); // A21 · страница живёт в стране банка
         $score = $this->board->for($bank);
         $offers = $catalog->search(new DepositFilters(banks: [$bank->slug]));

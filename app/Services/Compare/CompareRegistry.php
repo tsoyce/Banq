@@ -48,6 +48,18 @@ class CompareRegistry
         return collect(self::TYPES)->map(fn ($class, $key) => $this->get($key));
     }
 
+    /**
+     * A606 · Виды для вкладок и плиток: без каталогов, где у страны пока ничего нет. Открытый вид ($keep) остаётся.
+     *
+     * @return Collection<string, CompareType>
+     */
+    public function visible(?string $keep = null): Collection
+    {
+        $fill = app(\App\Support\SectionFill::class);
+
+        return $this->all()->filter(fn (CompareType $t, string $key) => $key === $keep || $fill->has($key));
+    }
+
     public function get(string $key): ?CompareType
     {
         if (! isset(self::TYPES[$key])) {

@@ -130,11 +130,11 @@ class Navigation
         };
     }
 
-    /** Пункт меню по ключу: label, icon, href (null — «скоро»), active, color. */
+    /** Пункт меню по ключу: label, icon, href (null — «скоро»), active, color. A606: раздел без записей — null. */
     public static function item(string $key, ?string $label = null): ?array
     {
         $s = static::sections()[$key] ?? null;
-        if (! $s) {
+        if (! $s || ! app(SectionFill::class)->has($key)) {
             return null;
         }
         [$name, $icon, $target, $patterns, $color] = $s;

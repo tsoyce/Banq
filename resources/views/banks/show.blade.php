@@ -75,8 +75,10 @@
 
     {{-- Три рейтинга рядом --}}
     <section class="card p-2" data-reveal>
-        <div class="grid md:grid-cols-3">
-            @foreach (RatingKind::cases() as $k => $kind)
+        {{-- A606 · авторская оценка — когда автор оценил хотя бы один банк страны --}}
+        @php $kinds = collect(RatingKind::cases())->reject(fn ($k) => $k === RatingKind::Author && ! $totalRanked[$k->value])->values(); @endphp
+        <div class="grid {{ $kinds->count() > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2' }}">
+            @foreach ($kinds as $k => $kind)
                 @php
                     $val = $score?->score($kind);
                     if ($kind === RatingKind::Objective && ! ($score?->objective['has_data'] ?? false)) { $val = null; }

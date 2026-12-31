@@ -115,6 +115,18 @@ class Bank extends Model
         return $q->where('status', 'active');
     }
 
+    /** A609 · Банк открыт посетителю: работает, и его страна показывается на сайте. */
+    public function isOpen(): bool
+    {
+        return $this->status === 'active' && $this->country?->is_active !== false;
+    }
+
+    /** A609 · Открытые банки любой страны сайта — для поиска и карты сайта (каталоги берут одну страну — inCountry). */
+    public function scopeOpen(Builder $q): Builder
+    {
+        return $q->active()->whereDoesntHave('country', fn ($c) => $c->where('is_active', false));
+    }
+
     /** A200 · Тип организации (не null даже для записей до миграции). */
     public function kindEnum(): BankKind
     {

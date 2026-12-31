@@ -41,7 +41,7 @@ class LoanController extends Controller
 
     public function show(Request $request, Loan $loan): View
     {
-        abort_unless($loan->is_active && $loan->bank?->status === 'active', 404);
+        abort_unless($loan->is_active && $loan->bank?->isOpen(), 404);
         $loan->load('bank.country');
         app(CurrentCountry::class)->set($loan->bank->country); // страница живёт в стране банка
 

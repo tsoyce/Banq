@@ -61,7 +61,7 @@
         <section class="glass p-6 grid sm:grid-cols-[10rem_1fr] gap-4">
             <h2 class="sm:col-span-2 font-display font-bold text-lg">Плашка beta</h2>
             <label class="switch sm:col-span-2"><span>Показывать плашку у логотипа<span class="block text-xs muted font-normal">При наведении (на телефоне — по тапу) появляется подсказка «Портал в разработке» и текст ниже</span></span>
-                <input type="hidden" name="beta_enabled" value="0"><input type="checkbox" name="beta_enabled" value="1" class="sr-only" @checked(old('beta_enabled', $s['beta.enabled'] ?? true))><i></i></label>
+                <input type="hidden" name="beta_enabled" value="0"><input type="checkbox" name="beta_enabled" value="1" class="sr-only" @checked(old('beta_enabled', $s['beta.enabled'] ?? false))><i></i></label>
             <label class="field"><span>Надпись</span><input name="beta_label" value="{{ old('beta_label', $s['beta.label'] ?? 'beta') }}" maxlength="16" class="input" placeholder="beta"></label>
             <label class="field"><span>Текст подсказки</span><textarea name="beta_text" maxlength="400" rows="3" class="input">{{ old('beta_text', $s['beta.text'] ?? '') }}</textarea></label>
         </section>

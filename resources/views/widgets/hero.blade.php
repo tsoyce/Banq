@@ -17,7 +17,7 @@
                     <span class="hero-meta">
                         @if ($p->category)<span class="hero-chip" style="--c: {{ $p->category->colorOrDefault() }}">{{ $p->category->name }}</span>@else<span class="hero-chip">{{ $p->kindLabel() }}</span>@endif
                         @if ($p->is_featured)<span class="hero-chip is-star">@include('partials.icon', ['i' => 'star', 'c' => 'w-3 h-3']) главное</span>@endif
-                        @if ($p->published_at)<span class="opacity-75">{{ $p->published_at->isToday() ? 'сегодня, '.$p->published_at->format('H:i') : $p->published_at->translatedFormat('j F') }}</span>@endif
+                        @if ($p->published_at)<span class="opacity-75">{{ $p->published_at->isToday() ? 'сегодня, '.$p->published_at->format('H:i') : day_format($p->published_at) }}</span>@endif
                     </span>
                     <span class="hero-title">{{ $p->title }}</span>
                     @if ($p->lead)<span class="hero-lead">{{ $p->lead }}</span>@endif
@@ -51,7 +51,7 @@
                             <span class="hero-thumb">@include('blog._cover', ['post' => $p, 'c' => '', 'imgSizes' => '96px'])</span>
                             <span class="min-w-0">
                                 <span class="hero-item-title">{{ $p->title }}</span>
-                                <span class="hero-item-meta">{{ $p->category?->name ?? $p->kindLabel() }}@if ($p->published_at) · {{ $p->published_at->isToday() ? $p->published_at->format('H:i') : $p->published_at->translatedFormat('j M') }}@endif</span>
+                                <span class="hero-item-meta">{{ $p->category?->name ?? $p->kindLabel() }}@if ($p->published_at) · {{ $p->published_at->isToday() ? $p->published_at->format('H:i') : day_format($p->published_at, 'M') }}@endif</span>
                             </span>
                             <i class="hero-item-bar" aria-hidden="true"></i>
                         </a>

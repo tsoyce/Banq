@@ -39,7 +39,7 @@ class CardController extends Controller
 
     public function show(Request $request, Card $card): View
     {
-        abort_unless($card->is_active && $card->bank?->status === 'active', 404);
+        abort_unless($card->is_active && $card->bank?->isOpen(), 404);
         $card->load(['bank.country', 'paymentSystems', 'tiers.paymentSystem', 'packages' => fn ($q) => $q->where('is_active', true)]);
         app(CurrentCountry::class)->set($card->bank->country); // страница живёт в стране банка
 
