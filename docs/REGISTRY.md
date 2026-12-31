@@ -728,3 +728,11 @@ HTTP запрос
 - Журнал правок `data_changes` пишет `ChangeLog::record` только для сущностей из TariffSheets; длинные поля (описание, условия JSON) не пишутся.
 - Оболочка (A332, A580): `layouts/admin` — тёмная панель `.admin-panel` (свои CSS-переменные внутри, те же у `.admin-fly`), разделы `.admin-group > .admin-head + .admin-group-body`, подпункты — `layouts/admin-nav-items` (общие для аккордеона и подменю иконок), аватар — `partials.avatar`, низ обзора — `.dash-cols > .dash-col`, верхняя панель `.admin-top` со страной (форма `admin.country` в выпадающем меню), тосты `toaster` (`window` событие `toast`, session('status')), `$wide` — страница без правого поля. Стили — `resources/css/admin.css`.
 - Списки и карточки (A333–A334): `admin/resource/index` — `.stat-strip`, `.list-bar` + `.pill-select` (фильтры, на телефоне за `.list-ftoggle`), `.bulk-bar` (появляется при выборе, `bulkSelect.open` — строка открывает запись); `admin/resource/form` — `.rec-nav` (разделы, `recordForm.cur`), `.rec-side` (`.rec-info`, «Правки» из `RecordChanges`), `.rec-bar` (несохранённые правки, ⌘S, предупреждение при уходе), «Удалить» — меню «⋯» (`form="rec-delete"`). Свёртка групп флажков — `field.blade.php`, `.check-more`.
+
+## 20. Уборка витрины — A606–A611
+
+- `App\Support\SectionFill::has($раздел, ?$страна)` — есть ли записи (packages, loans, perks, reviews); им пользуются `Navigation::item()`, плитки главной, `CompareRegistry::visible()`, карта сайта. Новый раздел-каталог, который прячется пустым, — строка в `SECTIONS` и в `cached()`.
+- `day_format($дата, 'F'|'M')` — дата публикации с годом, если год не текущий.
+- `DepositProduct::operationsLabel()` — «Только пополнение» и т. п. по условиям вклада, а не по типу.
+- `Bank::isOpen()` / `scopeOpen()` — банк работает и его страна показывается на сайте.
+- Миграция `2026_12_31_010000_clean_up_storefront` — разовая чистка данных с откатом; её редиректы — `redirects.source = cleanup-2026-12`.

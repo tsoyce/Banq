@@ -16,7 +16,7 @@
                     <span class="w-16 h-12 rounded-xl overflow-hidden shrink-0">@include('blog._cover', ['post' => $p, 'imgSizes' => '64px'])</span>
                     <span class="min-w-0">
                         <span class="font-semibold leading-snug line-clamp-2 group-hover:underline underline-offset-4">{{ $p->title }}</span>
-                        <span class="text-xs muted block mt-1">{{ $p->category?->name ?? $p->kindLabel() }} · {{ $p->published_at->translatedFormat('j F') }} · {{ $p->reading_minutes }} мин</span>
+                        <span class="text-xs muted block mt-1">{{ $p->category?->name ?? $p->kindLabel() }} · {{ day_format($p->published_at) }} · {{ $p->reading_minutes }} мин</span>
                     </span>
                 </a>
             @endforeach

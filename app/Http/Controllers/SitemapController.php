@@ -36,19 +36,24 @@ class SitemapController extends Controller
         $add = function (string $loc, $at = null) use (&$out) {
             $out[$loc] = ['loc' => $loc, 'lastmod' => $at?->toAtomString()];
         };
+        // A606 · раздел без записей ни в одной стране поисковикам не нужен
+        $fill = app(\App\Support\SectionFill::class);
+        $cc = app(\App\Support\CurrentCountry::class);
+        $filled = fn (string $section) => $cc->all()->isEmpty() || $cc->all()->contains(fn ($c) => $fill->has($section, $c->id));
         // A361 · + плюшки, авторские и народный рейтинги, отзывы, сравнение, «Что нового»
         foreach (['home', 'blog.index', 'news.index', 'banks.index', 'deposits.index', 'cards.index', 'loans.index', 'packages.index', 'payment-systems.index', 'ratings', 'author',
             'perks.index', 'ratings.author', 'ratings.people', 'reviews.index', 'compare.index', 'changelog'] as $name) {
-            if (app('router')->has($name)) {
+            if (app('router')->has($name) && $filled(strtok($name, '.'))) {
                 $add(route($name));
             }
         }
         // A374 · разделы-каталоги в каждой стране (/kz/deposits, /uz/deposits), когда стран больше одной
-        $cc = app(\App\Support\CurrentCountry::class);
         if ($cc->hasChoice()) {
             foreach ($cc->all() as $country) {
                 foreach (\App\Support\CountryUrl::SCOPED as $path) {
-                    $add(\App\Support\CountryUrl::for($country, $path));
+                    if ($fill->has($path, $country->id)) {
+                        $add(\App\Support\CountryUrl::for($country, $path));
+                    }
                 }
             }
         }
@@ -61,11 +66,11 @@ class SitemapController extends Controller
         };
         $safe(fn () => Post::withoutGlobalScopes()->whereIn('type', ['post', 'page'])->published()->orderByDesc('published_at')->limit(5000)->get()
             ->each(fn (Post $p) => $add($p->url(), $p->updated_at ?? $p->published_at)));
-        $safe(fn () => Bank::query()->where('status', 'active')->get(['id', 'slug', 'updated_at'])->each(fn ($b) => $add(route('banks.show', $b->slug), $b->updated_at)));
-        $safe(fn () => DepositProduct::query()->where('is_active', true)->whereHas('bank', fn ($q) => $q->where('status', 'active'))->get(['id', 'slug', 'updated_at'])
+        $safe(fn () => Bank::query()->open()->get(['id', 'slug', 'updated_at'])->each(fn ($b) => $add(route('banks.show', $b->slug), $b->updated_at)));
+        $safe(fn () => DepositProduct::query()->where('is_active', true)->whereHas('bank', fn ($q) => $q->open())->get(['id', 'slug', 'updated_at'])
             ->each(fn ($d) => $add(route('deposits.show', $d->slug), $d->updated_at)));
         foreach ([[Card::class, 'cards.show'], [Loan::class, 'loans.show'], [ServicePackage::class, 'packages.show'], [PaymentSystem::class, 'payment-systems.show']] as [$model, $route]) {
-            $safe(fn () => $model::query()->active()->get()->each(fn ($m) => $add(route($route, $m->slug), $m->updated_at)));
+            $safe(fn () => $model::query()->active()->when($model !== PaymentSystem::class, fn ($q) => $q->whereHas('bank', fn ($b) => $b->open()))->get()->each(fn ($m) => $add(route($route, $m->slug), $m->updated_at)));
         }
 
         // A361 · разделы журнала, плюшки и авторские рейтинги — у них есть страницы, но в карте сайта их не было

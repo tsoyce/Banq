@@ -33,8 +33,8 @@ class Settings
             'site.contact_email' => null,
             'site.social' => [],
             'theme.default' => 'light',
-            // A140 · Плашка «beta» у логотипа
-            'beta.enabled' => true,
+            // A140 · Плашка «beta» у логотипа. A610: выключена, пока её не включат в «Сайт → Основное»
+            'beta.enabled' => false,
             'beta.label' => 'beta',
             'beta.text' => 'Данные собираются автоматически и могут не соответствовать действительности. Точные условия уточняйте в банке.',
             // A40 · Бегущая строка и курсы валют

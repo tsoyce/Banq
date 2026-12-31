@@ -73,10 +73,11 @@ class FunctionalMapTest extends TestCase
         AuthorRating::create(['title' => 'Черновик', 'slug' => 'draft-rating', 'status' => 'draft']);
 
         $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
-        foreach ([$perk->url(), $live->url(), route('perks.index'), route('ratings.author'), route('reviews.index'), route('compare.index'), url('/blog/news')] as $loc) {
+        foreach ([$perk->url(), $live->url(), route('perks.index'), route('ratings.author'), route('compare.index'), url('/blog/news')] as $loc) {
             $this->assertStringContainsString('<loc>'.$loc.'</loc>', $xml);
         }
         $this->assertStringNotContainsString('draft-rating', $xml);
+        $this->assertStringNotContainsString('<loc>'.route('reviews.index').'</loc>', $xml); // A606 · отзывов ещё нет
     }
 
     /** A362 · «Собрать» у отмеченных источников новостей. */

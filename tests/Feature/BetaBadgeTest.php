@@ -18,8 +18,12 @@ class BetaBadgeTest extends TestCase
         $this->markInstalled();
     }
 
-    public function test_badge_is_shown_by_default_with_tooltip(): void
+    /** A610 · по умолчанию выключена; включённая — с подсказкой. */
+    public function test_badge_is_off_by_default_and_shows_tooltip_when_enabled(): void
     {
+        $this->get('/')->assertOk()->assertDontSee('class="beta-badge"', false);
+
+        app(Settings::class)->set(['beta.enabled' => true]);
         $this->get('/')->assertOk()
             ->assertSee('class="beta-badge"', false)
             ->assertSee('Портал в разработке')

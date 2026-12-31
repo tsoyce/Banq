@@ -186,3 +186,11 @@ if (! function_exists('brand_icon')) {
         return asset('images/brand/'.$file).'?v='.(int) @filemtime(public_path('images/brand/'.$file));
     }
 }
+
+if (! function_exists('day_format')) {
+    /** A607 · «5 августа», а в другом году — «5 августа 2025»: старая публикация не должна выглядеть свежей. $month: F — полностью, M — коротко. */
+    function day_format(?Carbon\CarbonInterface $date, string $month = 'F'): string
+    {
+        return $date ? $date->translatedFormat('j '.$month.($date->isCurrentYear() ? '' : ' Y')) : '';
+    }
+}

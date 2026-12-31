@@ -13,7 +13,7 @@
 @extends('layouts.app', [
     'canonical' => route('deposits.show', $product), // A597
     'title' => $product->name.' — '.$bank->displayName(),
-    'description' => $product->name.' в '.$bank->displayName().': ставка '.rate_format($best?->rate).', ГЭСВ '.rate_format($best?->effective_rate).'. '.$product->type->label().' вклад — '.mb_strtolower($product->type->hint()).'.',
+    'description' => $product->name.' в '.$bank->displayName().': ставка '.rate_format($best?->rate).', ГЭСВ '.rate_format($best?->effective_rate).'. '.$product->type->label().' вклад — '.mb_strtolower($product->operationsLabel()).'.',
 ])
 
 @section('content')
@@ -35,7 +35,7 @@
                 </div>
             </div>
             <div>
-                <div class="flex flex-wrap gap-2 mb-4">@if ($kind->isSpecial())<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)]" title="{{ $kind->hint() }}">{{ $kind->label() }}</span>@endif{{-- A206 --}}<span class="chip">{{ $product->type->label() }} · {{ mb_strtolower($product->type->hint()) }}</span>@include('reviews._badge', ['target' => $product]){{-- A90 --}}</div>
+                <div class="flex flex-wrap gap-2 mb-4">@if ($kind->isSpecial())<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)]" title="{{ $kind->hint() }}">{{ $kind->label() }}</span>@endif{{-- A206 --}}<span class="chip">{{ $product->type->label() }} · {{ mb_strtolower($product->operationsLabel()) }}</span>@include('reviews._badge', ['target' => $product]){{-- A90 --}}</div>
                 <h1 class="font-display font-bold text-4xl sm:text-5xl leading-[1.04]">{{ $product->name }}</h1>
                 @if ($product->description)<p class="muted mt-4 max-w-2xl">{{ $product->description }}</p>@endif
             </div>

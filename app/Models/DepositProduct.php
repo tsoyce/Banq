@@ -79,6 +79,17 @@ class DepositProduct extends Model
         return $this->early_withdrawal === 'penalty';
     }
 
+    /** A608 · Пополнение и снятие — по условиям самого вклада: сберегательные бывают и с пополнением, подсказка типа их не знает. */
+    public function operationsLabel(): string
+    {
+        return match (true) {
+            $this->can_replenish && $this->can_withdraw => 'Снятие и пополнение',
+            (bool) $this->can_replenish => 'Только пополнение',
+            (bool) $this->can_withdraw => 'Только снятие',
+            default => 'Без пополнения и снятия',
+        };
+    }
+
     public function scopeActive(Builder $q): Builder
     {
         return $q->where('is_active', true);

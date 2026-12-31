@@ -19,7 +19,7 @@ class CompareController extends Controller
 
     public function index(): View
     {
-        return view('compare.index', ['types' => $this->registry->all(), 'soon' => CompareRegistry::SOON]);
+        return view('compare.index', ['types' => $this->registry->visible(), 'soon' => CompareRegistry::SOON]);
     }
 
     public function show(Request $request, string $type): View|RedirectResponse
@@ -36,7 +36,7 @@ class CompareController extends Controller
             'items' => $items,
             'heads' => $items->map(fn ($m) => $t->head($m)),
             'rows' => $items->isEmpty() ? [] : [...$t->rows($items), ...$this->extras->rows($items)], // A440 · + авторские рейтинги и плюшки
-            'types' => $this->registry->all(),
+            'types' => $this->registry->visible($type),
         ]);
     }
 

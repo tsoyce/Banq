@@ -166,12 +166,12 @@ class SiteSearch
     private function query(string $type): Builder
     {
         return match ($type) {
-            'banks' => Bank::query()->active()->whereIn('id', $this->matchingBanks($this->words))->with('country'),
+            'banks' => Bank::query()->open()->whereIn('id', $this->matchingBanks($this->words))->with('country'),
             'systems' => PaymentSystem::query()->active()->whereIn('id', $this->matchingSystems($this->words))->with(['tiers' => fn ($t) => $t->where('is_active', true)]),
-            'cards' => $this->product(Card::query()->active(), ['name']),
-            'deposits' => $this->product(DepositProduct::query()->active()->whereHas('bank', fn ($b) => $b->active()), ['name']),
-            'loans' => $this->product(Loan::query()->active(), ['name']),
-            'packages' => $this->product(ServicePackage::query()->active(), ['name']),
+            'cards' => $this->product(Card::query()->active()->whereHas('bank', fn ($b) => $b->open()), ['name']),
+            'deposits' => $this->product(DepositProduct::query()->active()->whereHas('bank', fn ($b) => $b->open()), ['name']),
+            'loans' => $this->product(Loan::query()->active()->whereHas('bank', fn ($b) => $b->open()), ['name']),
+            'packages' => $this->product(ServicePackage::query()->active()->whereHas('bank', fn ($b) => $b->open()), ['name']),
             'posts' => $this->text(Post::query()->published()->with(['section', 'category']), ['title', 'lead', 'body']),
             'pages' => $this->text(Page::query()->published()->where('in_feed', false), ['title', 'lead', 'body']), // в ленте — уже среди публикаций
             'news' => $this->text(NewsItem::query()->published()->with('source'), ['title', 'summary']),

@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(Market::class);
         $this->app->scoped(\App\Widgets\WidgetData::class); // A61 · данные виджетов главной — раз за запрос, без повторов публикаций
         $this->app->scoped(CurrentCountry::class); // A21
+        $this->app->scoped(\App\Support\SectionFill::class); // A606 · пустые разделы — один ответ на запрос
         $this->app->scoped(\App\Admin\Navigation::class); // A70 · карта админки, бейджи — раз за запрос
         // A18 · Рейтинги: один расчёт на запрос
         $this->app->scoped(ObjectiveRating::class);
@@ -75,6 +76,11 @@ class AppServiceProvider extends ServiceProvider
         // A584 · кроме служебных отметок, которых гость не видит (GuestPageCache::SILENT)
         \Illuminate\Support\Facades\Event::listen('eloquent.saved: *', fn (string $e, array $m) => \App\Http\Middleware\GuestPageCache::modelChanged($m[0]));
         \Illuminate\Support\Facades\Event::listen('eloquent.deleted: *', fn (string $e, array $m) => \App\Http\Middleware\GuestPageCache::modelChanged($m[0], deleted: true));
+
+        // A606 · первая запись раздела возвращает его в меню сразу
+        foreach (['saved', 'deleted'] as $event) {
+            \Illuminate\Support\Facades\Event::listen('eloquent.'.$event.': *', fn (string $e, array $m) => \App\Support\SectionFill::modelChanged($m[0]));
+        }
 
         // A13 · Бегущая строка в шапке витрины. A40: типы контента и порядок — из админки (App\Services\Ticker\Ticker)
         View::composer('layouts.app', function ($view) {

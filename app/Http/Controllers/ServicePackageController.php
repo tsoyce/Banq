@@ -29,7 +29,7 @@ class ServicePackageController extends Controller
 
     public function show(ServicePackage $package): View
     {
-        abort_unless($package->is_active && $package->bank?->status === 'active', 404);
+        abort_unless($package->is_active && $package->bank?->isOpen(), 404);
         $package->load(['bank.country', 'cards' => fn ($q) => $q->where('is_active', true)->with(['paymentSystems', 'tiers'])]);
         app(CurrentCountry::class)->set($package->bank->country);
 

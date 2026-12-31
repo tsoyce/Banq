@@ -13,6 +13,7 @@
         ['globe', 'Платёжные системы', $d['systems'].' '.plural($d['systems'], 'система', 'системы', 'систем').' и уровни карт', route('payment-systems.index'), '', 'systems'],
         ['loan', 'Кредиты', ($d['loans'] ?? 0) ? $d['loans'].' '.plural($d['loans'], 'программа', 'программы', 'программ') : 'Ставки, платёж и переплата', route('loans.index'), '', 'loans'], // A84
     ];
+    $tiles = array_values(array_filter($tiles, fn ($t) => app(\App\Support\SectionFill::class)->has($t[5]))); // A606 · пустые разделы не показываем
 @endphp
 <section class="space-y-4" data-reveal>
     @if ($w['title'])@include('widgets._head', ['title' => $w['title'], 'icon' => 'layers'])@endif

@@ -2,10 +2,12 @@
 @php
     use App\Enums\RatingKind;
     $objLeader = $tops['objective']->first();
+    // A606 · авторский рейтинг — только когда в нём есть оценки
+    $kinds = collect(RatingKind::cases())->reject(fn ($k) => $k === RatingKind::Author && $tops[$k->value]->isEmpty())->values();
 @endphp
 @extends('layouts.app', [
-    'title' => 'Рейтинг банков '.(country()?->genitive() ?? '').' — народный, объективный, авторский',
-    'description' => 'Три рейтинга банков '.(country()?->genitive() ?? '').' рядом: народный по отзывам клиентов, объективный по ставкам и надёжности, авторский от редакции TSOY.IN.',
+    'title' => 'Рейтинг банков '.(country()?->genitive() ?? '').' — '.$kinds->reverse()->map(fn ($k) => mb_strtolower($k->label()))->implode(', '),
+    'description' => 'Рейтинги банков '.(country()?->genitive() ?? '').' рядом: народный по отзывам клиентов, объективный по ставкам и надёжности'.($kinds->contains(RatingKind::Author) ? ', авторский от редакции TSOY.IN' : '').'.',
 ])
 
 @section('content')
@@ -64,8 +66,8 @@
     </section>
 
     {{-- Лидеры трёх видов --}}
-    <section class="grid lg:grid-cols-3 gap-4 lg:gap-6">
-        @foreach (RatingKind::cases() as $k => $kind)
+    <section class="grid {{ $kinds->count() > 2 ? 'lg:grid-cols-3' : 'lg:grid-cols-2' }} gap-4 lg:gap-6">
+        @foreach ($kinds as $k => $kind)
             <article class="card p-6 flex flex-col" data-reveal style="--d: {{ 0.05 * $k }}s">
                 <div class="flex items-center gap-3">
                     <span class="icon-tile" style="color: {{ $kind->color() }}">@include('partials.icon', ['i' => $kind->icon()])</span>
@@ -97,7 +99,8 @@
         @endforeach
     </section>
 
-    {{-- A90 · Народный рейтинг продуктов: лидеры по отзывам у вкладов, карт, пакетов и платёжных систем --}}
+    {{-- A90 · Народный рейтинг продуктов: лидеры по отзывам у вкладов, карт, пакетов и платёжных систем (A606: пока отзывов о них нет — секции нет) --}}
+    @if ($peopleBoards->contains(fn ($rows) => count($rows) > 0))
     <section class="space-y-3" data-reveal>
         <div class="flex items-end justify-between gap-3 px-1 flex-wrap">
             <div>
@@ -131,16 +134,17 @@
             @endforeach
         </div>
     </section>
+    @endif
 
     {{-- Сводная таблица --}}
     <section id="table" class="card p-3 sm:p-5 scroll-mt-32" data-reveal>
         <div class="flex items-end justify-between gap-3 px-3 pt-2 pb-4 flex-wrap">
             <div>
                 <p class="kicker"><b>02</b> / Сводная таблица</p>
-                <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Все банки, три оценки</h2>
+                <h2 class="font-display font-bold text-[22px] sm:text-2xl mt-1">Все банки и оценки</h2>
             </div>
             <nav class="seg" aria-label="Сортировать по">
-                @foreach (RatingKind::cases() as $kind)
+                @foreach ($kinds as $kind)
                     <a href="{{ route('ratings', ['by' => $kind->value]) }}#table" class="{{ $by === $kind ? 'is-active' : 'muted' }}">{{ $kind->label() }}</a>
                 @endforeach
             </nav>
@@ -151,7 +155,7 @@
             <table class="table tabular">
                 <thead><tr>
                     <th class="w-10">#</th><th>Банк</th>
-                    @foreach (RatingKind::cases() as $kind)<th class="!text-right {{ $by === $kind ? 'is-sorted' : '' }}">{{ $kind->label() }}@if ($by === $kind) ↓@endif</th>@endforeach
+                    @foreach ($kinds as $kind)<th class="!text-right {{ $by === $kind ? 'is-sorted' : '' }}">{{ $kind->label() }}@if ($by === $kind) ↓@endif</th>@endforeach
                     <th class="!text-right">Ставка до</th>
                 </tr></thead>
                 <tbody>
@@ -160,7 +164,7 @@
                     <tr>
                         <td class="muted text-sm">{{ $s->rank($by) ?? '—' }}</td>
                         <td><a href="{{ route('banks.show', $b) }}" class="flex items-center gap-3 font-semibold hover:underline">{{ $b->markHtml() }}{{ $b->displayName() }}</a></td>
-                        @foreach (RatingKind::cases() as $kind)
+                        @foreach ($kinds as $kind)
                             @php $v = $kind === RatingKind::Objective && ! $s->objective['has_data'] ? null : $s->score($kind); @endphp
                             <td class="text-right {{ $by === $kind ? 'is-sorted' : '' }}">
                                 @if ($v !== null)
@@ -185,7 +189,7 @@
                     {{ $s->bank->markHtml() }}
                     <span class="flex-1 min-w-0">
                         <span class="block font-semibold truncate">{{ $s->bank->displayName() }}</span>
-                        <span class="block text-xs muted tabular">{{ collect(RatingKind::cases())->reject(fn ($k) => $k === $by)->map(fn ($k) => $k->label().' '.score_format($k === RatingKind::Objective && ! $s->objective['has_data'] ? null : $s->score($k)))->implode(' · ') }}</span>
+                        <span class="block text-xs muted tabular">{{ $kinds->reject(fn ($k) => $k === $by)->map(fn ($k) => $k->label().' '.score_format($k === RatingKind::Objective && ! $s->objective['has_data'] ? null : $s->score($k)))->implode(' · ') }}</span>
                     </span>
                     <b class="tabular text-lg">{{ score_format($v) }}</b>
                 </a>

@@ -1,6 +1,6 @@
 {{-- A53 · Вкладки видов сравнения: на каждой — сколько выбрано (из хранилища в браузере); ссылка ведёт сразу к выбранному.
      $active — ключ вида (deposits, cards…) или null на странице раздела. --}}
-@php $types ??= app(\App\Services\Compare\CompareRegistry::class)->all(); @endphp
+@php $types ??= app(\App\Services\Compare\CompareRegistry::class)->visible($active ?? null); @endphp
 <nav class="cmp-tabs" aria-label="Что сравнивать" x-data>
     <a href="{{ route('compare.index') }}" class="{{ ($active ?? null) === null ? 'is-active' : '' }}">@include('partials.icon', ['i' => 'grid', 'c' => 'w-4 h-4']) Все</a>
     @foreach ($types as $t)

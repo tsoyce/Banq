@@ -45,7 +45,7 @@ class DepositController extends Controller
 
     public function show(DepositProduct $product): View
     {
-        abort_unless($product->is_active && $product->bank?->status === 'active', 404);
+        abort_unless($product->is_active && $product->bank?->isOpen(), 404);
         $product->load(['bank.country', 'currentRates']);
         app(CurrentCountry::class)->set($product->bank->country); // A21 · страница живёт в стране банка
         $matrix = $this->catalog->matrix($product);
