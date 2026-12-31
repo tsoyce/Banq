@@ -2,11 +2,12 @@
 
 namespace App\Support;
 
-use App\Http\Middleware\GuestPageCache;
+use App\Models\Bank;
 use App\Models\Loan;
 use App\Models\Perk;
 use App\Models\Review;
 use App\Models\ServicePackage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -14,13 +15,19 @@ use Throwable;
  * A606 · Есть ли в разделе хоть что-то для выбранной страны. Пустой раздел не показывается в меню, подвале, на главной,
  * в сравнении и карте сайта; первая же запись возвращает его сама. Сам адрес раздела работает всегда.
  *
- * Ответ лежит в кеше вместе с версией GuestPageCache: любая правка в админке меняет версию, и он считается заново.
- * Версия — внутри записи, а не в ключе: иначе файлы кеша копятся (A584).
+ * Ответ лежит в кеше вместе с версией: сохранение или удаление записи этих разделов меняет версию, и он считается заново.
+ * Общая версия страниц (GuestPageCache) не годится: её двигают и служебные отметки во время показа главной — ответ
+ * считался бы каждый раз. Версия — внутри записи, а не в ключе: иначе файлы кеша копятся (A584).
  */
 class SectionFill
 {
     /** Разделы, которые прячутся пустыми. Остальные видны всегда. */
     public const SECTIONS = ['packages', 'loans', 'perks', 'reviews'];
+
+    /** Чьё сохранение меняет ответ. */
+    private const MODELS = [ServicePackage::class, Loan::class, Perk::class, Review::class, Bank::class];
+
+    private const VERSION = 'section_fill.v';
 
     private const TTL = 600;
 
@@ -33,6 +40,14 @@ class SectionFill
     public function has(string $section, ?int $countryId = null): bool
     {
         return ! in_array($section, self::SECTIONS, true) || $this->map($countryId ?? $this->country->id())[$section];
+    }
+
+    /** Слушатель eloquent.saved и eloquent.deleted. */
+    public static function modelChanged(Model $model): void
+    {
+        if (in_array($model::class, self::MODELS, true) && ! Cache::add(self::VERSION, 2, now()->addYear())) {
+            Cache::increment(self::VERSION);
+        }
     }
 
     /** @return array<string, bool> */
@@ -49,7 +64,7 @@ class SectionFill
     private function cached(int $id): array
     {
         try {
-            $version = (int) Cache::get(GuestPageCache::VERSION, 1);
+            $version = (int) Cache::get(self::VERSION, 1);
             $hit = Cache::get('section_fill.'.$id);
             if (is_array($hit) && ($hit['version'] ?? null) === $version) {
                 return $hit['map'];

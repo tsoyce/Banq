@@ -77,6 +77,11 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\Event::listen('eloquent.saved: *', fn (string $e, array $m) => \App\Http\Middleware\GuestPageCache::modelChanged($m[0]));
         \Illuminate\Support\Facades\Event::listen('eloquent.deleted: *', fn (string $e, array $m) => \App\Http\Middleware\GuestPageCache::modelChanged($m[0], deleted: true));
 
+        // A606 · первая запись раздела возвращает его в меню сразу
+        foreach (['saved', 'deleted'] as $event) {
+            \Illuminate\Support\Facades\Event::listen('eloquent.'.$event.': *', fn (string $e, array $m) => \App\Support\SectionFill::modelChanged($m[0]));
+        }
+
         // A13 · Бегущая строка в шапке витрины. A40: типы контента и порядок — из админки (App\Services\Ticker\Ticker)
         View::composer('layouts.app', function ($view) {
             $ticker = app(\App\Services\Ticker\Ticker::class);

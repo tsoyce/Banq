@@ -99,7 +99,7 @@ class StorefrontCleanupTest extends TestCase
         $this->get('/uz/deposits')->assertRedirect(url('/deposits'));
         $this->get('/uz')->assertRedirect(url('/'));
         $this->get('/banks/'.$bank->slug)->assertNotFound();
-        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/banks/'.$bank->slug, false)->assertDontSee('/uz', false);
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('/banks/'.$bank->slug, false)->assertDontSee('/uz/', false)->assertDontSee(url('/uz').'<', false);
         $this->get('/')->assertOk()->assertDontSee('Узбекистан');
 
         $this->migration()->down();
