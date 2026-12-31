@@ -140,4 +140,19 @@ class StorefrontCleanupTest extends TestCase
         $this->get('/ssylki')->assertNotFound();
         $this->get('/oferta')->assertOk();
     }
+
+    /** A613 · описание сайта не обещает скрытые разделы; свой текст админа остаётся. */
+    public function test_description_drops_hidden_sections_but_keeps_own_text(): void
+    {
+        $m = require database_path('migrations/2026_12_31_020000_drop_empty_sections_from_description.php');
+        $value = fn () => \App\Models\Setting::query()->where('key', 'site.description')->value('value');
+
+        app(Settings::class)->set(['site.description' => 'Новости и аналитика о банках: вклады, карты, пакеты услуг, платёжные системы, кредиты, рейтинги и отзывы.']);
+        $m->up();
+        $this->assertSame(Settings::defaults()['site.description'], $value());
+
+        app(Settings::class)->set(['site.description' => 'Мой текст про кредиты']);
+        $m->up();
+        $this->assertSame('Мой текст про кредиты', $value());
+    }
 }
