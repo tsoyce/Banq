@@ -1,21 +1,26 @@
-{{-- A62 · Hero-слайдер: главные материалы крупно (обложка на весь блок, затемнение, большой заголовок),
-     автосмена с полосками прогресса, стрелки, свайп, пауза при наведении; справа — список «Главное» (наведение переключает слайд).
-     Alpine heroSlider (resources/js/home.js). Без JS — первый слайд и обычные ссылки. --}}
+{{-- A62 · Hero-слайдер: главные материалы крупно, автосмена с полосками прогресса, стрелки, свайп, пауза при наведении.
+     A616 · плоско: сверху рисунок или обложка, под ним заголовок на ровном цвете рубрики (не поверх картинки). Рядом — по настройке:
+     лучшая ставка по вкладам с выбором срока (widgets._best_rate) или список «Главное» (наведение переключает слайд).
+     Alpine heroSlider (resources/js/app.js). Без JS — первый слайд и обычные ссылки. --}}
 @php($slides = $d['slides'] ?? collect())
-@if ($slides->isNotEmpty())
 @php($n = $slides->count())
-@php($withList = ($s['list'] ?? true) && ! $narrow && $n > 1)
+@php($byTerm = $d['byTerm'] ?? [])
+@php($side = $narrow ? 'none' : ($s['side'] ?? 'rate'))
+@php($side = $side === 'rate' && ! $byTerm ? 'list' : $side){{-- ставок в стране нет — список материалов --}}
+@php($withList = $side === 'list' && $n > 1)
+@if ($n || $side === 'rate')
+@if ($side === 'rate')<div class="{{ $n ? 'home-top' : '' }}">@endif
+@if ($n)
 <section class="hero {{ $withList ? 'has-list' : '' }}" x-data="heroSlider({{ $n }}, {{ (int) ($s['interval'] ?? 7) }})" @mouseenter="hold(true)" @mouseleave="hold(false)" @focusin="hold(true)" @focusout="hold(false)"
          aria-roledescription="карусель" aria-label="{{ $w['title'] ?: 'Главное' }}" data-reveal>
     <div class="hero-stage" @touchstart.passive="touch($event)" @touchend.passive="swipe($event)" @keydown.left.prevent="prev()" @keydown.right.prevent="next()">
         @foreach ($slides as $i => $p)
-            <a href="{{ $p->url() }}" class="hero-slide {{ $i === 0 ? 'is-on' : '' }}" :class="{ 'is-on': cur === {{ $i }} }" :aria-hidden="cur !== {{ $i }}" :tabindex="cur === {{ $i }} ? 0 : -1"
+            <a href="{{ $p->url() }}" style="--c: {{ ($p->section?->is_active ? $p->section->colorOrDefault() : $p->category?->colorOrDefault()) ?? '#7b5cff' }}" class="hero-slide {{ $i === 0 ? 'is-on' : '' }}" :class="{ 'is-on': cur === {{ $i }} }" :aria-hidden="cur !== {{ $i }}" :tabindex="cur === {{ $i }} ? 0 : -1"
                aria-roledescription="слайд" aria-label="{{ $i + 1 }} из {{ $n }}: {{ $p->title }}" @if ($i > 0) aria-hidden="true" tabindex="-1" @endif>
-                <span class="hero-media">@include('blog._cover', ['post' => $p, 'eager' => $i === 0, 'c' => 'hero-img', 'imgSizes' => '(min-width: 1024px) 820px, 100vw'])</span>
-                <span class="hero-shade" aria-hidden="true"></span>
+                <span class="hero-media">@include('blog._cover', ['post' => $p, 'eager' => $i === 0, 'c' => 'hero-img', 'imgSizes' => '(min-width: 1024px) 820px, 100vw', 'lineStep' => 12])</span>
                 <span class="hero-body">
                     <span class="hero-meta">
-                        @if ($p->category)<span class="hero-chip" style="--c: {{ $p->category->colorOrDefault() }}">{{ $p->category->name }}</span>@else<span class="hero-chip">{{ $p->kindLabel() }}</span>@endif
+                        @if ($p->section?->is_active || $p->category)<span class="hero-chip">{{ $p->section?->is_active ? $p->section->name : $p->category->name }}</span>@else<span class="hero-chip">{{ $p->kindLabel() }}</span>@endif
                         @if ($p->is_featured)<span class="hero-chip is-star">@include('partials.icon', ['i' => 'star', 'c' => 'w-3 h-3']) главное</span>@endif
                         @if ($p->published_at)<span class="opacity-75">{{ $p->published_at->isToday() ? 'сегодня, '.$p->published_at->format('H:i') : day_format($p->published_at) }}</span>@endif
                     </span>
@@ -62,4 +67,6 @@
         </div>
     @endif
 </section>
+@endif
+@if ($side === 'rate')@include('widgets._best_rate', ['byTerm' => $byTerm])</div>@endif
 @endif

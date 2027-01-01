@@ -1,22 +1,16 @@
-{{-- A33 · Список карт (целиком и как частичный HTML для fetch с X-Partial). --}}
+{{-- A33 · Список карт (целиком и как частичный HTML для fetch с X-Partial). A619 · карты плитками с числом линиями; порядок задаёт «В карте важнее всего». --}}
 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1 pb-4">
     <p class="font-semibold shrink-0">
         <span class="font-display text-2xl tabular">{{ $offers->count() }}</span>
         <span class="muted">{{ plural($offers->count(), 'карта', 'карты', 'карт') }}</span>
     </p>
-    {{-- A36 · лента сортировок без системного скроллбара --}}
-    <x-hscroll label="Сортировка" class="flex-1 min-w-[12rem] hscroll-end">
-        @foreach (\App\Services\Cards\CardFilters::SORTS as $key => $label)
-            <a href="{{ route('cards.index', $filters->query(['sort' => $key === 'score' ? null : $key])) }}"
-               class="pill !py-1.5 !text-sm whitespace-nowrap {{ $filters->sort === $key ? 'is-active' : '' }}"
-               @click.prevent="$refs.sort.value = '{{ $key }}'; changed()">{{ $label }}</a>
-        @endforeach
-    </x-hscroll>
+    <a href="{{ route('cards.index', $filters->query(['sort' => $filters->sort === 'bank' ? null : 'bank'])) }}" class="pill !py-1.5 !text-sm {{ $filters->sort === 'bank' ? 'is-active' : '' }}"
+       @click.prevent="focus('{{ $filters->sort === 'bank' ? 'score' : 'bank' }}')">Сначала надёжные банки</a>
 </div>
 
-<div class="grid gap-3">
+<div class="{{ $offers->isEmpty() ? '' : 'card-plates' }}">
     @forelse ($offers as $i => $o)
-        @include('cards._offer', ['o' => $o, 'first' => $i === 0 && $filters->sort === 'score', 'i' => $i])
+        @include('cards._plate', ['o' => $o, 'i' => $i, 'sort' => $filters->sort])
     @empty
         <div class="card p-12 text-center space-y-4">
             <span class="icon-tile mx-auto">@include('partials.icon', ['i' => 'card'])</span>

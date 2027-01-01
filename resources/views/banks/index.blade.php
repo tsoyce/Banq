@@ -1,4 +1,5 @@
-{{-- A18 · Каталог банков: лидер объективного рейтинга, поиск, сортировка, карточки с тремя цифрами. --}}
+{{-- A18 · Каталог банков: лидер объективного рейтинга, поиск, сортировка, карточки с тремя цифрами.
+     A620 · у карточки — код банка линиями на его цвете; лучшая ставка крупно. --}}
 @php use App\Enums\RatingKind; @endphp
 @extends('layouts.app', [
     'title' => 'Банки '.(country()?->genitive() ?? '').' — ставки, рейтинги, отзывы',
@@ -90,42 +91,25 @@
                 $rank = $s->rank(RatingKind::Objective);
             @endphp
             <div class="relative min-w-0">{{-- A53 · обёртка: кнопка сравнения не может лежать внутри ссылки --}}
-            <a href="{{ route('banks.show', $b) }}" class="card lift bank-card group min-w-0 h-full" @if ($i < 9) data-reveal style="--d: {{ 0.03 * $i }}s" @endif>
-                <div class="flex items-center gap-4 pr-12">
-                    {{ $b->markHtml() }}
-                    <div class="min-w-0 flex-1">
-                        <p class="font-display font-bold text-[19px] tracking-tight truncate group-hover:underline underline-offset-4 decoration-2 decoration-[var(--brand-1)]">{{ $b->displayName() }}</p>
-                        <p class="text-[13px] muted truncate">{{ $b->name }}</p>
-                    </div>
-                    @if ($rank && $sort !== 'name')<span class="kicker tabular whitespace-nowrap" title="Место в объективном рейтинге"><b>#{{ $rank }}</b></span>@endif
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                    @if (! $b->isRegular() || $b->is_state)<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)]" title="{{ $b->kindEnum()->hint() }}">{{ $b->isRegular() ? 'госбанк' : $b->kindEnum()->label() }}</span>@endif{{-- A207 --}}
-                    @if ($b->deposit_insured)<span class="chip">@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 text-[var(--ok)]']) {{ country()?->guaranteeName() ?? 'гарантия' }}</span>@endif
-                    @foreach ($st['types'] as $t)<span class="chip">{{ mb_strtolower($t->label()) }}</span>@endforeach
-                </div>
-                <div class="plate cells cols-3 mt-auto !rounded-[var(--radius-sm)]">
-                    <div>
-                        <p class="cell-label">Ставка до</p>
-                        <p class="font-display font-bold text-[22px] tabular mt-1">{{ $st['best'] ? rate_format($st['best']->rate) : '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="cell-label">Рейтинг</p>
-                        <p class="font-display font-bold text-[22px] tabular mt-1">{{ $s->objective['has_data'] ? score_format($s->score(RatingKind::Objective)) : '—' }}</p>
-                    </div>
-                    <div>
-                        <p class="cell-label">Народный</p>
-                        <p class="font-display font-bold text-[22px] tabular mt-1 flex items-center gap-1">
-                            @if ($s->people)@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4 text-[var(--s-people)]']){{ score_format($s->people['score']) }}@else<span class="faint">—</span>@endif
-                        </p>
-                    </div>
-                </div>
-                <div class="flex items-center justify-between text-sm">
-                    <span class="muted">{{ $st['offers'] ? $st['offers'].' '.plural($st['offers'], 'вклад', 'вклада', 'вкладов') : 'вкладов пока нет' }}@if ($s->people) · {{ $s->people['count'] }} {{ plural($s->people['count'], 'отзыв', 'отзыва', 'отзывов') }}@endif</span>
-                    <span class="font-semibold flex items-center gap-1">Подробнее @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4 transition group-hover:translate-x-0.5'])</span>
-                </div>
+            <a href="{{ route('banks.show', $b) }}" class="card lift bank-tile group min-w-0 h-full" @if ($i < 9) data-reveal style="--d: {{ 0.03 * $i }}s" @endif>
+                <span class="plate-art" style="--c: {{ $b->brand_color ?: '#8b5cf6' }}" aria-hidden="true"><canvas data-lines="t:{{ $b->mark() }}" data-s="7" data-z="2.1"></canvas>@if ($b->logo)<span class="absolute left-3 top-3">{{ $b->markHtml('!w-11 !h-11') }}</span>@endif</span>
+                <span class="bank-tile-in">
+                    <span class="flex items-start justify-between gap-4">
+                        <span class="min-w-0">
+                            <b class="block font-display font-bold text-[1.35rem] leading-tight tracking-tight group-hover:underline underline-offset-4">{{ $b->displayName() }}</b>
+                            <span class="block text-sm muted mt-1">{{ $st['offers'] ? $st['offers'].' '.plural($st['offers'], 'вклад', 'вклада', 'вкладов') : 'вкладов пока нет' }}@if ($s->people), {{ $s->people['count'] }} {{ plural($s->people['count'], 'отзыв', 'отзыва', 'отзывов') }}@endif</span>
+                        </span>
+                        @if ($st['best'])<span class="text-right shrink-0"><small class="block text-sm muted">ставка до</small><b class="num-card tabular !text-[1.6rem]">{{ rate_format($st['best']->effective_rate ?? $st['best']->rate) }}</b></span>@endif
+                    </span>
+                    <span class="flex flex-wrap items-center gap-1.5 mt-auto">
+                        @if ($s->objective['has_data'])<span class="chip" title="Рейтинг по открытым данным{{ $rank ? ', место '.$rank : '' }}">@include('partials.icon', ['i' => 'star', 'c' => 'w-3.5 h-3.5']) {{ score_format($s->score(RatingKind::Objective)) }}@if ($rank && $sort !== 'name') · место {{ $rank }}@endif</span>@endif
+                        @if ($s->people)<span class="chip" title="Народный рейтинг">@include('partials.icon', ['i' => 'users', 'c' => 'w-3.5 h-3.5']) {{ score_format($s->people['score']) }}</span>@endif
+                        @if (! $b->isRegular() || $b->is_state)<span class="chip !bg-[var(--ink)] !text-[var(--ink-text)]" title="{{ $b->kindEnum()->hint() }}">{{ $b->isRegular() ? 'госбанк' : $b->kindEnum()->label() }}</span>@endif{{-- A207 --}}
+                        @if ($b->deposit_insured)<span class="chip">@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 text-[var(--ok)]']) {{ country()?->guaranteeName() ?? 'гарантия' }}</span>@endif
+                    </span>
+                </span>
             </a>
-            @include('partials.compare-toggle', ['type' => 'banks', 'item' => $b, 'class' => 'absolute top-[30px] right-[22px] lg:top-[34px] lg:right-[26px] z-10'])
+            @include('partials.compare-toggle', ['type' => 'banks', 'item' => $b, 'class' => 'absolute top-[18px] right-[18px] z-10'])
             </div>
         @empty
             <div class="card p-10 text-center sm:col-span-2 2xl:col-span-3">

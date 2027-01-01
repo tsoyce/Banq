@@ -21,6 +21,7 @@ class LivePanelsTest extends TestCase
 
     public function test_empty_site_keeps_plain_tiles(): void
     {
+        $this->homeWidgets(['ratings', []], ['products', []]);
         $this->get('/')->assertOk()
             ->assertSee('ratingBanner(', false)
             ->assertDontSee('class="prod-bars"', false)
@@ -34,6 +35,7 @@ class LivePanelsTest extends TestCase
         (new PaymentSystemSeeder)->run();
         app(DepositImporter::class)->import(base_path('tests/fixtures/deposits-matrix.xlsx'), 'deposits.xlsx', sheets: ['Лист2']);
 
+        $this->homeWidgets(['ratings', []], ['products', []]);
         $res = $this->get('/')->assertOk();
         $html = $res->getContent();
 

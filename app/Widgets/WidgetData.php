@@ -68,7 +68,7 @@ class WidgetData
         array_push($this->shown, ...$featured->pluck('id')->all());
         $rest = $source === 'featured' ? collect() : $this->posts($n - $featured->count());
 
-        return ['slides' => $featured->concat($rest)->values()];
+        return ['slides' => $featured->concat($rest)->values(), 'byTerm' => ($s['side'] ?? 'rate') === 'rate' ? $this->byTerm() : []];
     }
 
     private function typeNews(array $s): array
@@ -109,8 +109,26 @@ class WidgetData
         $cat = $s['category'] ?? '';
         $section = PostSection::findCached($s['section'] ?? null); // A135
 
-        return ['section' => $section, 'posts' => $this->posts(max(1, min(12, (int) ($s['count'] ?? 6))), fn ($q) => $q->when($cat, fn ($x) => $x->where('category_id', (int) $cat))
+        return ['tabs' => ($s['tabs'] ?? false) && ! $section && ! $cat ? $this->sectionTabs() : collect(), // A617
+            'section' => $section, 'posts' => $this->posts(max(1, min(12, (int) ($s['count'] ?? 6))), fn ($q) => $q->when($cat, fn ($x) => $x->where('category_id', (int) $cat))
             ->when($section, fn ($x) => $x->where('section_id', $section->id)))];
+    }
+
+    /** A617 · Разделы журнала переключателем над сеткой: число публикаций и по три свежие в каждом (одним запросом). */
+    private function sectionTabs(int $each = 3): Collection
+    {
+        $sections = PostSection::cached();
+        $counts = $sections->isEmpty() ? collect() : Post::query()->published()->forCountry()->whereNotNull('section_id')
+            ->selectRaw('section_id, count(*) as n')->groupBy('section_id')->pluck('n', 'section_id');
+        $sections = $sections->filter(fn ($sec) => ($counts[$sec->id] ?? 0) > 0);
+        if ($sections->count() < 2) {
+            return collect();
+        }
+        $ranked = Post::query()->published()->forCountry()->whereIn('section_id', $sections->pluck('id'))->select(['id'])
+            ->selectRaw('row_number() over (partition by section_id order by published_at desc, id desc) as rn');
+        $posts = Post::query()->feed()->whereIn('id', \Illuminate\Support\Facades\DB::query()->fromSub($ranked, 'r')->where('rn', '<=', $each)->select('id'))->get()->groupBy('section_id');
+
+        return $sections->map(fn ($sec) => ['section' => $sec, 'count' => (int) $counts[$sec->id], 'posts' => $posts->get($sec->id, collect())->values()])->values();
     }
 
     /** A135 · Разделы журнала: число публикаций и свежие заголовки (уже показанные выше не исключаются — это навигация). */
@@ -185,7 +203,13 @@ class WidgetData
     {
         $top = $this->market->top(max(1, min(12, (int) ($s['count'] ?? 6))));
 
-        return ['leaders' => $this->market->leaders(), 'top' => $top, 'best' => $this->market->rates()->first()];
+        return ['top' => $top, 'best' => $this->market->rates()->first(), 'byTerm' => $this->byTerm(), 'count' => max(1, min(12, (int) ($s['count'] ?? 6)))];
+    }
+
+    /** A616 · Лучшие ставки по срокам — общие для «Лучшей ставки» рядом со слайдером и блока вкладов. */
+    private function byTerm(): array
+    {
+        return $this->remember('byTerm', fn () => $this->market->byTerm(12));
     }
 
     private function typeProducts(array $s): array
@@ -211,6 +235,7 @@ class WidgetData
             'loanRate' => app(LoanCatalog::class)->stats()['best']?->baseRate(),
             'deposits' => $this->market->rates()->pluck('deposit_product_id')->unique()->count(),
             'banks' => Bank::query()->active()->inCountry()->count(),
+            'leader' => app(RatingBoard::class)->top(RatingKind::Objective, 1)->first(), // A617 · плитка «Рейтинги»
         ];
     }
 
@@ -221,10 +246,10 @@ class WidgetData
         if (! $user) {
             return [];
         }
-        $n = max(1, min(6, (int) ($s['count'] ?? 3)));
+        $n = max(0, min(6, (int) ($s['count'] ?? 3))); // A617 · 0 — без списка статей
         $mine = fn ($q) => $q->where('author_id', $user->id)->where('kind', '!=', 'news');
-        $posts = $this->posts($n, $mine);
-        if ($posts->isEmpty()) { // всё авторское уже в Hero — повторяем, чем оставить главную без автора
+        $posts = $n ? $this->posts($n, $mine) : collect();
+        if ($n && $posts->isEmpty()) { // всё авторское уже в Hero — повторяем, чем оставить главную без автора
             $posts = $mine(Post::query()->feed())->limit($n)->get();
         }
 

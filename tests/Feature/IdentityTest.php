@@ -22,6 +22,7 @@ class IdentityTest extends TestCase
     public function test_author_widget_shows_founder_posts_without_news(): void
     {
         $founder = $this->admin();
+        $this->homeWidgets(['author', ['count' => 3, 'rating' => true]]);
         Post::create(['title' => 'Моё мнение о кэшбэке', 'slug' => 'opinion', 'status' => 'published', 'published_at' => now()->subHour(), 'kind' => 'article', 'author_id' => $founder->id]);
         Post::create(['title' => 'Короткая новость рынка', 'slug' => 'news-1', 'status' => 'published', 'published_at' => now()->subMinutes(5), 'kind' => 'news', 'author_id' => $founder->id]);
 
@@ -55,6 +56,6 @@ class IdentityTest extends TestCase
         $m->up(); // второй раз — без дубля
 
         $this->assertSame(['hero', 'author', 'pulse'], Widget::query()->where('area', 'home_top')->orderBy('sort')->pluck('type')->all());
-        $this->assertSame('author', app(WidgetRegistry::class)->defaults('home_top')[1][0]);
+        $this->assertContains('author', array_column(app(WidgetRegistry::class)->defaults('home_bottom'), 0)); // A617
     }
 }

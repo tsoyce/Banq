@@ -14,7 +14,7 @@
         <nav class="text-sm muted flex items-center gap-2"><a href="{{ route('home') }}" class="hover:text-[var(--text)]">Главная</a><span class="faint">/</span><span>Поиск</span></nav>
         <h1 class="font-display font-bold text-3xl sm:text-4xl leading-tight">
             @if ($q !== '' && $res)
-                {{ $res['total'] ? trans_choice(':n результат|:n результата|:n результатов', $res['total'], ['n' => number_format($res['total'], 0, ',', ' ')]) : 'Ничего не нашлось' }}
+                {{ $res['total'] ? number_format($res['total'], 0, ',', ' ').' '.plural($res['total'], 'результат', 'результата', 'результатов') : 'Ничего не нашлось' }}
             @else
                 Поиск
             @endif

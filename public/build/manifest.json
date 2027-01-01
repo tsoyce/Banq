@@ -52,7 +52,7 @@
     "src": "node_modules/@fontsource-variable/onest/files/onest-vietnamese-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-ClqYlni5.css",
+    "file": "assets/app-DXdJ17bR.css",
     "name": "app",
     "names": [
       "app.css"
@@ -76,11 +76,12 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BoI4riCL.js",
+    "file": "assets/app-Bw9KTtY-.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
+      "resources/js/lines.js",
       "resources/js/lightbox.js",
       "resources/js/editor.js",
       "resources/js/sheet.js"
@@ -96,6 +97,12 @@
     "file": "assets/lightbox-CXABiR-C.js",
     "name": "lightbox",
     "src": "resources/js/lightbox.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/lines.js": {
+    "file": "assets/lines-acpGZZkp.js",
+    "name": "lines",
+    "src": "resources/js/lines.js",
     "isDynamicEntry": true
   },
   "resources/js/sheet.js": {

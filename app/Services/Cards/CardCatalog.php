@@ -75,9 +75,22 @@ class CardCatalog
             'fee' => $list->sortBy(fn (CardOffer $o) => [$o->card->yearlyFee() ?? PHP_INT_MAX, -$o->score]),
             'grace' => $list->sortByDesc(fn (CardOffer $o) => [(int) $o->card->grace_days, $o->score]),
             'balance' => $list->sortByDesc(fn (CardOffer $o) => [(float) $o->card->balance_rate, $o->score]),
+            'cash' => $list->sortByDesc(fn (CardOffer $o) => [(float) $o->card->free_cash_limit, $o->score]), // A619
             'bank' => $list->sortByDesc(fn (CardOffer $o) => [$o->bankScore?->score(RatingKind::Objective) ?? 0, $o->score]),
             default => $list->sortByDesc(fn (CardOffer $o) => [$o->score, (float) $o->card->cashback_max]),
         };
+    }
+
+    /** @return list<string> A619 · по каким числам есть что сравнивать: переключатель не предлагает пустые */
+    public function focuses(): array
+    {
+        $has = [
+            'cashback' => fn (Card $c) => (float) $c->cashback_max > 0, 'fee' => fn (Card $c) => $c->yearlyFee() !== null,
+            'cash' => fn (Card $c) => (float) $c->free_cash_limit > 0, 'grace' => fn (Card $c) => (int) $c->grace_days > 0,
+            'balance' => fn (Card $c) => (float) $c->balance_rate > 0,
+        ];
+
+        return array_values(array_filter(array_keys(CardFilters::FOCUS), fn ($k) => ! isset($has[$k]) || $this->all()->contains($has[$k])));
     }
 
     /** @return array<string, int> вид → число карт (A54: в выбранной аудитории; null — во всех) */

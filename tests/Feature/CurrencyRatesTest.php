@@ -113,6 +113,7 @@ class CurrencyRatesTest extends TestCase
         $this->fakeNbrk();
         app(CurrencyRates::class)->sync($this->kz());
 
+        $this->homeWidgets(['pulse', []]);
         $html = $this->get('/')->assertOk()->assertSee('fxPulse(4, 4)', false)->getContent();
         preg_match_all('/<span class="fx-pulse-code">.*?<\/span>([A-Z]{3})<\/span>/s', $html, $m);
         $this->assertSame(['USD', 'EUR', 'RUB', 'CNY'], $m[1]);

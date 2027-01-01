@@ -22,31 +22,24 @@
 
     {{-- Бенто: о банке + лучшая ставка --}}
     <section class="grid grid-cols-6 gap-4 lg:gap-6">
-        <div class="card col-span-6 lg:col-span-4 p-6 lg:p-8 flex flex-col justify-between gap-7" data-reveal>
-            <div class="flex items-start gap-4">
-                {{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}
+        {{-- A620 · шапка в цвете банка: его код линиями во всю карточку --}}
+        <div class="bank-head col-span-6 lg:col-span-4" style="--c: {{ $bank->brand_color ?: '#8b5cf6' }}" data-reveal>
+            <canvas data-lines="t:{{ $bank->mark() }}" data-s="11" data-z="1.35" data-x="0.78" aria-hidden="true"></canvas>
+            <div class="bank-head-text flex items-start gap-4">
+                @if ($bank->logo){{ $bank->markHtml('!w-14 !h-14 !text-[0.8rem]') }}@endif{{-- A241 · загруженный логотип --}}
                 <div class="min-w-0">
-                    <h1 class="font-display font-bold text-[30px] sm:text-4xl leading-[1.1]">{{ $bank->displayName() }}</h1>
-                    <p class="muted mt-1">{{ $bank->name }}@if ($bank->name_kz && $bank->name_kz !== $bank->name) · {{ $bank->name_kz }}@endif</p>
+                    <h1>{{ $bank->displayName() }}</h1>
+                    <p class="opacity-80 mt-2">{{ $bank->name }}@if ($bank->name_kz && $bank->name_kz !== $bank->name) · {{ $bank->name_kz }}@endif</p>
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
                 {{-- A207 · тип организации --}}
-                <span class="chip {{ $bank->isRegular() ? '' : '!bg-[var(--ink)] !text-[var(--ink-text)]' }}" title="{{ $bank->kindEnum()->hint() }}">{{ $bank->kindEnum()->label() }}@if ($bank->is_state) · государственный@endif</span>
-                <span class="chip">@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5 '.($bank->deposit_insured ? 'text-[var(--ok)]' : '')]) {{ $bank->deposit_insured ? 'участник '.($bank->country?->guaranteeName() ?? 'гарантирования вкладов') : 'вклады не застрахованы' }}</span>
+                <span class="chip " title="{{ $bank->kindEnum()->hint() }}">{{ $bank->kindEnum()->label() }}@if ($bank->is_state) · государственный@endif</span>
+                <span class="chip">@include('partials.icon', ['i' => 'shield', 'c' => 'w-3.5 h-3.5']) {{ $bank->deposit_insured ? 'участник '.($bank->country?->guaranteeName() ?? 'гарантирования вкладов') : 'вклады не застрахованы' }}</span>
                 @if ($bank->license)<span class="chip">лицензия {{ $bank->license }}</span>@endif
                 @if ($bank->founded_year)<span class="chip">с {{ $bank->founded_year }} года</span>@endif
                 <span class="chip mono">{{ $bank->code }}</span>
             </div>
-            @if ($bank->description)<p class="text-[15px] leading-[1.55] max-w-2xl">{{ $bank->description }}</p>@endif
-            {{-- A207 · что можно сделать в банке: есть — ярко, нет — бледно и зачёркнуто --}}
-            @if ($bank->features !== null)
-                <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm" aria-label="Что можно сделать">
-                    @foreach (\App\Enums\BankFeature::cases() as $f)
-                        <li class="feat {{ $bank->hasFeature($f) ? 'on' : 'off' }}" title="{{ $bank->hasFeature($f) ? 'есть' : 'нет' }}">@include('partials.icon', ['i' => $bank->hasFeature($f) ? $f->icon() : 'x', 'c' => 'w-3.5 h-3.5']) {{ $f->label() }}</li>
-                    @endforeach
-                </ul>
-            @endif
             <div class="act-row flex flex-wrap gap-2">{{-- A396 · на телефоне — иконки --}}
                 <a href="#deposits" class="btn btn-primary act-main">Вклады банка @include('partials.icon', ['i' => 'arrow', 'c' => 'w-4 h-4'])</a>
                 <a href="#review-form" class="btn btn-ghost" title="Оставить отзыв" aria-label="Оставить отзыв">@include('partials.icon', ['i' => 'star', 'c' => 'w-4 h-4']) <span class="lbl">Оставить отзыв</span></a>
@@ -62,16 +55,30 @@
                 @if ($bestOffer)<span class="chip !bg-white/10 !text-current">{{ $bestOffer->product->type->label() }}</span>@endif
             </div>
             @if ($bestOffer)
-                <p class="num-hero"><span x-data x-count="{{ number_format((float) $bestOffer->rate->rate, 2, '.', '') }}">{{ number_format((float) $bestOffer->rate->rate, 2, ',', '') }}</span><sup class="text-[.45em] font-semibold align-[.9em] ml-0.5 opacity-60">%</sup></p>
+                <p class="num-hero"><span x-data x-count="{{ number_format((float) ($bestOffer->rate->effective_rate ?? $bestOffer->rate->rate), 2, '.', '') }}">{{ number_format((float) ($bestOffer->rate->effective_rate ?? $bestOffer->rate->rate), 2, ',', '') }}</span><sup class="text-[.45em] font-semibold align-[.9em] ml-0.5 opacity-60">%</sup></p>
                 <div class="text-sm">
                     <p class="font-semibold truncate">{{ $bestOffer->product->name }}</p>
-                    <p class="opacity-60">ГЭСВ {{ rate_format($bestOffer->rate->effective_rate) }} · с {{ $bestOffer->rate->valid_from->translatedFormat('j F Y') }}</p>
+                    <p class="opacity-60">@if ($bestOffer->rate->effective_rate !== null)По договору {{ rate_format($bestOffer->rate->rate) }}@endif @if ($bestOffer->rate->term_months)на {{ $bestOffer->rate->term_months }} мес., @endif с {{ $bestOffer->rate->valid_from->translatedFormat('j F Y') }}</p>
                 </div>
             @else
                 <p class="text-lg opacity-70">Ставок по вкладам пока нет в базе.</p>
             @endif
         </a>
     </section>
+
+    @if ($bank->description || $bank->features !== null)
+        <section class="card p-6 lg:p-8 space-y-4" data-reveal aria-label="О банке">
+            @if ($bank->description)<p class="text-[15px] leading-[1.55] max-w-2xl">{{ $bank->description }}</p>@endif
+            {{-- A207 · что можно сделать в банке: есть — ярко, нет — бледно и зачёркнуто --}}
+            @if ($bank->features !== null)
+                <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm" aria-label="Что можно сделать">
+                    @foreach (\App\Enums\BankFeature::cases() as $f)
+                        <li class="feat {{ $bank->hasFeature($f) ? 'on' : 'off' }}" title="{{ $bank->hasFeature($f) ? 'есть' : 'нет' }}">@include('partials.icon', ['i' => $bank->hasFeature($f) ? $f->icon() : 'x', 'c' => 'w-3.5 h-3.5']) {{ $f->label() }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    @endif
 
     {{-- Три рейтинга рядом --}}
     <section class="card p-2" data-reveal>
