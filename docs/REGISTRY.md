@@ -694,7 +694,7 @@ HTTP запрос
 ## 15. Журнал изменений и версия сайта — A110
 
 - **Каждый PR** добавляет `changelog/<номер PR>.md` (формат — `docs/CHANGELOG.md`): front matter `date`, `title`, `journal`, `summary`?, `version`?; разделы `### Новое / Улучшено / Исправлено / Техническое`. Версия = `0.<номер>`; текущая — у наибольшего номера.
-- Проверка: шаг «Запись в журнале изменений» в `.github/workflows/tests.yml` (только pull_request; пропуск — Dependabot и метка `no-changelog`) + `tests/Feature/ChangelogTest.php` (все файлы разбираются).
+- Проверка: `.github/workflows/changelog.yml` («Журнал», A621: отдельно от тестов; пропуск — черновик, Dependabot и метка `no-changelog`) + `tests/Feature/ChangelogTest.php` (все файлы разбираются).
 - Где видно: `footer-ver` в подвале (точка — выпуск за 3 дня), низ меню админки, «Система» в обзоре админки, мастер установки; `/changelog`; админка → Сайт → «Версии».
 - Что на сервере: `deploy.sh` пишет `storage/app/release.json` (`sha`, `deployed_at`); если `.git/HEAD` другой (откат) — показывается HEAD.
 

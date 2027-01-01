@@ -1,0 +1,31 @@
+name: Журнал
+
+# A621 · Каждый PR — новая версия сайта: нужен файл changelog/<номер PR>.md (что нового простыми словами, A110).
+# Номер известен только после создания PR, поэтому раньше первый прогон падал на этом шаге, не начав тестов: 37 из 52
+# красных прогонов. Теперь это отдельная проверка: тестам не мешает, черновик не трогает.
+# Метка no-changelog — для PR, которые не меняют сайт; Dependabot пропускается сам.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  entry:
+    name: Запись о версии
+    if: >-
+      !github.event.pull_request.draft && github.actor != 'dependabot[bot]' &&
+      !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -f "changelog/$PR.md" ]; then
+            echo "::error file=changelog/$PR.md::Добавь changelog/$PR.md — что нового для посетителей (формат: docs/CHANGELOG.md)"
+            exit 1
+          fi
+          echo "changelog/$PR.md на месте"

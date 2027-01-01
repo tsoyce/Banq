@@ -1,54 +1,29 @@
 name: Tests
 
+# A621 · Проверяем на том, на чём работает сайт: PHP 8.4 и MariaDB 11.4. Раньше весь набор шёл дважды, на SQLite и на
+# MariaDB 10.11: за всё время SQLite не поймала ничего, чего не поймала бы MariaDB, а наоборот бывало (A372).
+# По зелёному «Tests» на main сайт выкладывается сам (deploy.yml): имя файла и название не менять.
 on:
   push:
     branches: [master, main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tests:
     runs-on: ubuntu-latest
-    name: PHP 8.3
-    steps:
-      - uses: actions/checkout@v4
-      # A110 · Каждый PR — новая версия сайта: нужен файл changelog/<номер PR>.md (что нового простыми словами).
-      # Метка no-changelog — для PR, которые не меняют сайт (Dependabot пропускается сам).
-      - name: Запись в журнале изменений
-        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && !contains(github.event.pull_request.labels.*.name, 'no-changelog')
-        env:
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          if [ ! -f "changelog/$PR.md" ]; then
-            echo "::error file=changelog/$PR.md::Добавь changelog/$PR.md — что нового для посетителей (формат: docs/CHANGELOG.md)"
-            exit 1
-          fi
-          echo "changelog/$PR.md на месте"
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, gd, intl
-          coverage: none
-      - run: composer install --prefer-dist --no-interaction --no-progress
-      # A592 · Известные уязвимости в библиотеках, которые едут на сервер. Находка не держит выкладку, а видна в прогоне:
-      # иначе новая запись в базе уязвимостей остановила бы срочное исправление сайта
-      - name: Уязвимости в библиотеках
-        run: composer audit --no-dev || echo "::warning::В библиотеках есть известные уязвимости — composer update (см. шаг)"
-      - run: php artisan test --parallel
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci && npm run build
-
-  # A592 · То же на MariaDB: сайт работает на ней, а SQLite прощает длину строк, кавычки и несуществующие колонки
-  mariadb:
-    runs-on: ubuntu-latest
-    name: MariaDB
+    name: PHP 8.4 · MariaDB 11.4 (как на сайте)
+    timeout-minutes: 20
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: banq_test
@@ -61,11 +36,36 @@ jobs:
       DB_USERNAME: root
       DB_PASSWORD: root
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, sqlite, pdo_sqlite, gd, intl
           coverage: none
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: php artisan test --parallel
+
+  build:
+    runs-on: ubuntu-latest
+    name: Сборка и библиотеки
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      # A621 · На сервере нет Node: посетитель получает public/build из репозитория. Забытая сборка проходила зелёной,
+      # а сайт оставался со старыми стилями
+      - name: public/build собран из этого кода
+        run: |
+          changed=$(git status --porcelain -- public/build)
+          [ -z "$changed" ] && { echo "public/build совпадает с кодом"; exit 0; }
+          echo "$changed"
+          echo "::error title=public/build отстал от кода::Выполни npm run build и закоммить public/build"
+          exit 1
+      # A592 · Известные уязвимости в библиотеках, которые едут на сервер. Находка не держит выкладку, а видна в прогоне:
+      # иначе новая запись в базе уязвимостей остановила бы срочное исправление сайта
+      - name: Уязвимости в библиотеках
+        if: always()
+        run: composer audit --locked --no-dev || echo "::warning title=Уязвимости в библиотеках::composer update, список — в шаге"

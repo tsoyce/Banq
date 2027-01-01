@@ -1,0 +1,66 @@
+name: Проба
+
+on:
+  push:
+    branches: [claude/checks-cleanup]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proba-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    name: PHP 8.4 · MariaDB 11.4 (как на сайте)
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: banq_test
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: banq_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, sqlite, pdo_sqlite, gd, intl
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan test --parallel
+
+  build:
+    runs-on: ubuntu-latest
+    name: Сборка и библиотеки
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci && npm run build
+      # A621 · На сервере нет Node: посетитель получает public/build из репозитория. Забытая сборка проходила зелёной,
+      # а сайт оставался со старыми стилями
+      - name: public/build собран из этого кода
+        run: |
+          changed=$(git status --porcelain -- public/build)
+          [ -z "$changed" ] && { echo "public/build совпадает с кодом"; exit 0; }
+          echo "$changed"
+          echo "::error title=public/build отстал от кода::Выполни npm run build и закоммить public/build"
+          exit 1
+      # A592 · Известные уязвимости в библиотеках, которые едут на сервер. Находка не держит выкладку, а видна в прогоне:
+      # иначе новая запись в базе уязвимостей остановила бы срочное исправление сайта
+      - name: Уязвимости в библиотеках
+        if: always()
+        run: composer audit --locked --no-dev || echo "::warning title=Уязвимости в библиотеках::composer update, список — в шаге"
