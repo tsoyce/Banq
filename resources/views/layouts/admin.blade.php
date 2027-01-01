@@ -43,9 +43,9 @@
                 @include('partials.icon', ['i' => 'search', 'c' => 'w-4 h-4 shrink-0']) <span class="admin-side-text">Поиск</span> <kbd class="admin-side-text ml-auto mono text-[11px]">⌘K</kbd>
             </button>
             <nav class="admin-nav" aria-label="Разделы админки">
-                <a href="{{ route('admin.dashboard') }}" class="admin-head {{ $onDashboard ? 'is-on' : '' }}" title="Обзор" @if ($onDashboard) aria-current="page" @endif>
+                @if ($role !== 'moderator')<a href="{{ route('admin.dashboard') }}" class="admin-head {{ $onDashboard ? 'is-on' : '' }}" title="Обзор" @if ($onDashboard) aria-current="page" @endif>
                     <span class="admin-head-icon">@include('partials.icon', ['i' => 'home', 'c' => 'w-[18px] h-[18px]'])</span> <span class="admin-side-text">Обзор</span>
-                </a>
+                </a>@endif{{-- A621 · у модератора обзора нет --}}
                 @foreach ($navGroups as $g)
                     @php
                         $groupBadge = collect($g['items'])->sum('badge');
@@ -71,7 +71,7 @@
                     {{-- A580 · аватар из профиля (своё фото или из TSOY ID), а не буква --}}
                     <a href="{{ route('account.index') }}" class="admin-side-me" title="Личный кабинет">
                         @include('partials.avatar', ['u' => auth()->user(), 'c' => '!w-9 !h-9 text-sm shrink-0'])
-                        <span class="admin-side-text min-w-0"><span class="block truncate">{{ auth()->user()->name }}</span><span class="admin-side-role text-xs block">{{ ['admin' => 'администратор', 'editor' => 'редактор'][$role] ?? $role }}</span></span>
+                        <span class="admin-side-text min-w-0"><span class="block truncate">{{ auth()->user()->name }}</span><span class="admin-side-role text-xs block">{{ mb_strtolower(\App\Support\StaffAccess::ROLES[$role] ?? $role) }}</span></span>
                     </a>
                     <form method="POST" action="{{ route('logout') }}">@csrf<button class="admin-side-btn" aria-label="Выйти" title="Выйти">@include('partials.icon', ['i' => 'logout', 'c' => 'w-[18px] h-[18px]'])</button></form>
                 </div>
@@ -92,7 +92,7 @@
         <header class="admin-top">
             @if ($onDashboard)<span></span>@else
             <nav class="admin-crumbs" aria-label="Хлебные крошки">
-                <a href="{{ route('admin.dashboard') }}">Админка</a>
+                <a href="{{ \App\Support\StaffAccess::home(auth()->user()) }}">Админка</a>
                 @if ($crumb)
                     <span aria-hidden="true">›</span><span>{{ $crumb[0]['label'] }}</span>
                     <span aria-hidden="true">›</span>
@@ -134,6 +134,7 @@
             </div>
         </header>
         <main class="admin-content {{ ($wide ?? false) ? 'is-wide' : '' }}">
+            @if ($role === 'tester')<div class="card px-5 py-4 text-sm muted" role="note">Вы смотрите админку как тестер: всё открыто на просмотр, сохранить ничего нельзя.</div>@endif{{-- A621 --}}
             @error('bulk')<div class="card px-5 py-4 text-sm error" role="alert">{{ $message }}</div>@enderror
             @yield('content')
         </main>
@@ -159,7 +160,7 @@
 {{-- A24 · Палитра поиска ⌘K / Ctrl+K. A70: разделы и действия — сразу, записи — с сервера. --}}
 @php
     $palettePages = collect($nav->items())->reject(fn ($it) => $it['soon'])->map(fn ($it) => ['title' => $it['label'], 'sub' => $it['group'], 'url' => $it['url'], 'keywords' => $it['keywords']])
-        ->prepend(['title' => 'Обзор', 'sub' => 'Админка', 'url' => route('admin.dashboard'), 'keywords' => 'дашборд главная статистика'])->values();
+        ->when($role !== 'moderator', fn ($c) => $c->prepend(['title' => 'Обзор', 'sub' => 'Админка', 'url' => route('admin.dashboard'), 'keywords' => 'дашборд главная статистика']))->values();
     $paletteActions = collect($nav->quickActions())->map(fn ($a) => ['title' => $a['label'], 'sub' => 'Создать', 'url' => $a['url'], 'keywords' => 'создать добавить новый'])->values();
 @endphp
 <div x-data="adminPalette('{{ route('admin.search') }}', @js($palettePages), @js($paletteActions))" @palette.window="show()" @keydown.window.prevent.meta.k="show()" @keydown.window.prevent.ctrl.k="show()" @keydown.escape.window="open = false"

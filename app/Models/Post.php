@@ -203,7 +203,7 @@ class Post extends Model
      */
     public static function countView(\Illuminate\Http\Request $request, int $id): bool
     {
-        if ($request->user()?->isStaff()) {
+        if ($request->user()?->worksInAdmin()) {
             return false;
         }
         $seen = (array) $request->session()->get('blog.seen', []);

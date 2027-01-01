@@ -22,7 +22,7 @@ app/
 ├─ Enums/RatingKind.php ............. A18 вид рейтинга: author / objective / people (подпись, иконка, цвет серии)
 ├─ Http/
 │  ├─ Middleware/EnsureInstalled.php  A03 глобальный: .env/APP_KEY, редирект на /install
-│  ├─ Middleware/EnsureAdmin.php .... A09 роль admin|editor для /admin
+│  ├─ Middleware/EnsureAdmin.php .... A09 вход в /admin; A621 модератор и тестер — по App\Support\StaffAccess
 │  ├─ Middleware/CountryPrefix.php .. A374 глобальный: /kz/deposits → /deposits со страной kz (атрибут country_prefix)
 │  ├─ Middleware/ResolveCountry.php . A21 текущая страна витрины (префикс A374 → ?country= → cookie → настройка)
 │  ├─ Middleware/GuestPageCache.php . A563 web, между ResolveCountry и Typography: готовый HTML страниц витрины для гостей (ROUTES, без параметров, без флеша и своих объявлений) на banq.page_cache.ttl; ключ — страна + путь, версия и отпечаток сборки внутри записи (A584); CSRF-метка; Post::countView на выдаче; версия растёт на eloquent.saved/deleted, кроме SILENT (AppServiceProvider)
@@ -229,6 +229,7 @@ tests/TestCase.php .................. A293 guardCacheWrites: объект в к�
 docs/PERFORMANCE.md ................. A295 методология производительности: правила, бюджет, замер, когда расширять сервер
 app/Support/CachePruner.php ......... A584 удаление просроченных файлов файлового кеша (banq:cache-prune)
 app/Support/SchedulerPulse.php ...... A150 пульс cron (кеш banq.schedule.pulse, раз в минуту): пока жив — ensureFresh новостей/курсов/соцсетей не запускаются из веб-запросов
+app/Support/StaffAccess.php ......... A621 роли админки: ROLES, INSIDE, sees() — меню, поиск, обзор; allows() — EnsureAdmin; home()
 app/Support/AdminScope.php .......... A46 страна в плашке админки (session admin.country) + страны сотрудника (users.admin_countries): apply/permits/clampCode
 resources/views/components/flag  A46/A405 <x-flag>: code|currency, round, c, fallback, tip (компонент — переменные страницы не утекают)
 resources/views/components/add-menu  A578 <x-add-menu :admin>: «Добавить» в шапке сайта и админки — щелчок = новая публикация, наведение/касание = меню из Navigation::quickActions (short, group); Alpine addMenu (app.js)
@@ -328,7 +329,7 @@ HTTP запрос
 | Таблица | Ключевые поля | Кто пишет | Кто читает |
 |---|---|---|---|
 | `settings` | key (unique), value json, group | Settings::set (установка, админка) | Support\Settings → все шаблоны |
-| `users` | + role: admin/editor/user | установка, (этап 3: регистрация) | Auth, EnsureAdmin |
+| `users` | + role: admin/editor/moderator/tester/user | установка, (этап 3: регистрация) | Auth, EnsureAdmin |
 | `banks` | code (unique), slug, aliases json, brand_color, status, **kind** (BankKind), **is_state**, **features** json (BankFeature) — A200 | BankSeeder, BankController, импорт | Home, админка, импорт |
 | `deposit_products` | bank_id, type, **kind** (DepositKind), state_support, insured, name, slug, can_replenish/withdraw, online_opening, min/max_amount, term_min/max, **interest_period / interest_to** (вместо capitalization), **early_withdrawal, early_rate, penalty_days, penalty_fee, early_note** — A200 | импорт (firstOrCreate) | Home, каталог (A14) |
 | `deposit_rates` | product_id, currency, term_months, amount_from/to, rate, effective_rate, valid_from, **valid_to (null = текущая)**, source, import_id | импорт | Home, каталог: null в term_months/amount_from = «любой срок/сумма» |

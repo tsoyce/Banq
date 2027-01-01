@@ -52,7 +52,7 @@
 - `countries` (A21) — ISO-код, slug, падежи названия, флаг, валюта и знак, валюты вкладов, регулятор, центробанк, **гарантирование вкладов с лимитами** (КФГД для KZ), meta. Банк принадлежит стране (`banks.country_id`), продукты/ставки/рейтинги — через банк. Витрина показывает текущую страну (`?country=`, cookie, настройка `country.default`).
 - `api_tokens` (A23) — токены API обмена данными (sha256, права read/write).
 - `settings` — key, value (json), group. Название, слоган, описание, логотип, фавикон, подвал, копирайт, **год основания проекта** (годы жизни считаются автоматически: «2026–2027»), соцсети, метрики.
-- `users` — + `role` (admin / editor / user).
+- `users` — + `role` (admin / editor / moderator / tester / user).
 
 ### Банки
 - `banks` — **country_id**, slug, code (BCC, FFIN… — уникален внутри страны), **aliases** (как банк пишут в Excel: Halyk, Forte, Homecredit…), name, name_kz, short_name, legal_name, bin, license, logo, brand_color, website, phone, swift, founded_year, deposit_insured (участник системы гарантирования своей страны; было is_kdif_member), status, sort.

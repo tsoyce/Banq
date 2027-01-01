@@ -20,6 +20,7 @@ use App\Models\Post;
 use App\Models\Review;
 use App\Support\AdminScope;
 use App\Support\Installation;
+use App\Support\StaffAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -39,7 +40,7 @@ class DashboardController extends Controller
         $q = function (string $key) use ($registry, $scope, $role): ?Builder {
             $r = $registry->all()[$key] ?? null;
 
-            return $r && in_array($role, $r->roles(), true) ? $scope->apply($r->query(), $r->countryScope(), $r->countryNullable()) : null;
+            return $r && StaffAccess::sees($role, $r->roles(), $r->key()) ? $scope->apply($r->query(), $r->countryScope(), $r->countryNullable()) : null;
         };
         $n = fn (string $key, ?\Closure $where = null) => ($b = $q($key)) ? ($where ? $where($b) : $b)->count() : null;
         $url = fn (string $key, array $params = []) => route('admin.resource.index', [$key, ...$params]);

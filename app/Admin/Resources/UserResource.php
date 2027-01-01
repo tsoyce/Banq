@@ -7,6 +7,7 @@ use App\Models\Country;
 use App\Models\User;
 use App\Support\AdminScope;
 use App\Support\Profile\ProfileFields;
+use App\Support\StaffAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
 /** A24 · Пользователи и роли (только для admin). Личный кабинет — отдельный модуль профиля. */
 class UserResource extends Resource
 {
-    public const ROLES = ['admin' => 'Администратор', 'editor' => 'Редактор', 'user' => 'Пользователь'];
+    public const ROLES = StaffAccess::ROLES;
 
     public function key(): string
     {
@@ -70,7 +71,7 @@ class UserResource extends Resource
             ['key' => 'role', 'label' => 'Роль', 'sort' => 'role', 'render' => fn (User $u) => self::html('<span class="chip">'.e(self::ROLES[$u->role] ?? $u->role).'</span>')],
             ['key' => 'countries', 'label' => 'Страны', 'render' => fn (User $u) => self::html($u->admin_countries
                 ? Country::query()->whereIn('id', $u->admin_countries)->ordered()->get()->map(fn ($c) => $c->flagImg('', false))->implode(' ')
-                : (in_array($u->role, ['admin', 'editor'], true) ? '<span class="faint text-xs">все</span>' : ''))], // A46
+                : ($u->worksInAdmin() ? '<span class="faint text-xs">все</span>' : ''))], // A46
             ['key' => 'reviews_count', 'label' => 'Отзывов', 'sort' => 'reviews_count', 'class' => 'tabular'],
             ['key' => 'created_at', 'label' => 'С нами с', 'sort' => 'created_at', 'render' => fn (User $u) => $u->created_at?->format('d.m.Y')],
         ];
@@ -121,6 +122,8 @@ class UserResource extends Resource
 
         return [
             'editor' => ['label' => 'Сделать редакторами', 'run' => $role('editor')],
+            'moderator' => ['label' => 'Сделать модераторами', 'run' => $role('moderator')],
+            'tester' => ['label' => 'Сделать тестерами', 'run' => $role('tester')],
             'user' => ['label' => 'Сделать пользователями', 'run' => $role('user')],
             'delete' => ['label' => 'Удалить', 'danger' => true, 'confirm' => 'Удалить пользователей вместе с их отзывами?',
                 'run' => fn (Collection $m, Request $req) => 'Удалено: '.$m->reject(fn ($u) => $u->is($req->user()))->each->delete()->count()],

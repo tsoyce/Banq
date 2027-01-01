@@ -117,7 +117,7 @@ class SsoController extends Controller
             'revoked_at' => null, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return redirect()->intended($user->isStaff() ? route('admin.dashboard') : route('account.index'));
+        return redirect()->intended($user->worksInAdmin() ? \App\Support\StaffAccess::home($user) : route('account.index'));
     }
 
     /**

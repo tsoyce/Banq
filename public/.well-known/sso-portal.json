@@ -4,6 +4,8 @@
   "roles": [
     { "slug": "admin", "title": "Администратор" },
     { "slug": "editor", "title": "Редактор" },
+    { "slug": "moderator", "title": "Модератор" },
+    { "slug": "tester", "title": "Тестер" },
     { "slug": "user", "title": "Читатель" }
   ],
   "branding": {

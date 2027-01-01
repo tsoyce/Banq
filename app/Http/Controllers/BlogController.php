@@ -141,7 +141,7 @@ class BlogController extends Controller
 
     public function show(Request $request, Post $post, PostRenderer $renderer): View
     {
-        $staff = (bool) $request->user()?->isStaff();
+        $staff = (bool) $request->user()?->previewsDrafts();
         abort_unless($post->isPublished() || $staff, 404);
 
         // Просмотр — раз в сессию, сотрудники не накручивают (A563: Post::countView, его же зовёт кеш страниц)
@@ -212,7 +212,7 @@ class BlogController extends Controller
         ], [], ['body' => 'комментарий']);
 
         $parent = isset($data['parent_id']) ? $post->comments()->whereKey($data['parent_id'])->first() : null;
-        $premod = (bool) settings('blog.premoderation', false) && ! $request->user()->isStaff();
+        $premod = (bool) settings('blog.premoderation', false) && ! $request->user()->moderates();
 
         $c = $post->comments()->create([
             'user_id' => $request->user()->id,
@@ -228,7 +228,7 @@ class BlogController extends Controller
 
     public function destroyComment(Request $request, Comment $comment): RedirectResponse
     {
-        abort_unless($comment->user_id === $request->user()->id || $request->user()->isStaff(), 403);
+        abort_unless($comment->user_id === $request->user()->id || $request->user()->moderates(), 403);
         $post = $comment->post;
         $comment->delete();
 

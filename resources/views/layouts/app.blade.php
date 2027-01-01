@@ -50,8 +50,8 @@
                 @if ($me->isStaff())
                     <x-add-menu />{{-- A576 · с сайта в редактор — один щелчок; A578 · и меню «Добавить» --}}
                 @endif
-                @if ($me->isStaff())
-                    <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost !p-2.5 hidden xl:inline-flex" aria-label="Админка" title="Админка">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A500: значок вместо подписи --}}
+                @if ($me->worksInAdmin())
+                    <a href="{{ \App\Support\StaffAccess::home($me) }}" class="btn btn-ghost !p-2.5 hidden xl:inline-flex" aria-label="Админка" title="Админка">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px]'])</a>{{-- A500: значок вместо подписи --}}
                 @endif
                 {{-- A28 · меню пользователя: кабинет, отзывы, избранное, настройки, выход. A582: «Мой профиль» убран — публичная карточка открывается из шапки кабинета --}}
                 <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
@@ -68,7 +68,7 @@
                         <a href="{{ route('account.reviews') }}" role="menuitem">@include('partials.icon', ['i' => 'pen', 'c' => 'w-[18px] h-[18px] muted']) Мои отзывы</a>
                         <a href="{{ route('account.favorites') }}" role="menuitem">@include('partials.icon', ['i' => 'heart', 'c' => 'w-[18px] h-[18px] muted']) Избранное</a>
                         <a href="{{ route('account.settings') }}" role="menuitem">@include('partials.icon', ['i' => 'settings', 'c' => 'w-[18px] h-[18px] muted']) Настройки</a>
-                        @if ($me->isStaff())<a href="{{ route('admin.dashboard') }}" role="menuitem">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px] muted']) Админка</a>@endif
+                        @if ($me->worksInAdmin())<a href="{{ \App\Support\StaffAccess::home($me) }}" role="menuitem">@include('partials.icon', ['i' => 'shield', 'c' => 'w-[18px] h-[18px] muted']) Админка</a>@endif
                         <form method="POST" action="{{ route('logout') }}" class="border-t border-[var(--line)] mt-1 pt-1">@csrf<button role="menuitem">@include('partials.icon', ['i' => 'logout', 'c' => 'w-[18px] h-[18px] muted']) Выйти</button></form>
                     </div>
                 </div>
