@@ -23,7 +23,7 @@ use RuntimeException;
 final class SsoUsers
 {
     /** Ступени ролей сайта: выше — больше прав. */
-    private const RANK = ['user' => 0, 'editor' => 1, 'admin' => 2];
+    private const RANK = ['user' => 0, 'tester' => 1, 'moderator' => 2, 'editor' => 3, 'admin' => 4];
 
     public static function resolve(array $claims, ?User $linking = null): User
     {
@@ -144,8 +144,9 @@ final class SsoUsers
     }
 
     /**
-     * Роль сайта по токену. Роли портала заведены — в roles наши слаги (admin, editor, user); не заведены —
-     * судим по access_level: 70+ администратор сервиса, 60+ редактор. null — scope roles не выдан, права не трогаем.
+     * Роль сайта по токену. Роли портала заведены — в roles наши слаги (admin, editor, moderator, tester, user); не заведены —
+     * судим по access_level: 70+ администратор, 60+ редактор, 55+ модератор. Тестера (A621) по числу не угадать:
+     * на той же ступени 50 стоят аудитор и поддержка, поэтому он — только по слову. null — scope roles не выдан, права не трогаем.
      */
     public static function roleFromClaims(array $claims): ?string
     {
@@ -158,6 +159,8 @@ final class SsoUsers
         return match (true) {
             in_array('admin', $roles, true) || $level >= 70 => 'admin',
             in_array('editor', $roles, true) || $level >= 60 => 'editor',
+            in_array('moderator', $roles, true) || $level >= 55 => 'moderator',
+            in_array('tester', $roles, true) => 'tester',
             default => 'user',
         };
     }

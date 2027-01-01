@@ -20,7 +20,7 @@ class PageController extends Controller
 
         if ($path !== '' && ! str_contains($path, '/') && in_array($request->method(), ['GET', 'HEAD'], true)) {
             $page = Page::query()->where('slug', mb_strtolower($path))->first();
-            if ($page && ($page->isPublished() || $request->user()?->isStaff())) {
+            if ($page && ($page->isPublished() || $request->user()?->previewsDrafts())) {
                 $page->load('author');
                 $rendered = $renderer->render($page);
 

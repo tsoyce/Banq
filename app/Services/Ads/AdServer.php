@@ -260,7 +260,7 @@ class AdServer
     /** Считать ли этот запрос (не бот, не сотрудник). */
     public function countable(Request $request): bool
     {
-        return ! preg_match(self::BOTS, (string) $request->userAgent()) && $request->userAgent() && ! $request->user()?->isStaff();
+        return ! preg_match(self::BOTS, (string) $request->userAgent()) && $request->userAgent() && ! $request->user()?->worksInAdmin();
     }
 
     /** +1 показ или клик: итог кампании и объявления + строка дня. Метка засчитывается один раз. */

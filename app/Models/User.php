@@ -76,10 +76,28 @@ class User extends Authenticatable
         return $this->hasMany(SavedComparison::class);
     }
 
-    /** A18 · Сотрудник портала (админка, модерация). */
+    /** A18 · Редакция: правит сайт и видит неопубликованное. */
     public function isStaff(): bool
     {
         return in_array($this->role, ['admin', 'editor'], true);
+    }
+
+    /** A621 · Следит за отзывами и комментариями: редакция и модератор. */
+    public function moderates(): bool
+    {
+        return $this->isStaff() || $this->role === 'moderator';
+    }
+
+    /** A621 · Видит черновики на сайте: редакция и тестер. */
+    public function previewsDrafts(): bool
+    {
+        return $this->isStaff() || $this->role === 'tester';
+    }
+
+    /** A621 · Открыта ли админка — целиком или частью (App\Support\StaffAccess). */
+    public function worksInAdmin(): bool
+    {
+        return in_array($this->role, \App\Support\StaffAccess::INSIDE, true);
     }
 
     /** A28 · В избранном ли вклад/банк. */

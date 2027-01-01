@@ -7,6 +7,7 @@ use App\Models\Harvest;
 use App\Models\NewsItem;
 use App\Models\Review;
 use App\Models\User;
+use App\Support\StaffAccess;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -37,7 +38,7 @@ class Navigation
             $items = [];
             foreach ($g['items'] as $it) {
                 $it = $this->resolve($it);
-                if ($it && in_array($role, $it['roles'], true)) {
+                if ($it && StaffAccess::sees($role, $it['roles'], $it['key'])) {
                     $items[] = $it;
                 }
             }
@@ -87,6 +88,9 @@ class Navigation
     public function quickActions(?User $user = null): array
     {
         $role = ($user ?? auth()->user())?->role;
+        if (! in_array($role, ['admin', 'editor'], true)) { // A621 · модератор и тестер ничего не создают
+            return [];
+        }
         $out = [];
         // A578 · short — подпись в меню «Добавить» (как «Запись / Страницу» у WordPress), group — разделы меню
         foreach ([

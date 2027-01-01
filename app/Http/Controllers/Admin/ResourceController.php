@@ -10,6 +10,7 @@ use App\Services\Exchange\DataExchange;
 use App\Services\Exchange\EntityRegistry;
 use App\Services\Exchange\ImportOptions;
 use App\Support\AdminScope;
+use App\Support\StaffAccess;
 use App\Support\Tariffs\ChangeLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -31,7 +32,7 @@ class ResourceController extends Controller
     private function resource(Request $request, string $key): Resource
     {
         $r = $this->registry->get($key);
-        abort_unless(in_array($request->user()?->role, $r->roles(), true), 403);
+        abort_unless(StaffAccess::sees($request->user()?->role, $r->roles(), $r->key()), 403);
 
         return $r;
     }

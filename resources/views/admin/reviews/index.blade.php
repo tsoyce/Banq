@@ -74,7 +74,7 @@
                             @if ($url)<a href="{{ $url }}#review-{{ $r->id }}" target="_blank" class="hover:underline">{{ $r->targetTitle() }}</a>@else{{ $r->targetTitle() }}@endif
                             @if ($r->country)<span class="muted font-normal text-sm">· {{ $r->country->name }}</span>@endif</p>
                         <p class="text-xs muted mt-1">
-                            {{ $u->name }} · {{ $u->email }} · {{ $r->updated_at->format('d.m.Y H:i') }} · IP {{ $r->ip ?? '—' }}
+                            {{ $u->name }}@if (auth()->user()->isStaff()) · {{ $u->email }}@endif · {{ $r->updated_at->format('d.m.Y H:i') }}@if (auth()->user()->isStaff()) · IP {{ $r->ip ?? '—' }}@endif{{-- A621 · адрес и IP — только редакции --}}
                         </p>
                         <p class="text-xs muted mt-0.5">Автор: на сайте {{ $u->created_at?->diffForHumans(null, true) ?? '—' }}, отзывов {{ $u->reviews_count }}@if ($u->rejected_count), отклонено <b class="text-[var(--bad)]">{{ $u->rejected_count }}</b>@endif @if ($r->usageLabel())· клиент {{ $r->usageLabel() }}@endif</p>
                     </div>
