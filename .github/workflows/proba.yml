@@ -12,23 +12,61 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    name: PHP 8.4 · MariaDB 11.4 (как на сайте)
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: banq_test
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: banq_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, sqlite, pdo_sqlite, gd, intl
+          coverage: none
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan test --parallel
+
   build:
     runs-on: ubuntu-latest
     name: Сборка и библиотеки
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      # Стили собираются и по шаблонам из vendor (@source в resources/css/app.css): без них public/build выходит другим
+      - run: composer install --prefer-dist --no-interaction --no-progress
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci && npm run build
       # A621 · На сервере нет Node: посетитель получает public/build из репозитория. Забытая сборка проходила зелёной,
       # а сайт оставался со старыми стилями
-      - name: Чем отличается
-        if: always()
+      - name: public/build собран из этого кода
         run: |
-          f=$(git diff --name-only -- public/build | grep css | head -1)
-          git show HEAD:$f | sed 's/}/}\n/g' | sort > /tmp/old; cat public/build/assets/app-*.css | sed 's/}/}\n/g' | sort > /tmp/new
-          diff /tmp/old /tmp/new | head -60 || true
-          git checkout -q -- public/build; git clean -fdq public/build
-          git fetch -q --depth 1 origin main; git checkout -q FETCH_HEAD; npm run build >/dev/null 2>&1; echo "== main"; git status --porcelain -- public/build
+          changed=$(git status --porcelain -- public/build)
+          [ -z "$changed" ] && { echo "public/build совпадает с кодом"; exit 0; }
+          echo "$changed"
+          echo "::error title=public/build отстал от кода::Выполни npm run build и закоммить public/build"
+          exit 1
+      # A592 · Известные уязвимости в библиотеках, которые едут на сервер. Находка не держит выкладку, а видна в прогоне:
+      # иначе новая запись в базе уязвимостей остановила бы срочное исправление сайта
+      - name: Уязвимости в библиотеках
+        if: always()
+        run: composer audit --locked --no-dev || echo "::warning title=Уязвимости в библиотеках::composer update, список — в шаге"
