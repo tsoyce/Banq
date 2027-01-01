@@ -30,18 +30,54 @@ class DepositCatalog
             ->get();
 
         $offers = $products->map(function (DepositProduct $p) use ($f) {
-            $best = $p->currentRates->sortByDesc(fn (DepositRate $r) => [(float) $r->rate, (float) $r->effective_rate])->first();
+            // A618 · на заданный срок лучшая — по ГЭСВ, как и порядок списка
+            $best = $p->currentRates->sortByDesc(fn (DepositRate $r) => $f->termDefault
+                ? [(float) ($r->effective_rate ?? $r->rate), (float) $r->rate] : [(float) $r->rate, (float) $r->effective_rate])->first();
             if (! $best) {
                 return null;
             }
-            // Без суммы в фильтре доход считаем «с 1 млн ₸ за год» — чтобы сортировка по доходу работала всегда
-            $income = Income::calc($f->amount ?? 1_000_000, $f->term ?? 12, (float) $best->rate, $best->effective_rate === null ? null : (float) $best->effective_rate,
+            // Без суммы в фильтре доход считаем с примера суммы за год (DepositFilters::sum) — чтобы сортировка по доходу работала всегда
+            $income = Income::calc($f->sum(), $f->term ?? 12, (float) $best->rate, $best->effective_rate === null ? null : (float) $best->effective_rate,
                 period: $p->interest_period, capitalize: $p->capitalized() ?? true); // A205 · по порядку выплаты процентов
 
             return new DepositOffer($p, $best, $p->currentRates->count(), $income);
         })->filter();
 
         return $this->sort($offers, $f->sort)->values();
+    }
+
+    /**
+     * A618 · Ставка по срокам для раскрытой строки: одним запросом на весь список, под ту же валюту и сумму.
+     *
+     * @param  Collection<int, DepositOffer>  $offers
+     * @return Collection<int, DepositOffer>
+     */
+    public function withTerms(Collection $offers, DepositFilters $f): Collection
+    {
+        if ($offers->isEmpty()) {
+            return $offers;
+        }
+        $terms = $this->termRates($offers->map(fn (DepositOffer $o) => $o->product->id)->all(), $f);
+
+        return $offers->each(fn (DepositOffer $o) => $o->terms = $terms[$o->product->id] ?? []);
+    }
+
+    /**
+     * Ставки вкладов по срокам: id вклада => срок => ['rate', 'effective'] — лучшая на срок для валюты и суммы фильтра.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, array<int, array{rate: float, effective: ?float}>>
+     */
+    public function termRates(array $ids, DepositFilters $f): array
+    {
+        return DepositRate::query()->current()->whereIn('deposit_product_id', $ids)
+            ->whereNotNull('term_months')->where('currency', $f->currency)
+            ->where(fn ($w) => $w->whereNull('amount_from')->orWhere('amount_from', '<=', $f->sum()))
+            ->where(fn ($w) => $w->whereNull('amount_to')->orWhere('amount_to', '>=', $f->sum()))
+            ->get(['deposit_product_id', 'term_months', 'rate', 'effective_rate'])->groupBy('deposit_product_id')
+            ->map(fn ($list) => $list->groupBy('term_months')->sortKeys()
+                ->map(fn ($l) => $l->sortByDesc(fn ($r) => (float) ($r->effective_rate ?? $r->rate))->first())
+                ->map(fn ($r) => ['rate' => (float) $r->rate, 'effective' => $r->effective_rate === null ? null : (float) $r->effective_rate])->all())->all();
     }
 
     /** Лучшая ставка конкретного вклада под сумму/срок/валюту (для сравнения). */

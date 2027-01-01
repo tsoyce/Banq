@@ -91,4 +91,17 @@ abstract class TestCase extends BaseTestCase
     {
         return User::factory()->create(['role' => 'admin']);
     }
+
+    /** A617 · Поставить на главную только эти виджеты: [вид, настройки], … (остальные зоны главной — пустые). */
+    protected function homeWidgets(array ...$rows): void
+    {
+        \App\Models\Widget::query()->whereIn('area', ['home_top', 'home_main', 'home_aside', 'home_bottom'])->delete();
+        foreach ($rows as $i => [$type, $settings]) {
+            \App\Models\Widget::query()->create(['area' => 'home_top', 'type' => $type, 'settings' => $settings, 'sort' => $i, 'is_active' => true]);
+        }
+        foreach (['home_main', 'home_aside', 'home_bottom'] as $area) {
+            \App\Models\Widget::query()->create(['area' => $area, 'type' => 'html', 'settings' => [], 'sort' => 0, 'is_active' => false]);
+        }
+        app(\App\Widgets\WidgetRegistry::class)->flush();
+    }
 }

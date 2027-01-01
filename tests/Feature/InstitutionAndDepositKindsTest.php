@@ -85,7 +85,7 @@ class InstitutionAndDepositKindsTest extends TestCase
         $this->assertSame('если забрать раньше 30 дней — банк удержит комиссию 0,5% от суммы', $halyk->earlyLabel());
         $this->assertSame('ежедневно на вклад', $daily->interestLabel());
         $this->get('/deposits/'.$halyk->slug)->assertOk()->assertSee('банк удержит комиссию')->assertSee('В конце срока на счёт или карту');
-        $this->get('/deposits')->assertSee('штраф за досрочное')->assertSee('каждый день');
+        $this->get('/deposits')->assertSee('штраф за досрочное')->assertSee('ежедневно на вклад'); // A618: порядок процентов — в раскрытой строке
 
         $this->get('/deposits/compare?ids='.$daily->id.','.$halyk->id)->assertOk()->assertSee('Досрочное изъятие')->assertSee('пересчитают по ставке 1,00%');
     }

@@ -23,7 +23,10 @@ class AdminTest extends TestCase
 
     public function test_home_renders_with_and_without_data(): void
     {
-        $this->get('/')->assertOk()->assertSee('Вклады: лучшие ставки')->assertSee('Калькулятор дохода'); // A61 · главная из виджетов
+        $this->get('/')->assertOk()->assertSee('Топ ставок')->assertSee('Ставок по вкладам пока нет'); // A61 · главная из виджетов
+        (new \Database\Seeders\BankSeeder)->run();
+        app(\App\Services\Import\DepositImporter::class)->import(base_path('tests/fixtures/deposits-matrix.xlsx'), 'deposits.xlsx', sheets: ['Лист2']);
+        $this->get('/')->assertOk()->assertSee('Лучшая ставка')->assertSee('Сколько принесёт'); // A616
     }
 
     public function test_admin_requires_admin_role(): void

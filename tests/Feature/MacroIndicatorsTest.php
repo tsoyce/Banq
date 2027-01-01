@@ -112,14 +112,14 @@ class MacroIndicatorsTest extends TestCase
         $m->put($this->kz(), 'key_rate', 15.75, '2026-10-27');
         $m->put($this->kz(), 'inflation', 9.2, '2026-11-01', true);
 
+        $this->homeWidgets(['pulse', []]);
         $html = $this->get('/')->assertOk()->assertSee('macro-pulse', false)->assertSee('aria-label="Ставка и инфляция"', false)
             ->assertSee('Базовая ставка')->assertSee('15,75')->assertSee('с 27 октября 2026')->getContent();
         $this->assertStringContainsString('fxPulse(2, 5)', $html);
         $this->assertStringNotContainsString('fx-pulse-all', $html); // курса во второй плитке нет
 
         // в админке выбран курс — плитка как раньше
-        Widget::create(['area' => 'home_top', 'type' => 'pulse', 'settings' => ['second' => 'fx'], 'sort' => 1, 'is_active' => true]);
-        app(\App\Widgets\WidgetRegistry::class)->flush();
+        $this->homeWidgets(['pulse', ['second' => 'fx']]);
         $this->get('/')->assertOk()->assertDontSee('macro-pulse', false);
     }
 

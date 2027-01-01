@@ -74,6 +74,10 @@
                 </figure>
             @endif
 
+            @unless ($post->coverUrl()){{-- A620 · без картинки — рисунок по теме --}}
+                <div class="post-hero-cover post-hero-art" aria-hidden="true">@include('blog._cover', ['post' => $post, 'lineStep' => 13])</div>
+            @endunless
+
             {{-- Оглавление для телефона/планшета --}}
             @if (count($toc) > 2)
                 <details class="toc-inline">
@@ -131,6 +135,11 @@
     <aside class="post-rail hidden xl:block sticky top-[88px] space-y-5">
         @if (count($toc) > 1)
             <nav class="card p-5" x-data="tocSpy" aria-label="Содержание">
+                @if (collect($toc)->where('level', 2)->count() > 1){{-- A620 · рисунок меняется вслед за чтением: тема → номер раздела --}}
+                    <div class="toc-art" style="--c: {{ ($post->section?->is_active ? $post->section->colorOrDefault() : $post->category?->colorOrDefault()) ?? '#7b5cff' }}" aria-hidden="true">
+                        <canvas data-lines="{{ $art = \App\Support\LineArt::forPost($post) }}" :data-lines="n ? 't:' + n : '{{ $art }}'" data-s="9" data-z="0.9"></canvas>
+                    </div>
+                @endif
                 <p class="kicker mb-3">Содержание</p>
                 <ol class="toc">
                     @foreach ($toc as $h)

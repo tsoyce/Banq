@@ -39,9 +39,9 @@ class WidgetsTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('class="hero', false)->assertSee('heroSlider(', false)
             ->assertSee('Главная новость дня')
-            // A68 · данных по стране нет — не «—» и нули, а аккуратное «собирается»
-            ->assertSee('class="card pulse-empty"', false)->assertSee('собирается')->assertDontSee('Лучшая ставка по вкладу')
-            ->assertSee('Рейтинг банков')->assertSee('Продукты и сервисы')
+            ->assertDontSee('best-rate', false)         // A616 · ставок нет — рядом список «Главное»
+            ->assertSee('hero-list', false)->assertSee('Ставок по вкладам пока нет')
+            ->assertDontSee('pulse-empty', false)       // A617 · «Большие цифры» больше не в наборе по умолчанию
             ->assertDontSee('Все вклады Казахстана')   // старый герой «про вклады»
             ->assertDontSee('Halyk депозит');           // и захардкоженные «Сейчас ищут»
     }
@@ -53,6 +53,7 @@ class WidgetsTest extends TestCase
         $this->makePost('one', ['is_featured' => true]);
         $this->makePost('two', ['published_at' => now()->subHour()]);
 
+        $this->homeWidgets(['hero', []], ['pulse', []]);
         $html = $this->get('/')->assertOk()->assertSee('class="pulse" data-count=', false)
             ->assertDontSee('pulse-empty', false)->assertDontSee('данные скоро')->getContent();
         $this->assertStringNotContainsString(">0</span></span>", $html);

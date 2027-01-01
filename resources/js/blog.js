@@ -144,7 +144,9 @@ export default function registerBlog(Alpine) {
     // Оглавление: подсветка раздела, который сейчас читают
     Alpine.data('tocSpy', () => ({
         active: null,
+        n: 0, // A620 · какой заголовок верхнего уровня читают: его номер рисуется линиями над содержанием
         init() {
+            const tops = [...document.querySelectorAll('#post-body h2[id]')].map((h) => h.id);
             const heads = [...document.querySelectorAll('#post-body h2[id], #post-body h3[id]')];
             if (!heads.length) return;
             let queued = false; // A282: раз в кадр
@@ -152,7 +154,13 @@ export default function registerBlog(Alpine) {
                 queued = false;
                 let cur = heads[0].id;
                 for (const h of heads) if (h.getBoundingClientRect().top < 140) cur = h.id;
-                if (cur !== this.active) this.active = cur;
+                if (cur !== this.active) {
+                    this.active = cur;
+                    let top = -1;
+                    for (const h of heads) { if (tops.includes(h.id)) top = tops.indexOf(h.id); if (h.id === cur) break; }
+                    this.n = heads[0].getBoundingClientRect().top < 140 ? top + 1 : 0;
+                } else if (this.n && cur === heads[0].id && heads[0].getBoundingClientRect().top >= 140) this.n = 0;
+                else if (!this.n && heads[0].getBoundingClientRect().top < 140) this.n = Math.max(1, tops.indexOf(cur) + 1);
             };
             addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
             update();

@@ -1,12 +1,13 @@
 {{-- A262 · «От автора»: основатель крупно (подпись TA), его свежие статьи и обзоры, авторский рейтинг банков.
-     Данные — WidgetData::typeAuthor; без автора или без его материалов блок не показывается. --}}
+     Данные — WidgetData::typeAuthor; без автора или без его материалов блок не показывается.
+     A617 · «Сколько показать» = 0 — одной строкой: имя, девиз и ссылки. --}}
 @php($u = $d['user'] ?? null)
 @php($posts = $d['posts'] ?? collect())
-@if ($u && $posts->isNotEmpty())
-<section class="card author-w {{ $narrow ? 'is-narrow' : '' }}" data-reveal aria-label="{{ $w['title'] ?: 'От автора' }}">
+@if ($u && ($d['total'] ?? 0))
+<section class="card author-w {{ $narrow ? 'is-narrow' : '' }} {{ $posts->isEmpty() ? 'is-line' : '' }}" data-reveal aria-label="{{ $w['title'] ?: 'От автора' }}">
     <img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="author-w-mark" aria-hidden="true">
     <div class="author-w-who">
-        <p class="kicker">{{ $w['title'] ?: 'От автора' }}</p>
+        @if ($posts->isNotEmpty())<p class="kicker">{{ $w['title'] ?: 'От автора' }}</p>@endif
         <a href="{{ route('author') }}" class="author-w-person group">
             <span class="author-w-ava">
                 @if ($u->avatarUrl())<img src="{{ $u->avatarUrl() }}" {{ img_attrs($u->avatarUrl(), '64px') }} alt="">@else<img src="{{ asset('images/brand/ta-tsoy.svg') }}" alt="" class="is-mono">@endif
@@ -23,6 +24,7 @@
         </div>
     </div>
 
+    @if ($posts->isNotEmpty())
     <ol class="author-w-posts">
         @foreach ($posts as $p)
             <li><a href="{{ $p->url() }}" class="author-w-post group">
@@ -34,6 +36,7 @@
             </a></li>
         @endforeach
     </ol>
+    @endif
 
     @if ($d['top']->isNotEmpty() && ! $narrow)
         <a href="{{ route('ratings', ['by' => 'author']) }}#table" class="author-w-rating">

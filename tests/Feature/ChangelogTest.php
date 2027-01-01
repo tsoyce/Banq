@@ -55,7 +55,7 @@ class ChangelogTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         Changelog::releases();                                  // кладёт в кэш
         $again = Changelog::releases();                         // читает из кэша
-        $this->assertSame(now()->year, $again[0]['date']->year);
+        $this->assertInstanceOf(\Carbon\CarbonInterface::class, $again[0]['date']); // A614: было сравнение с текущим годом — тест сломался 1 января
         $this->assertSame(Changelog::current()['date']->toDateString(), $again[0]['date']->toDateString());
         \Illuminate\Support\Facades\Cache::flush();
     }

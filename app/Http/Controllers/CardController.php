@@ -27,7 +27,7 @@ class CardController extends Controller
             'systems' => $this->catalog->systems(),
             'banks' => $this->catalog->banks(),
             'currencies' => $this->catalog->currencies(),
-            'stats' => $this->catalog->stats($filters->audience), // A54
+            'focuses' => $this->catalog->focuses(), // A619
         ];
 
         if ($request->header('X-Partial') === 'results') {

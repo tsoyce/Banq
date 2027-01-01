@@ -29,12 +29,17 @@ class DepositCatalogTest extends TestCase
         return DepositProduct::where('type', $type)->whereHas('bank', fn ($q) => $q->where('code', $code))->sole();
     }
 
-    public function test_catalog_lists_offers_sorted_by_rate(): void
+    public function test_catalog_lists_offers_sorted_by_income(): void
     {
         $res = $this->get('/deposits')->assertOk()->assertSee('Вклады')->assertSee('Freedom Bank');
         $offers = $res->viewData('offers');
         $this->assertGreaterThan(10, $offers->count());
-        $rates = $offers->map(fn ($o) => (float) $o->rate->rate)->all();
+        $sums = $offers->map(fn ($o) => round($o->income, 2))->all(); // A618: было по ставке
+        $sorted = $sums;
+        rsort($sorted);
+        $this->assertSame($sorted, $sums);
+
+        $rates = $this->get('/deposits?sort=rate')->viewData('offers')->map(fn ($o) => (float) $o->rate->rate)->all();
         $sorted = $rates;
         rsort($sorted);
         $this->assertSame($sorted, $rates);

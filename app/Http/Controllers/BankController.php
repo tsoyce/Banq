@@ -121,7 +121,8 @@ class BankController extends Controller
         abort_unless($bank->isOpen(), 404);
         app(CurrentCountry::class)->set($bank->country); // A21 · страница живёт в стране банка
         $score = $this->board->for($bank);
-        $offers = $catalog->search(new DepositFilters(banks: [$bank->slug]));
+        $filters = new DepositFilters(banks: [$bank->slug], sort: 'effective');
+        $offers = $catalog->withTerms($catalog->search($filters), $filters); // A618
 
         return view('banks.show', [
             'bank' => $bank,

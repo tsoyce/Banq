@@ -255,7 +255,7 @@ class PeopleRatingTest extends TestCase
         $this->get('/ratings/people/mortgage')->assertNotFound();
         $this->get('/ratings')->assertOk()->assertSee('Что хвалят клиенты')->assertSee($cards[0]->name);
 
-        // виджет главной «Свежие отзывы» — в наборе по умолчанию
+        $this->homeWidgets(['reviews', []]);
         $this->get('/')->assertOk()->assertSee('Свежие отзывы');
         // отзывы другой страны не видны в ленте
         $uz = Country::create(['code' => 'UZ', 'name' => 'Узбекистан', 'currency' => 'UZS', 'is_active' => true]);

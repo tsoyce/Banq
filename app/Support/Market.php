@@ -66,4 +66,33 @@ class Market
     {
         return $this->rates()->unique(fn ($r) => $r->product->bank_id.'-'.$r->product->type->value)->take($limit)->values();
     }
+
+    /** A616 · Сумма, под которую показываем лучшие ставки на главной (порог вклада не выше). */
+    public const SAMPLE = 1_000_000;
+
+    /**
+     * A616 · Лучшие ставки по срокам: срок (мес.) => ставки, по одной на банк, по ГЭСВ. Ставки на разные сроки не смешиваются:
+     * 18% на три месяца и 15% на год — не одно и то же. Ставки без срока (старая матрица) — только если сроков нет ни у кого (ключ 0).
+     *
+     * @return array<int, Collection<int, DepositRate>>
+     */
+    public function byTerm(int $limit = 6, array $terms = [3, 6, 12, 24]): array
+    {
+        $currency = $this->country->currency();
+        $fit = $this->rates()->filter(fn ($r) => $r->currency === $currency
+            && (float) $r->amount_from <= self::SAMPLE && ($r->amount_to === null || (float) $r->amount_to >= self::SAMPLE)
+            && (float) $r->product->min_amount <= self::SAMPLE);
+        $pick = fn (Collection $rates) => $rates->sortByDesc(fn ($r) => [(float) ($r->effective_rate ?? $r->rate), (float) $r->rate])
+            ->unique(fn ($r) => $r->product->bank_id)->take($limit)->values();
+
+        $out = [];
+        foreach ($terms as $m) {
+            $rates = $fit->where('term_months', $m);
+            if ($rates->isNotEmpty()) {
+                $out[$m] = $pick($rates);
+            }
+        }
+
+        return $out ?: ($fit->isEmpty() ? [] : [0 => $pick($fit)]);
+    }
 }

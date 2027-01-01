@@ -12,8 +12,10 @@
         ['gift', 'Пакеты услуг', $d['packages'] ? $d['packages'].' '.plural($d['packages'], 'пакет', 'пакета', 'пакетов') : 'Тарифы обслуживания', route('packages.index'), '', 'packages'],
         ['globe', 'Платёжные системы', $d['systems'].' '.plural($d['systems'], 'система', 'системы', 'систем').' и уровни карт', route('payment-systems.index'), '', 'systems'],
         ['loan', 'Кредиты', ($d['loans'] ?? 0) ? $d['loans'].' '.plural($d['loans'], 'программа', 'программы', 'программ') : 'Ставки, платёж и переплата', route('loans.index'), '', 'loans'], // A84
+        ['star', 'Рейтинги', 'По открытым данным, от автора и от людей', route('ratings'), '', 'ratings'], // A617
+        ['bank', 'Банки', $d['banks'].' '.plural($d['banks'], 'банк', 'банка', 'банков').' страны', route('banks.index'), '', 'banks'], // A617
     ];
-    $tiles = array_values(array_filter($tiles, fn ($t) => app(\App\Support\SectionFill::class)->has($t[5]))); // A606 · пустые разделы не показываем
+    $tiles = array_values(array_filter($tiles, fn ($t) => in_array($t[5], ['ratings', 'banks'], true) ? $d['banks'] > 0 : app(\App\Support\SectionFill::class)->has($t[5]))); // A606 · пустые разделы не показываем
 @endphp
 <section class="space-y-4" data-reveal>
     @if ($w['title'])@include('widgets._head', ['title' => $w['title'], 'icon' => 'layers'])@endif
@@ -28,6 +30,8 @@
                     @elseif ($key === 'packages' && $cheap)
                         @php $fee = $cheap->monthly_fee ?? $cheap->annual_fee; @endphp
                         <span class="prod-num">{{ number_format((float) $fee, 0, ',', "\u{202F}") }}&nbsp;{{ currency_symbol($cheap->bank->country?->currency) }}<small>{{ $cheap->monthly_fee !== null ? '/мес' : '/год' }}</small></span>
+                    @elseif ($key === 'ratings' && ($d['leader'] ?? null))
+                        <span class="prod-num">{{ score_format($d['leader']->score(\App\Enums\RatingKind::Objective)) }}<small> из 5</small></span>
                     @elseif ($key === 'loans' && ($d['loanRate'] ?? null))
                         <span class="prod-num"><small>от</small> {{ rate_format($d['loanRate']) }}</span>
                     @endif
@@ -59,6 +63,8 @@
                             {{ $text }} · кэшбэк до {{ percent_format($topCards->first()->cashback_max) }} в {{ $topCards->first()->name }}
                         @elseif ($key === 'packages' && $cheap)
                             {{ $text }} · {{ $cheap->name }}, {{ $cheap->bank->displayName() }}
+                        @elseif ($key === 'ratings' && ($d['leader'] ?? null))
+                            Первый по открытым данным: {{ $d['leader']->bank->displayName() }}
                         @else
                             {{ $text }}
                         @endif

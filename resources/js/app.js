@@ -294,6 +294,52 @@ export function depositIncome(amount, months, rate, effective = null, cap = true
 const money = (v) => Math.round(v).toLocaleString('ru-RU') + '\u00A0' + (document.documentElement.dataset.currency || '₸');
 const parseMoney = (s) => +(String(s).replace(/\D/g, '')) || 0;
 
+// A616 · Главная: срок вклада общий у «Лучшей ставки» и «Топа ставок»
+Alpine.store('term', { m: null, set(m) { this.m = m; } });
+Alpine.data('bestRate', (nums = {}, first = 0) => ({
+    v: nums[first] || 0,
+    raf: 0,
+    init() {
+        if (this.$store.term.m === null) this.$store.term.set(first);
+        this.$watch('$store.term.m', (m) => this.roll(nums[m] || 0));
+    },
+    get text() { return this.v.toFixed(2).replace('.', ','); },
+    roll(to) { // цифра перебегает к новой
+        cancelAnimationFrame(this.raf);
+        if (reduced) { this.v = to; return; }
+        const from = this.v, t0 = performance.now();
+        const step = (t) => {
+            const k = Math.min(1, Math.max(0, (t - t0) / 600));
+            this.v = from + (to - from) * (1 - (1 - k) ** 4);
+            if (k < 1) this.raf = requestAnimationFrame(step);
+        };
+        this.raf = requestAnimationFrame(step);
+    },
+}));
+const TERM_WORDS = { 0: 'год', 1: 'месяц', 3: '3 месяца', 6: 'полгода', 12: 'год', 24: '2 года', 36: '3 года' };
+Alpine.data('topRates', (lists = {}, first = 0) => ({
+    pick: 0,
+    amount: 1_000_000,
+    init() {
+        if (this.$store.term.m === null) this.$store.term.set(first);
+        this.$watch('$store.term.m', () => (this.pick = 0));
+    },
+    get months() { return this.$store.term.m || 12; },
+    row() { const l = lists[this.$store.term.m ?? first] || []; return l[this.pick] || l[0] || { rate: 0, eff: null, bank: '', name: '', url: '#' }; },
+    // Рядом стоит расчёт — щелчок по строке считает её доход, условия открывает кнопка под расчётом. На узком экране, с Ctrl/⌘ и без JS — ссылка на вклад
+    choose(e, i) {
+        if (!this.$root.querySelector('#calc') || window.innerWidth < 1100 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        this.pick = i;
+    },
+    income() { const r = this.row(); return depositIncome(this.amount, this.months, r.rate, r.eff); },
+    termWord() { return TERM_WORDS[this.$store.term.m ?? first] || this.months + ' мес.'; },
+    caption() { const r = this.row(); return `${r.name}, ${r.bank}, на ${this.termWord()}`; },
+    setAmount(e) { this.amount = Math.min(1e10, parseMoney(e.target.value)); e.target.value = money(this.amount); },
+    fill() { return Math.max(0, Math.min(100, (this.amount - 1e5) / 99e3)); },
+    money,
+}));
+
 // A14 · Список сравнения (до 4 вкладов) — в localStorage, общий для всех страниц.
 // A33 · Фабрика: $store.compare — вклады, $store.cardCompare — карты (свой ключ и адрес сравнения).
 const compareStore = (key, path, type = null, forms = ['вклад', 'вклада', 'вкладов']) => ({
@@ -400,8 +446,10 @@ const catalogFilters = (target, skip = {}) => ({
         clearTimeout(this.timer);
         this.timer = setTimeout(() => this.load(), delay);
     },
+    defaults() { return skip; },
     async load() {
         const form = this.$refs.form;
+        const skip = this.defaults();
         const params = new URLSearchParams();
         for (const [k, v] of new FormData(form)) {
             const val = k === 'amount' ? String(parseMoney(v) || '') : v;
@@ -433,8 +481,56 @@ const catalogFilters = (target, skip = {}) => ({
     money,
     parseMoney,
 });
-Alpine.data('depositFilters', () => catalogFilters('deposit-results', { currency: 'KZT', sort: 'rate', kind: 'standard' }));
-Alpine.data('cardFilters', () => catalogFilters('card-results', { sort: 'score' })); // A33
+// A618 · Вклады: сумма и срок — крупно, у них есть значения по умолчанию (как в DepositFilters: год; миллион, а в валюте — 10 000).
+Alpine.data('depositFilters', (o = {}) => {
+    const sample = (cur) => (['USD', 'EUR', 'CNY', 'GBP', 'CHF'].includes(cur) ? 10_000 : 1_000_000);
+    const signs = { KZT: '₸', RUB: '₽', USD: '$', EUR: '€', CNY: '¥', GBP: '£', UZS: 'сум' };
+    const base = catalogFilters('deposit-results');
+    return {
+        ...base,
+        term: String(o.term ?? '12'),
+        amount: o.amount || 1_000_000,
+        currency: o.base || 'KZT',
+        touched: false,
+        init() {
+            this.currency = this.$refs.form.querySelector('[name=currency]:checked')?.value || this.currency;
+            this.$refs.form.addEventListener('change', (e) => { // сменили валюту — и пример суммы другой
+                if (e.target.name !== 'currency') return;
+                this.currency = e.target.value;
+                this.setAmount(sample(this.currency));
+            }, true);
+            let def = this.defaults().sort; // порядок «по умолчанию» следует за сроком: без срока доход не сравнить
+            this.$watch('term', () => {
+                const now = this.defaults().sort;
+                if (this.$refs.sort.value === def || (now === 'effective' && this.$refs.sort.value === 'income')) this.$refs.sort.value = now;
+                def = now;
+            });
+        },
+        defaults() { return { currency: o.base, kind: 'standard', sort: this.term === 'all' || this.term === '' ? 'effective' : 'income', ...(o.preset ? { term: '12', amount: String(sample(this.currency)) } : {}) }; },
+        changed(delay = 0) { this.touched = true; base.changed.call(this, delay); },
+        setAmount(v) { this.amount = Math.min(1e12, parseMoney(v)); this.show(); },
+        slide(v) { this.amount = v; this.show(); this.changed(220); },
+        show() { const i = this.$refs.amount; i.value = this.amount ? this.amount.toLocaleString('ru-RU') : ''; i.style.width = Math.max(3, i.value.length * 0.6) + 'em'; },
+        step() { return sample(this.currency) / 10; },
+        fill() { return Math.max(0, Math.min(100, ((this.amount - this.step()) / (this.step() * 99)) * 100)); },
+        sign() { return signs[this.currency] || this.currency; },
+        termPhrase() { return 'на ' + ({ all: 'любой срок', '': 'любой срок', 3: '3 месяца', 6: 'полгода', 12: 'год', 24: '2 года' }[this.term] || this.term + ' мес.'); },
+        reset() {
+            base.reset.call(this);
+            this.term = o.preset ? '12' : '';
+            this.currency = o.base;
+            this.$refs.sort.value = this.defaults().sort;
+            this.setAmount(sample(this.currency));
+            this.$nextTick(() => (this.touched = false));
+        },
+    };
+});
+// A33. A619 · «В карте важнее всего» — это порядок списка: от него зависит и число на картах
+Alpine.data('cardFilters', (o = {}) => ({
+    ...catalogFilters('card-results', { sort: 'score' }),
+    sort: o.sort || 'score',
+    focus(key) { this.sort = key; this.$refs.sort.value = key; this.changed(); },
+}));
 Alpine.data('loanFilters', () => catalogFilters('loan-results', { sort: 'score' })); // A84
 
 // A84 · Калькулятор кредита: аннуитет / дифференцированный, переплата, график по годам.
@@ -487,6 +583,32 @@ Alpine.data('depositCalc', (opts = {}) => ({
     rate: opts.rate || 0,
     effective: opts.effective || null,
     income(rate = this.rate, effective = this.effective) { return depositIncome(this.amount, this.months, rate, effective); },
+    money,
+    setAmount(e) { this.amount = parseMoney(e.target.value); },
+}));
+
+// A620 · Сравнение вкладов: у каждого — ставки по срокам; на срок, которого у вклада нет, — «не открывают»
+Alpine.data('depositCompare', (sets = [], o = {}) => ({
+    amount: o.amount || 1_000_000,
+    months: o.months || 12,
+    at(k) { const s = sets[k]; return s?.terms?.[this.months] || s?.any || null; },
+    sum(k) { const r = this.at(k); return r ? depositIncome(this.amount, this.months, r.rate, r.effective) : null; },
+    sums() { return sets.map((_, k) => this.sum(k)).filter((v) => v !== null); },
+    sumText(k) { const v = this.sum(k); return v === null ? 'не открывают' : '+' + money(v); },
+    share(k) { const v = this.sum(k), max = Math.max(...this.sums(), 0); return v && max ? Math.round((v / max) * 100) : 0; },
+    pct(k, key) { const v = this.at(k)?.[key]; return v == null ? '—' : v.toFixed(2).replace('.', ',') + '%'; },
+    wins(k, key) {
+        const val = (i) => (key === 'sum' ? this.sum(i) : this.at(i)?.[key] ?? null);
+        const all = sets.map((_, i) => val(i)).filter((v) => v !== null), v = val(k);
+        return v !== null && all.length > 1 && v === Math.max(...all) && Math.min(...all) < v;
+    },
+    gap() { const a = this.sums(); return a.length > 1 ? Math.max(...a) - Math.min(...a) : 0; },
+    headline() { const n = this.sums().length; return n < 2 ? 'На этот срок сравнить нечего' : this.gap() < 1 ? 'Разницы в деньгах нет' : 'Разница ' + money(this.gap()); },
+    winner() {
+        if (this.sums().length < 2 || this.gap() < 1) return '';
+        const k = sets.findIndex((_, i) => this.wins(i, 'sum'));
+        return k < 0 ? '' : 'Больше приносит ' + sets[k].name;
+    },
     money,
     setAmount(e) { this.amount = parseMoney(e.target.value); },
 }));
@@ -903,6 +1025,8 @@ document.addEventListener('click', (e) => {
     b.parentElement.querySelector('.yt-link')?.remove();
     b.replaceWith(f);
 });
+// A614 · рисунки линиями (обложки, гравировка ставок) — тоже отдельным чанком
+if (document.querySelector('[data-lines]')) import('./lines.js').then((m) => m.default());
 if (document.querySelector('[data-lightbox]')) import('./lightbox.js').then((m) => m.default());
 // A37 · Редактор публикаций (Tiptap) — отдельный чанк, грузится только на странице редактора, до запуска Alpine
 // A551 · табличный редактор админки (A39) — тоже отдельный чанк: витрине не нужны его 53 КБ
